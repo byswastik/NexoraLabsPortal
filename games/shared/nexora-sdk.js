@@ -565,6 +565,7 @@
           } else {
             this.masterGain.connect(this.ctx.destination);
           }
+          (this.ctx.__nexoraOuts = this.ctx.__nexoraOuts || []).push(this.compressor || this.masterGain);
 
           this.masterGain.gain.setValueAtTime(this.isMuted ? 0.0001 : this.masterVolume, this.ctx.currentTime);
           this.sfxGain.gain.setValueAtTime(0.8, this.ctx.currentTime);
@@ -1681,6 +1682,7 @@
         this.x = x;
         this.y = y;
         this.text = String(text);
+        this.textWidth = undefined;
         this.color = color || '#ffff00';
         this.maxLife = duration || 0.8;
         this.life = this.maxLife;
@@ -2010,9 +2012,18 @@
         );
       }
 
+      /** Left and right edge of the canvas in the units being drawn in, or false when it cannot be told. */
+      _visibleSpan(ctx) {
+        if (typeof ctx.getTransform !== 'function' || !ctx.canvas || !ctx.canvas.width) return false;
+        const m = ctx.getTransform();
+        if (!m || !(m.a > 0) || Math.abs(m.b) > 0.1 || Math.abs(m.c) > 0.1) return false; // a camera shake tilts a little
+        return { left: -m.e / m.a, right: (ctx.canvas.width - m.e) / m.a };
+      }
+
       spawnScore(x, y, text, color = '#ffff00', options = {}) {
         const item = this._getFloatingScore();
         item.reset(x, y, text, color, options.duration, options.vy, options.startScale, options.fontSize);
+        item.within = options.within || null; // [left, right]: words stay on this strip, like a table
         return item;
       }
 
@@ -2445,14 +2456,28 @@
         ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
         ctx.lineWidth = 3;
 
+        let view = null;
         for (let i = 0; i < this.scorePoolSize; i++) {
           const sc = this.scorePool[i];
           if (!sc.active || sc.alpha <= 0.01) continue;
 
+          let scaleFactor = (sc.baseSize ? (sc.baseSize / 20) : 1) * sc.scale;
+          // A long message (or its translation) near an edge moves in, and shrinks if it is wider than the screen.
+          let drawX = sc.x;
+          if (view === null) view = this._visibleSpan(ctx);
+          if (view && typeof ctx.measureText === 'function') {
+            if (sc.textWidth === undefined) sc.textWidth = ctx.measureText(sc.text)?.width || 0;
+            const left = sc.within ? Math.max(view.left, sc.within[0]) : view.left;
+            const right = sc.within ? Math.min(view.right, sc.within[1]) : view.right;
+            const room = right - left - 12;
+            if (sc.textWidth * scaleFactor > room) scaleFactor = room / sc.textWidth;
+            const half = (sc.textWidth * scaleFactor) / 2 + 6;
+            drawX = Math.max(left + half, Math.min(right - half, drawX));
+          }
+
           ctx.save();
           ctx.globalAlpha = sc.alpha;
-          ctx.translate(sc.x, sc.y);
-          const scaleFactor = (sc.baseSize ? (sc.baseSize / 20) : 1) * sc.scale;
+          ctx.translate(drawX, sc.y);
           ctx.scale(scaleFactor, scaleFactor);
           ctx.strokeText(sc.text, 0, 0);
           ctx.fillStyle = sc.color;
@@ -2939,7 +2964,7 @@
           ctx.stroke();
 
           ctx.fillStyle = '#ffffff';
-          ctx.font = `bold ${Math.round(b.radius * 0.6)}px sans-serif`;
+          ctx.font = `bold ${Math.round(b.radius * 0.6)}px 'Plus Jakarta Sans', system-ui, sans-serif`;
           ctx.textAlign = 'center';
           ctx.textBaseline = 'middle';
           ctx.fillText(b.label, b.x, b.y);
@@ -4230,6 +4255,69 @@
   // 5. Unified Master Client (NexoraSDKClient)
   // ─────────────────────────────────────────────────────────────────────
 
+  // What other makers print on the buttons an Xbox controller calls A, B, X...
+  const PAD_LABELS = {
+    ps: { A: '\u2715', B: '\u25CB', X: '\u25A1', Y: '\u25B3', LB: 'L1', RB: 'R1', LT: 'L2', RT: 'R2' },
+    nin: { A: 'B', B: 'A', X: 'Y', Y: 'X', LB: 'L', RB: 'R', LT: 'ZL', RT: 'ZR' }
+  };
+
+  /**
+   * Playing a friend on another device (`?live=0` or `1`: whose seat this is). The page carries the words
+   * between the two; a game says what happened on its side, hears the other, and starts when both are there.
+   */
+  class NexoraLive {
+    constructor(client, seat) {
+      this.client = client;
+      this.seat = seat;       // 0 made the link, 1 opened it
+      this.held = false;      // the friend has paused
+      this.over = false;      // the line is gone
+      this.asked = false;     // waiting for the friend to say yes too
+      this._hear = []; this._ends = []; this._asks = [];
+      this._round = 0; this._theirs = null; this._go = null; this._still = false;
+      document.addEventListener('visibilitychange', () => { if (document.hidden) this.pause(true); });
+    }
+    onMessage(fn) { this._hear.push(fn); return this; }
+    onEnd(fn) { this._ends.push(fn); return this; }
+    onAsk(fn) { this._asks.push(fn); return this; }
+    /** `fast` is for places and speeds: a lost one is not sent again, the next is already on its way. */
+    send(m, fast = false) { if (!this.over) this.client._postToParent('NEXORA_LIVE', { m, fast }); }
+    /** Runs fn(seed) on both sides once both have asked for it: the start, and every rematch. */
+    meet(fn) {
+      if (this.asked) return;
+      this._round += 1;
+      this._go = fn; this.asked = true;
+      this._seed = Math.floor(Math.random() * 1e9);
+      this.send({ _meet: this._round, seed: this._seed });
+      this._start();
+    }
+    /** Back to the game for one: the page takes it from there. */
+    leave() { this.client._postToParent('NEXORA_LIVE', { leave: true }); }
+    pause(on) {
+      if (this._still === Boolean(on)) return;
+      this._still = Boolean(on);
+      this.send({ _held: this._still });
+    }
+    _start() {
+      if (!this.asked || !this._theirs || this._theirs._meet !== this._round) return;
+      const seed = this.seat === 0 ? this._seed : Number(this._theirs.seed) || 1, fn = this._go;
+      this._theirs = null; this._go = null; this.asked = false;
+      fn(seed);
+    }
+    _take(payload) {
+      if (payload.end) {
+        if (this.over) return;
+        this.over = true; this.held = false;
+        this._ends.forEach((fn) => { try { fn(); } catch (err) { console.warn('[NexoraLive]', err); } });
+        return;
+      }
+      const m = payload.m;
+      if (!m || typeof m !== 'object') return;
+      if (m._meet) { this._theirs = m; if (this.asked) this._start(); else this._asks.forEach((fn) => fn()); return; }
+      if ('_held' in m) { this.held = m._held === true; return; }
+      this._hear.forEach((fn) => { try { fn(m); } catch (err) { console.warn('[NexoraLive]', err); } });
+    }
+  }
+
   class NexoraSDKClient {
     constructor() {
       this.version = '2.1.0';
@@ -4239,6 +4327,8 @@
       this.isDestroyed = false;
       this.prefersReducedMotion = false;
       this._motionQuery = null;
+      const seat = /[?&]live=([01])(?:&|$)/.exec(typeof location === 'object' && location.search || '');
+      this.live = seat && typeof document === 'object' ? new NexoraLive(this, Number(seat[1])) : null;
       this._onMotionChange = null;
       this._isSettingMute = false;
       this.activeRafIds = new Set();
@@ -4249,6 +4339,9 @@
       this.glContexts = new Set();
       this.glHardwareInfo = new Map();
       this._resizeObservers = new Set();
+      this._resizeSchedules = new Set();
+      this._dprCap = 0; // see _watchPace
+      try { this._dprCap = this._paceUnwanted() ? 0 : Math.max(0, Math.min(2, Number(sessionStorage.getItem('nexora_sharpness')) || 0)); } catch (_) {}
       this._intersectionObserver = null;
       this.isViewportOccluded = false;
       this._recentErrorTimestamps = new Map();
@@ -4282,6 +4375,28 @@
         onContextLost: [],
         onContextRestored: []
       };
+
+      // When the page scrolls the game under a mouse that lies still, the browser reports a move all the same.
+      // It is not one: it would take the cursor away from someone who plays with keys or a controller.
+      if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
+        const lay = {};
+        const still = (e) => {
+          if (e.pointerType && e.pointerType !== 'mouse') return;
+          const at = `${e.screenX} ${e.screenY}`;
+          if (e.isTrusted && lay[e.type] === at && !e.movementX && !e.movementY) { e.stopImmediatePropagation(); return; }
+          lay[e.type] = at;
+        };
+        for (const type of ['pointermove', 'mousemove']) {
+          window.addEventListener(type, still, { capture: true, passive: true });
+          this.eventListeners.push({ target: window, type, fn: still, options: { capture: true } });
+        }
+        // No browser menu over a running game, and no picture of the title that comes along on the cursor
+        const quiet = (e) => { if (!/^(INPUT|TEXTAREA)$/.test(e.target?.tagName || '')) e.preventDefault(); };
+        for (const type of ['contextmenu', 'dragstart']) {
+          window.addEventListener(type, quiet);
+          this.eventListeners.push({ target: window, type, fn: quiet });
+        }
+      }
 
       // Establish trusted origin and session nonce if present
       this._initOriginAndSecurity();
@@ -4378,7 +4493,7 @@
         getDpr: (maxOverride) => {
           const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
           const maxDpr = maxOverride || (isMobile ? 2.5 : 3.0);
-          return Math.max(1, Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, maxDpr));
+          return Math.max(1, Math.min(typeof window !== 'undefined' ? (window.devicePixelRatio || 1) : 1, maxDpr, this._dprCap || 9));
         },
         getGlowSprite: (colorOrRadius, sizeOrColor, intensity) => {
           if (!this.juice || typeof this.juice.getGlowSprite !== 'function') return null;
@@ -4525,10 +4640,20 @@
           this.recordInputEvent(act, px, py);
           this._postToParent('NEXORA_CANVAS_INTERACTION', { gameId: this.gameId });
         };
+        // A finger that steers without lifting, a mouse that only aims or a phone that is tilted is playing too
+        let movedAt = -4000;
+        const onMove = (e) => {
+          if (e.timeStamp - movedAt < 4000) return;
+          movedAt = e.timeStamp;
+          this._postToParent('NEXORA_CANVAS_INTERACTION', { gameId: this.gameId });
+        };
+        this.stillPlaying = () => onMove({ timeStamp: performance.now() });
         window.addEventListener('pointerdown', onInteract, { passive: true });
+        window.addEventListener('pointermove', onMove, { passive: true });
         window.addEventListener('keydown', onInteract, { passive: true });
         this.eventListeners.push(
           { target: window, type: 'pointerdown', fn: onInteract },
+          { target: window, type: 'pointermove', fn: onMove },
           { target: window, type: 'keydown', fn: onInteract }
         );
       }
@@ -4825,6 +4950,7 @@
             return;
           }
           self._pogTickCount = (self._pogTickCount || 0) + 1;
+          self._watchPace(nativeTs);
           const virtualTs = self._deliverVirtualTimestamp(nativeTs);
           callback(virtualTs);
         });
@@ -4905,6 +5031,62 @@
       }
     }
 
+    /**
+     * Keeps a game smooth on a weak phone. When frames stay slow, the canvases get fewer pixels
+     * (2 to 1.5 to 1.25 to 1 per point); when that does not make the game faster, the pixels
+     * were not the reason and the picture goes back to full sharpness for good.
+     */
+    _watchPace(ts) {
+      const p = this._pace || (this._pace = { last: 0, seen: [], slow: 0, trial: null, off: this._paceUnwanted() });
+      if (p.off) return;
+      const gap = ts - p.last;
+      p.last = ts;
+      if (!(gap > 1) || gap > 400) return; // two callbacks in one frame, or a pause
+      if (!p.seen.length) p.from = ts;
+      p.seen.push(gap);
+      // 80 frames, or a second and a half where even those take too long to wait for
+      if (p.seen.length < 80 && !(p.seen.length >= 10 && ts - p.from > 1500)) return;
+      const usual = p.seen.sort((a, b) => a - b)[p.seen.length >> 1];
+      p.seen = [];
+      if (p.trial) {
+        if (p.trial.settle) { p.trial.settle = false; return; } // the redraw at the new size is slow once
+        const helped = usual < p.trial.before * 0.88;
+        if (!helped) {
+          this._setSharpness(p.trial.cap);
+          p.off = true;
+          // An iPhone saving power shows 30 pictures a second, whatever the game does: the next game need not try
+          if (Math.abs(usual - 33.3) < 1.2) { try { sessionStorage.setItem('nexora_thirty', '1'); } catch (_) {} }
+          return;
+        }
+        p.trial = null;
+      }
+      p.slow = usual > 22 ? p.slow + 1 : 0; // under 45 frames a second
+      if (p.slow < 2) return;
+      p.slow = 0;
+      let dpr = 1;
+      this.canvases.forEach((c) => { if (c && c.__nexoraDpr > dpr) dpr = c.__nexoraDpr; });
+      const next = [1.5, 1.25, 1].find((d) => d < dpr - 0.05);
+      if (!next) return;
+      p.trial = { before: usual, cap: this._dprCap || 0, settle: true };
+      this._setSharpness(next);
+    }
+
+    _paceUnwanted() {
+      try { if (sessionStorage.getItem('nexora_thirty') === '1') return true; } catch (_) {}
+      return typeof window === 'undefined' || window.__NEXORA_FIXED_SHARPNESS === true
+        || /[?&]preview=1(?:&|$)/.test((window.location && window.location.search) || '');
+    }
+
+    /** True on a phone that stayed slow with fewer pixels: games may leave out a faint layer. */
+    get lightPicture() { return this._dprCap > 0 && this._dprCap <= 1.25; }
+
+    /** Pixels per point at most; 0 lifts the limit. Kept for the tab, so the next game starts right. */
+    _setSharpness(cap) {
+      this._dprCap = cap;
+      try { cap ? sessionStorage.setItem('nexora_sharpness', String(cap)) : sessionStorage.removeItem('nexora_sharpness'); } catch (_) {}
+      this._resizeSchedules.forEach((fn) => fn());
+    }
+
     _flushSingleFlightRafResume() {
       if (this.isPaused || this.isGraphicsSuspended || this.isViewportOccluded || this.isDestroyed || !this._nativeRaf) return;
       if (this._activeFlushRafId) return;
@@ -4959,14 +5141,40 @@
         'PageUp', 'PageDown', 'Home', 'End'
       ]);
 
+      let tabAt = -1e4, spaceOn = null;
+      // Space presses a button when it comes up again: a game that swallows that would undo the press
+      const onKeyUp = (e) => { if (e.key === ' ' && spaceOn && e.target === spaceOn) e.stopImmediatePropagation(); if (e.key === ' ') spaceOn = null; };
+      window.addEventListener('keyup', onKeyUp, true);
+      this.eventListeners.push({ target: window, type: 'keyup', fn: onKeyUp, options: { capture: true } });
+      const onFocusIn = (e) => {
+        if (e.target !== this._pointed) this._pointed = null; // the focus went on: a click from before says nothing any more
+        this._focused = { el: e.target, at: performance.now(), byTab: performance.now() - tabAt < 120 };
+      };
+      const onPoint = (e) => { this._pointed = e.target && e.target.closest ? e.target.closest('button') : null; };
+      window.addEventListener('focusin', onFocusIn, true);
+      window.addEventListener('pointerdown', onPoint, { capture: true, passive: true });
+      this.eventListeners.push({ target: window, type: 'focusin', fn: onFocusIn, options: { capture: true } });
+      this.eventListeners.push({ target: window, type: 'pointerdown', fn: onPoint, options: { capture: true } });
+
       const onKeyDown = (e) => {
+        if (e.key === 'Tab') tabAt = performance.now();
         const tag = e.target && e.target.tagName ? e.target.tagName.toUpperCase() : '';
         if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || (e.target && e.target.isContentEditable)) {
           return;
         }
 
-        // Prevent focused <button> inside hidden/active game overlays from being re-clicked by Space/Enter
+        // Enter and Space press the button a menu put the player on, or one they reached with Tab.
+        // Any other focused button (the Play just clicked, one on a hidden card) keeps no keys to itself.
         if ((e.key === ' ' || e.key === 'Enter') && tag === 'BUTTON') {
+          const f = this._focused && this._focused.el === e.target ? this._focused : null;
+          const reached = Boolean(f && f.byTab);
+          if (e.isTrusted && this._padSeen(e.target) && (reached || (e.target !== this._pointed && this._padMenuOpen()))) {
+            e.stopImmediatePropagation(); // the browser presses it; the game must not act on the key as well
+            spaceOn = e.key === ' ' ? e.target : null;
+            // A key still held or hammered from the game is no answer to a card that has only just opened
+            if (e.repeat || (!reached && f && performance.now() - f.at < 400)) e.preventDefault();
+            return;
+          }
           try { e.target.blur(); } catch (_) {}
         }
 
@@ -4977,7 +5185,7 @@
 
         // Forward Portal-level Ctrl/Cmd+K, Shift+[F/T/C/M/S], Escape, and Ctrl+Alt+E shortcuts to parent GamePlayer (DEF-35-05)
         const isCommandPalette = (e.ctrlKey || e.metaKey) && !e.altKey && e.key && e.key.toLowerCase() === 'k';
-        const isFocusEscape = (e.ctrlKey && e.altKey && e.key && e.key.toLowerCase() === 'e') || e.key === 'Escape';
+        const isFocusEscape = (e.ctrlKey && e.altKey && e.key && e.key.toLowerCase() === 'e') || (e.key === 'Escape' && e.isTrusted !== false); // a controller's Start is the game's alone
         if (isCommandPalette && typeof e.preventDefault === 'function') {
           e.preventDefault();
         }
@@ -4999,6 +5207,27 @@
           } catch (_) {}
         }
       };
+
+      // A Mac never says that a key was let go while Cmd was down, so Cmd+S in the middle of a run left the brake
+      // on for good. Keys pressed with Cmd are the browser's, and letting go of Cmd lets go of all the others.
+      const downNow = new Map();
+      const onMacKeys = (e) => {
+        if (e.isTrusted === false) return;
+        const cmd = e.key === 'Meta';
+        if (e.type === 'keydown') {
+          if (cmd) return;
+          if (e.metaKey && /^[a-z0-9]$/i.test(e.key || '') && !/^[kzy]$/i.test(e.key)) { e.stopImmediatePropagation(); return; }
+          downNow.set(e.code, e.key);
+        } else if (!cmd) downNow.delete(e.code);
+        else {
+          for (const [code, key] of downNow) document.dispatchEvent(new KeyboardEvent('keyup', { code, key, bubbles: true }));
+          downNow.clear();
+        }
+      };
+      for (const type of ['keydown', 'keyup']) {
+        window.addEventListener(type, onMacKeys, { capture: true });
+        this.eventListeners.push({ target: window, type, fn: onMacKeys, options: { capture: true } });
+      }
 
       window.addEventListener('keydown', onKeyDown, { capture: true, passive: false });
       this.eventListeners.push({ target: window, type: 'keydown', fn: onKeyDown, options: { capture: true } });
@@ -5192,6 +5421,8 @@
           this.destroy();
         } else if (type === 'NEXORA_GAMEPAD_INPUT') {
           this._handleGamepadInput(payload && Object.keys(payload).length > 0 ? payload : raw);
+        } else if (type === 'NEXORA_LIVE') {
+          this.live?._take(payload);
         } else if (type === 'NEXORA_SYNTHETIC_KEY') {
           this._handleSyntheticKey(payload && Object.keys(payload).length > 0 ? payload : raw);
         }
@@ -5289,9 +5520,12 @@
         this.gamepadState = Object.assign({}, this.gamepadStates[0]);
       }
 
+      // The page sends the game's own button layout along (games-db.js, controls.pad)
+      const layout = playerIndex === 0 && gp.keys && typeof gp.keys === 'object' ? gp.keys : null;
+
       // Handle Pause (ignore Start+Back / Couch HUD chord so pause state does not race host HUD)
       const lastState = (this._lastGamepadStates && this._lastGamepadStates[playerIndex]) || {};
-      if (gp.pause && !gp.select && !gp.chordHud && !lastState.pause) {
+      if (!layout && gp.pause && !gp.select && !gp.chordHud && !lastState.pause) {
         this.setPause(!this.isPaused);
       }
 
@@ -5310,11 +5544,263 @@
       }
 
       // Synthesize non-conflicting synthetic keys
-      this._synthesizeIndexedGamepadKeys(this.gamepadStates[playerIndex], playerIndex);
+      if (playerIndex === 1 && (activePad.up || activePad.down || activePad.left || activePad.right || activePad.action)) this._padTwo = true;
+      if (layout) this._padInput(this.gamepadStates[0], layout, !!(gp.select || gp.chordHud), gp.make);
+      else this._synthesizeIndexedGamepadKeys(this.gamepadStates[playerIndex], playerIndex);
       this._lastGamepadStates[playerIndex] = Object.assign({}, this.gamepadStates[playerIndex]);
       if (playerIndex === 0) {
         this._lastGamepadState = Object.assign({}, this.gamepadStates[0]);
       }
+    }
+
+    /**
+     * A controller plays the whole game: in play its buttons are the keys the game already knows,
+     * and in any menu the stick walks from button to button and A presses the one that is lit.
+     */
+    _padInput(state, layout, chord, make) {
+      this._padMake = make === 'ps' || make === 'nin' ? make : '';
+      const pad = this._pad || (this._pad = { down: new Set(), spent: new Set(), held: new Map(), menuSince: 0, timer: 0 });
+      pad.layout = layout;
+      const now = new Set();
+      for (const [name, on] of [
+        ['up', state.up], ['down', state.down], ['left', state.left], ['right', state.right],
+        ['A', state.btnA], ['B', state.btnB], ['X', state.btnX], ['Y', state.btnY],
+        ['LB', state.bumperL], ['RB', state.bumperR], ['LT', state.triggerL > 0.35], ['RT', state.triggerR > 0.35],
+        ['start', state.pause && !chord]
+      ]) if (on) now.add(name);
+      const pressed = [...now].filter((b) => !pad.down.has(b));
+      pad.down = now;
+      for (const b of [...pad.spent]) if (!now.has(b)) pad.spent.delete(b);
+      if (now.size && !pad.on) { pad.on = true; document.documentElement.setAttribute('data-pad', ''); this._padCaps(); }
+      this._padStep(pressed);
+      // Menus open on their own, and held buttons repeat, so the pad is looked at between its messages too
+      if (now.size && !pad.timer) {
+        pad.timer = setInterval(() => {
+          if (pad.down.size) pad.idleAt = performance.now();
+          if (this.isDestroyed || performance.now() - pad.idleAt > 1500) { clearInterval(pad.timer); pad.timer = 0; return; }
+          this._padStep([]);
+        }, 40);
+        this.activeIntervals?.add?.(pad.timer);
+      }
+      if (!pad.watching) {
+        pad.watching = true;
+        // Back to mouse, finger or keyboard: the pad's marker goes
+        const leave = (e) => { if (e.isTrusted) { pad.on = false; this._padTwo = false; document.documentElement.removeAttribute('data-pad'); this._padMark(null); this._padCaps(); } };
+        for (const type of ['pointerdown', 'keydown']) {
+          window.addEventListener(type, leave, true);
+          this.eventListeners.push({ target: window, type, fn: leave });
+        }
+      }
+    }
+
+    _padStep(pressed) {
+      const pad = this._pad;
+      const t = performance.now();
+      const fresh = !(t - pad.seenAt < 600); // nothing pressed for a while: a menu on screen is no surprise
+      pad.seenAt = t;
+      const menu = this._padMenuOpen() ? this._padButtons() : [];
+      if (menu.length) pad.startAt = 0;
+      else if (pad.startAt && t - pad.startAt > 180) {
+        // A first Escape can also drop a half-made word or a picked tube; Start always means the menu
+        pad.startAt = 0;
+        this._padKey('keydown', 'Escape');
+        this._padKey('keyup', 'Escape');
+      }
+      if (menu.length) {
+        if (!pad.menuSince) {
+          pad.menuSince = fresh ? t - 1000 : t;
+          this._padKeys(new Set());
+          for (const b of pad.down) if (!pressed.includes(b)) pad.spent.add(b); // held over from play
+        }
+        const step = ['up', 'down', 'left', 'right'].find((d) => pad.down.has(d) && !pad.spent.has(d));
+        if (step !== pad.step) { pad.step = step; pad.stepAt = t; pad.stepWait = 380; if (step) this._padWalk(menu, step); }
+        else if (step && t - pad.stepAt > pad.stepWait) { pad.stepAt = t; pad.stepWait = 120; this._padWalk(menu, step); }
+        for (const b of pressed) pad.spent.add(b); // one press does one thing: it is not a jump in the game that follows
+        if (step) pad.spent.delete(step);
+        if (t - pad.menuSince < 220) return; // a button mashed at the last moment does not skip the card
+        if (pressed.includes('A')) {
+          const el = menu.includes(pad.mark) ? pad.mark : this._padMain(menu);
+          this._padMark(null);
+          el.click();
+        } else if (pressed.includes('B') || pressed.includes('start')) {
+          this._padKey('keydown', 'Escape');
+          this._padKey('keyup', 'Escape');
+        }
+        return;
+      }
+      if (pad.menuSince) { pad.menuSince = 0; pad.step = undefined; this._padMark(null); for (const b of pad.down) pad.spent.add(b); }
+      if (pressed.includes('start')) pad.startAt = t;
+      const L = pad.layout;
+      const want = new Set();
+      for (const b of pad.down) {
+        if (pad.spent.has(b)) {
+          if (!['up', 'down', 'left', 'right'].includes(b)) continue; // a stick already held steers at once
+        }
+        const code = b === 'start' ? 'Escape' : L[b];
+        if (typeof code === 'string' && /^(Key[A-Z]|Digit\d|Arrow(Up|Down|Left|Right)|Space|Enter|Escape|Tab|Backspace|Shift(Left|Right))$/.test(code)) want.add(code);
+      }
+      this._padKeys(want);
+    }
+
+    /**
+     * What is written on a button of the controller in the player's hands ('A' is a cross on a PlayStation
+     * pad), or '' while they play some other way. Games put it in their first hints in place of a key.
+     */
+    padLabel(button, player = 0) {
+      if (player === 1 ? !this._padTwo : !(this._pad && this._pad.on)) return '';
+      return (PAD_LABELS[this._padMake || ''] || {})[button] || button;
+    }
+
+    /** Key caps on a game's own buttons (data-pad-button="X") show the controller's button while it is in use. */
+    _padCaps() {
+      for (const el of document.querySelectorAll('[data-pad-button]')) {
+        const name = this.padLabel(el.getAttribute('data-pad-button'));
+        if (name) {
+          if (el._keyCap === undefined) el._keyCap = el.innerHTML;
+          el.textContent = name;
+        } else if (el._keyCap !== undefined) { el.innerHTML = el._keyCap; el._keyCap = undefined; }
+      }
+    }
+
+    /**
+     * Arrow buttons under one thumb: a finger that slides from one to the next lets go of the first and holds the
+     * second, as on a real pad. A game names the buttons and whether they listen to 'touch' or 'pointer' presses.
+     */
+    slidePad(ids, kind = 'touch') {
+      const keys = ids.map((id) => document.getElementById(id)).filter(Boolean);
+      if (keys.length < 2 || typeof Event !== 'function') return;
+      const say = (el, type) => { const e = new Event(type, { cancelable: true }); e.pointerType = 'touch'; el.dispatchEvent(e); };
+      const [down, up] = kind === 'touch' ? ['touchstart', 'touchend'] : ['pointerdown', 'pointerup'];
+      const on = new Map(); // finger -> the button it holds now
+      const nearest = (x, y) => {
+        let best = null, least = 44; // how far beside the pad a thumb still counts
+        for (const el of keys) {
+          const r = el.getBoundingClientRect();
+          if (!r.width) continue;
+          const d = Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+          if (d < least) { least = d; best = el; }
+        }
+        return best;
+      };
+      const each = (e, fn) => { for (const f of e.changedTouches || []) fn(f); };
+      for (const el of keys) {
+        el.addEventListener('touchstart', (e) => each(e, (f) => on.set(f.identifier, el)), { passive: true });
+        el.addEventListener('touchmove', (e) => each(e, (f) => {
+          const now = on.get(f.identifier), next = nearest(f.clientX, f.clientY);
+          if (!now || !next || next === now) return;
+          say(now, up);
+          on.set(f.identifier, next);
+          say(next, down);
+        }), { passive: true });
+        const off = (e) => each(e, (f) => {
+          const now = on.get(f.identifier);
+          on.delete(f.identifier);
+          if (now && now !== el) say(now, up);
+        });
+        el.addEventListener('touchend', off);
+        el.addEventListener('touchcancel', off);
+      }
+    }
+
+    /** The cap a letter key carries on this keyboard: on a French one, W is Z and A is Q. */
+    keyLabel(letter) {
+      if (this._french === undefined) this._french = /[?&]kb=azerty(?:&|$)/.test(window.location.search || '');
+      return (this._french && { W: 'Z', Z: 'W', A: 'Q', Q: 'A' }[letter]) || letter;
+    }
+
+    /** Presses, repeats and lets go of keys, as a keyboard does. */
+    _padKeys(want) {
+      const held = this._pad.held;
+      const t = performance.now();
+      for (const code of [...held.keys()]) if (!want.has(code)) { held.delete(code); this._padKey('keyup', code); }
+      let last = null;
+      for (const code of want) {
+        if (held.has(code)) continue;
+        held.set(code, t);
+        last = code;
+        this._padKey('keydown', code);
+      }
+      if (last) { this._pad.repeat = { code: last, next: t + 380 }; return; }
+      const r = this._pad.repeat;
+      if (r && held.has(r.code) && t >= r.next && r.code !== 'Escape') { r.next = t + 45; this._padKey('keydown', r.code, true); }
+    }
+
+    _padKey(type, code, repeat = false) {
+      const key = code === 'Space' ? ' ' : /^Key/.test(code) ? code.slice(3).toLowerCase() : /^Digit/.test(code) ? code.slice(5) : /^Shift/.test(code) ? 'Shift' : code;
+      const keyCode = { ' ': 32, Shift: 16, Enter: 13, Escape: 27, Tab: 9, Backspace: 8, ArrowLeft: 37, ArrowUp: 38, ArrowRight: 39, ArrowDown: 40 }[key] || key.toUpperCase().charCodeAt(0);
+      const el = document.activeElement;
+      if (type === 'keydown' && el && el !== document.body && /^(BUTTON|A)$/.test(el.tagName) && typeof el.blur === 'function' && !this._padMenuOpen()) el.blur(); // the pressed Play keeps no keys to itself
+      const e = new KeyboardEvent(type, { key, code, keyCode, which: keyCode, repeat, bubbles: true, cancelable: true, composed: true });
+      (document.activeElement || document.body || document).dispatchEvent(e);
+    }
+
+    _padMenuOpen() {
+      if (!this._isGameplayRunning || this.isPaused || (window.NexoraScreens && window.NexoraScreens.isOpen())) return true;
+      for (const d of document.querySelectorAll('[role="dialog"]')) if (this._padSeen(d)) return true;
+      return false;
+    }
+
+    _padSeen(el) {
+      const r = el.getBoundingClientRect();
+      if (r.width < 4 || r.height < 4) return false;
+      if (typeof el.checkVisibility === 'function') return el.checkVisibility({ opacityProperty: true, visibilityProperty: true });
+      const cs = getComputedStyle(el);
+      return cs.visibility !== 'hidden' && cs.display !== 'none' && cs.opacity !== '0';
+    }
+
+    /** The buttons of the menu on top: those a finger could press, and the rest of the same card. */
+    _padButtons() {
+      const all = [...document.querySelectorAll('button, [role="button"], a[href]')].filter((b) => !b.disabled && b.getAttribute('aria-hidden') !== 'true' && this._padSeen(b));
+      const top = all.filter((b) => {
+        const r = b.getBoundingClientRect();
+        const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2);
+        return hit && b.contains(hit);
+      });
+      const cards = new Set(top.map((b) => b.closest('[role="dialog"]')).filter(Boolean));
+      return all.filter((b) => top.includes(b) || cards.has(b.closest('[role="dialog"]')));
+    }
+
+    _padMain(menu) {
+      if (menu.includes(document.activeElement)) return document.activeElement;
+      const size = (b) => { const r = b.getBoundingClientRect(); return r.width * r.height; };
+      return menu.reduce((a, b) => (size(b) > size(a) ? b : a));
+    }
+
+    _padMark(el) {
+      const pad = this._pad;
+      if (!pad || pad.mark === el) return;
+      pad.mark?.classList?.remove('nx-pad-on');
+      pad.mark = el || null;
+      if (!el) return;
+      el.classList.add('nx-pad-on');
+      try { el.focus({ preventScroll: true }); } catch (_) {}
+      // A long list scrolls inside its card; the page around the game stays where it is
+      for (let box = el.parentElement; box && box !== document.body; box = box.parentElement) {
+        if (box.scrollHeight <= box.clientHeight + 1 || !/auto|scroll/.test(getComputedStyle(box).overflowY)) continue;
+        const r = el.getBoundingClientRect(), b = box.getBoundingClientRect();
+        if (r.top < b.top + 8) box.scrollTop -= b.top + 8 - r.top;
+        else if (r.bottom > b.bottom - 8) box.scrollTop += r.bottom - b.bottom + 8;
+        break;
+      }
+    }
+
+    _padWalk(menu, dir) {
+      const from = menu.includes(this._pad.mark) ? this._pad.mark : null;
+      if (!from) { this._padMark(this._padMain(menu)); return; }
+      const a = from.getBoundingClientRect();
+      const across = dir === 'left' || dir === 'right';
+      const sign = dir === 'left' || dir === 'up' ? -1 : 1;
+      let best = null, bestCost = Infinity;
+      for (const b of menu) {
+        if (b === from) continue;
+        const r = b.getBoundingClientRect();
+        const ahead = across ? (r.left + r.width / 2 - a.left - a.width / 2) * sign : (r.top + r.height / 2 - a.top - a.height / 2) * sign;
+        const overlap = across ? Math.min(a.bottom, r.bottom) - Math.max(a.top, r.top) : Math.min(a.right, r.right) - Math.max(a.left, r.left);
+        if (ahead < 4 || (across && overlap <= 0)) continue;
+        const cost = ahead + (overlap > 0 ? 0 : -overlap * 2.5);
+        if (cost < bestCost) { bestCost = cost; best = b; }
+      }
+      if (best) this._padMark(best);
     }
 
     _synthesizeIndexedGamepadKeys(state, playerIndex) {
@@ -5444,9 +5930,52 @@
       }
     }
 
+    /**
+     * Where a game sends its finished sound: raised by `louder` decibels, so all games come out about
+     * equally loud, then held just under the point where a speaker starts to crackle.
+     * The numbers come from recordings of real play (SOUND_ONLY=1 node scripts/feel-clips.js).
+     */
+    speakers(ctx, louder = 8) {
+      if (!ctx || typeof ctx.createGain !== 'function' || typeof ctx.createDynamicsCompressor !== 'function') return ctx ? ctx.destination : null;
+      if (!ctx.__nexoraSpeakers) {
+        try {
+          const level = ctx.createGain();
+          const limit = ctx.createDynamicsCompressor();
+          level.gain.value = Math.pow(10, (louder - 3.2) / 20); // the limiter below adds 3.2 by itself
+          limit.threshold.value = -6;
+          limit.knee.value = 3;
+          limit.ratio.value = 20;
+          limit.attack.value = 0.002;
+          limit.release.value = 0.12;
+          level.connect(limit);
+          limit.connect(ctx.destination);
+          ctx.__nexoraSpeakers = level;
+          (ctx.__nexoraOuts = ctx.__nexoraOuts || []).push(limit);
+        } catch (_) { return ctx.destination; }
+      }
+      return ctx.__nexoraSpeakers;
+    }
+
+    /** What the game sounds like, one stream for each of its sound engines, for a clip (portal/components/clipRecorder.js). */
+    soundStreams() {
+      const streams = [];
+      this.audioContexts.forEach((ctx) => {
+        try {
+          if (!ctx.__nexoraOuts || typeof ctx.createMediaStreamDestination !== 'function') return;
+          if (!ctx.__nexoraTap) {
+            ctx.__nexoraTap = ctx.createMediaStreamDestination();
+            ctx.__nexoraOuts.forEach((out) => out.connect(ctx.__nexoraTap));
+          }
+          streams.push(ctx.__nexoraTap.stream);
+        } catch (_) { /* the clip is silent then */ }
+      });
+      return streams;
+    }
+
     registerAudioContext(ctx) {
       if (ctx) {
         this.audioContexts.add(ctx);
+        this._wakeAfterCall();
         if (typeof ctx.resume === 'function' && !ctx.__nexoraResumeGuarded) {
           ctx.__nexoraResumeGuarded = true;
           const origResume = ctx.resume.bind(ctx);
@@ -5458,11 +5987,35 @@
             return origResume();
           };
         }
+        // The game and the SDK both clean up when a player leaves; Firefox reports the second close as an error.
+        if (typeof ctx.close === 'function' && !ctx.__nexoraCloseGuarded) {
+          ctx.__nexoraCloseGuarded = true;
+          const origClose = ctx.close.bind(ctx);
+          let closing = null;
+          ctx.close = function() {
+            if (!closing) {
+              closing = Promise.resolve(origClose());
+              closing.catch(() => {});
+            }
+            return closing;
+          };
+        }
         if ((this.isMuted || this.isPaused) && ctx.state === 'running') {
           try { ctx.suspend(); } catch (e) {}
         }
       }
       return ctx;
+    }
+
+    /** After a phone call or Siri an iPhone leaves the sound "interrupted", and only a press brings it back. */
+    _wakeAfterCall() {
+      if (this._wakes || typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+      this._wakes = true;
+      const wake = () => this.audioContexts.forEach((ctx) => {
+        if (ctx.state !== 'interrupted') return;
+        try { Promise.resolve(ctx.resume()).catch(() => {}); } catch (_) {}
+      });
+      ['pointerdown', 'pointerup', 'touchend', 'keydown'].forEach((type) => window.addEventListener(type, wake, { passive: true, capture: true }));
     }
 
     registerCanvas(canvas, options = {}) {
@@ -5764,10 +6317,12 @@
       const isMobile = typeof navigator !== 'undefined' && /Mobi|Android|iPhone|iPad/i.test(navigator.userAgent);
       const maxDpr = options.maxDpr || (isMobile ? 2.5 : 3.0);
       const rawDpr = window.devicePixelRatio || 1;
-      const dpr = Math.max(1, Math.min(rawDpr, maxDpr));
+      const dpr = Math.max(1, Math.min(rawDpr, maxDpr, this._dprCap || 9));
 
       // Exact CSS bounds from explicit options, bounding box, or viewport dimensions
-      const rect = canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
+      // (a size given outright spares the browser laying out the page right here, 30 ms on a slow computer)
+      const sizeGiven = Number(options.width) > 0 && Number(options.height) > 0;
+      const rect = !sizeGiven && canvas.getBoundingClientRect ? canvas.getBoundingClientRect() : null;
       const hasLayoutRect = Boolean(rect && rect.width > 0 && rect.height > 0);
       const hasExplicitWidth = Number(options.width) > 0;
       const hasExplicitHeight = Number(options.height) > 0;
@@ -5864,6 +6419,11 @@
       const flush = () => {
         rafId = 0;
         if (this.isDestroyed) return;
+        // One turn of a phone calls this several times. setupCanvas sets a plain scale each time, and only
+        // the first call reports a change, so a game with a scale of its own has it handed back below.
+        const flat = canvas && !options.webgl && options.contextType !== 'webgl' && !this._isWebGLCanvas(canvas);
+        const g = flat && canvas.getContext ? canvas.getContext('2d') : null;
+        const own = g && typeof g.getTransform === 'function' ? g.getTransform() : null;
         const metrics = canvas
           ? this.setupCanvas(canvas, Object.assign({}, options, { autoResize: false, onResize: null, _isInternalResizeFlush: true }))
           : {
@@ -5875,11 +6435,13 @@
               resized: true
             };
         const nextKey = `${metrics.physicalWidth}x${metrics.physicalHeight}@${metrics.dpr}:${metrics.cssWidth || metrics.width}x${metrics.cssHeight || metrics.height}`;
-        if (nextKey !== lastKey || options.forceCallback) {
+        if (nextKey !== lastKey || options.forceCallback || (canvas && metrics.resized)) {
           lastKey = nextKey;
           if (typeof onResize === 'function') {
             try { onResize(metrics); } catch (_) {}
           }
+        } else if (own) {
+          g.setTransform(own.a, own.b, own.c, own.d, own.e, own.f);
         }
       };
 
@@ -5922,6 +6484,7 @@
       window.addEventListener('orientationchange', schedule, { passive: true });
 
       const cleanup = () => {
+        this._resizeSchedules.delete(schedule);
         if (rafId) {
           try { cancelAnimationFrame(rafId); } catch (_) {}
           this.activeRafIds.delete(rafId);
@@ -5936,6 +6499,7 @@
         if (canvas) canvas.__nexoraResizeObserved = false;
       };
 
+      this._resizeSchedules.add(schedule);
       this._resizeObservers.add(cleanup);
       return cleanup;
     }
@@ -6151,52 +6715,79 @@
         this._gameReadySent = true;
         SyndicateAdapter.onReady();
         this._postToParent('NEXORA_GAME_READY', { gameId: this.gameId, version: this.version, seed: this.seed });
+        this._startForTwo();
+        if (this.live) this._postToParent('NEXORA_LIVE', { ready: true });
       }
       return this;
     }
 
-    shareGameUrl(queryOrParams, timeoutMs = 350) {
+    /** Opened from a card for two people: press what a game marks with data-two, in that order. Not again after its own reload. */
+    _startForTwo() {
+      try {
+        if (!/[?&]two=1(&|$)/.test(location.search)) return;
+        const nav = performance.getEntriesByType && performance.getEntriesByType('navigation')[0];
+        if (nav && nav.type === 'reload') return;
+        setTimeout(() => {
+          if (this.isDestroyed) return;
+          [...document.querySelectorAll('[data-two]')].sort((a, b) => a.dataset.two - b.dataset.two).forEach((el) => el.click());
+        }, 450);
+      } catch (_) { /* the title is up either way */ }
+    }
+
+    shareGameUrl(queryOrParams, timeoutMs = 350, text = '', copyWords = false) {
       const normQuery = normalizeShareQuery(queryOrParams);
       const fallbackUrl = `/game/${encodeURIComponent(this.gameId)}${normQuery}`;
       const inPortalIframe = typeof window !== 'undefined' && window.parent && window.parent !== window;
       if (!inPortalIframe) {
         return Promise.resolve({ ok: true, url: fallbackUrl, query: normQuery });
       }
+      const otherwise = { ok: true, url: fallbackUrl, query: normQuery };
+      return this._askPage('NEXORA_SHARE_GAME_URL', { query: normQuery, text: String(text || '').slice(0, 200), copyWords, seed: this.seed, dailySeed: this.dailySeed }, timeoutMs)
+        .then((said) => said || { ...otherwise, ok: said === undefined });   // no word from the page: nothing was copied
+    }
+
+    /**
+     * A road or trap this player built and has just finished: puts it up on the portal for everybody
+     * (`/builds`). Resolves with { ok, id, twin, error }; `error` is a sentence for the player.
+     */
+    showBuild(build) { return this._tellBuild('add', build); }
+
+    /** A finished run on somebody's build; the page keeps the record and the ghost. */
+    buildDone(build) { return this._tellBuild('done', build); }
+
+    /** From one player's build to the next: the page opens it in this same frame. Resolves with a line only when that failed. */
+    nextBuild() {
+      return this._tellBuild('next').then((said) => (said.ok ? '' : 'That did not work. Try again in a moment.'));
+    }
+
+    _tellBuild(what, build) {
+      if (typeof window === 'undefined' || !window.parent || window.parent === window) return Promise.resolve({ ok: false });
+      const { plan, result, ghost = '' } = build || {};
+      return this._askPage('NEXORA_BUILD', { do: what, plan: String(plan || ''), result: Number(result), ghost: String(ghost || '') }, 15000).then((said) => said || { ok: false });
+    }
+
+    /** Asks the page something and waits for its answer: the answer's payload, undefined when it is empty, null when none comes. */
+    _askPage(type, payload, timeoutMs) {
       return new Promise((resolve) => {
-        let settled = false;
-        let timer = null;
-        const cleanup = () => {
-          if (typeof window !== 'undefined') {
-            try { window.removeEventListener('message', onResult); } catch (_) {}
-          }
-          if (timer !== null) {
-            clearTimeout(timer);
-            this.activeTimeouts.delete(timer);
-            timer = null;
-          }
+        const finish = (said) => {
+          try { window.removeEventListener('message', onResult); } catch (_) {}
+          clearTimeout(timer);
+          this.activeTimeouts.delete(timer);
+          resolve(said);
         };
         const onResult = (ev) => {
-          if (settled || !ev || !ev.data || ev.data.type !== 'NEXORA_SHARE_GAME_URL_RESULT') return;
+          if (!ev || !ev.data || ev.data.type !== `${type}_RESULT`) return;
           if (ev.source !== undefined && ev.source !== window.parent) return;
           if (this.trustedOrigin !== '*' && (!ev.origin || ev.origin !== this.trustedOrigin)) return;
           const evNonce = ev.data.nonce || (ev.data.payload && ev.data.payload.nonce);
           if (this.sessionNonce && (!evNonce || evNonce !== this.sessionNonce)) return;
-          settled = true;
-          cleanup();
-          resolve(ev.data.payload || { ok: true, url: fallbackUrl, query: normQuery });
+          finish(ev.data.payload);
         };
-        if (typeof window !== 'undefined') {
-          window.addEventListener('message', onResult);
-          this.eventListeners.push({ target: window, type: 'message', fn: onResult });
-        }
-        timer = setTimeout(() => {
-          if (settled) return;
-          settled = true;
-          cleanup();
-          resolve({ ok: true, url: fallbackUrl, query: normQuery });
-        }, timeoutMs);
+        const timer = setTimeout(() => finish(null), timeoutMs);
+        window.addEventListener('message', onResult);
+        this.eventListeners.push({ target: window, type: 'message', fn: onResult });
         this.activeTimeouts.add(timer);
-        this._postToParent('NEXORA_SHARE_GAME_URL', { query: normQuery, seed: this.seed, dailySeed: this.dailySeed });
+        this._postToParent(type, payload);
       });
     }
 
@@ -6240,7 +6831,8 @@
         } catch (_) {}
       }
 
-      if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+      if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+          && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) {
         try {
           navigator.vibrate(Math.round(duration * (weakMagnitude + strongMagnitude) / 2));
         } catch (_) {}
@@ -6374,6 +6966,15 @@
       this._postToParent('NEXORA_GAME_XP', { xp: numXp, score: numXp, gameId: resolvedGameId });
     }
 
+    /** Star Road: best stars (0 to 3) for one named goal, such as 'level-4' or 'track-2'. */
+    reportStars(goal, stars, goalCount) {
+      const key = typeof goal === 'string' ? goal : '';
+      if (!/^[a-z0-9-]{1,24}$/.test(key)) return;
+      const n = Math.max(0, Math.min(3, Math.round(Number(stars) || 0)));
+      const count = Math.max(1, Math.min(200, Math.floor(Number(goalCount) || 1)));
+      this._postToParent('NEXORA_STARS', { goal: key, stars: n, goalCount: count, gameId: this.gameId });
+    }
+
     levelComplete(opts = {}, maybeScore = undefined) {
       const isObj = typeof opts === 'object' && opts !== null;
       let level = 1;
@@ -6442,6 +7043,7 @@
         if (extra.wave !== undefined) payload.wave = extra.wave;
         if (extra.mode !== undefined) payload.mode = extra.mode;
         if (extra.seed !== undefined && extra.seed) payload.seed = extra.seed;
+        if (extra.winner === 0 || extra.winner === 1) payload.winner = extra.winner; // two people on one screen: who won
       }
       this._postToParent('NEXORA_GAME_OVER', payload);
     }

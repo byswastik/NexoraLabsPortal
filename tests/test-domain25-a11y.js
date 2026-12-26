@@ -5,7 +5,7 @@
  * Strictly executes real project source modules inside a headless Chromium browser
  * served by Vite (`portal/utils/a11y.js`, `portal/router/router.js`,
  * `CommandPalette.js`, `DailyQuestsModal.js`, `GamePlayer.js`, `GameCard.js`,
- * `Header.js`, `Sidebar.js`, `Toast.js`, `Reviews.js`, `Home.js`, `MobileNav.js`).
+ * `Header.js`, `Sidebar.js`, `Toast.js`, `Home.js`, `MobileNav.js`).
  * Zero inline mock DOM classes, zero fs.readFileSync tautologies (GEMINI.md Rule 2).
  */
 
@@ -397,13 +397,19 @@ try {
     assert.ok(openedQuests.claimAriaLabel?.includes('Test Ready Quest'), 'Claim button aria-label includes quest title');
     assert.ok(openedQuests.activeClass.includes('close-btn'), 'Opening DailyQuestsModal focuses .close-btn');
 
-    // Tab -> claim-btn -> Tab -> wraps back to close-btn!
+    // Tab -> today's game -> claim-btn -> the open quest's link -> wraps back to close-btn!
     await page.keyboard.press('Tab');
-    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Tab advances from .close-btn to .claim-btn');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('quest-today')), "Tab advances from .close-btn to today's game");
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Tab goes on to .claim-btn');
+    await page.keyboard.press('Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('quest-go')), 'Tab advances to the link of the open quest');
     await page.keyboard.press('Tab');
     assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('close-btn')), 'Tab wraps at modal boundary back to .close-btn');
     await page.keyboard.press('Shift+Tab');
-    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Shift+Tab wraps backward from .close-btn to .claim-btn');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('quest-go')), 'Shift+Tab wraps backward from .close-btn to the last link');
+    await page.keyboard.press('Shift+Tab');
+    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('claim-btn')), 'Shift+Tab goes on to .claim-btn');
 
     // Claim quest -> verify DOM re-render preserves focus inside modal (NOT dropped to document.body!)
     await page.keyboard.press('Enter');
@@ -414,9 +420,11 @@ try {
     });
     assert.strictEqual(afterClaimFocusInside, true, 'Claiming quest re-render preserves focus inside #daily-quests-modal');
 
-    // Single remaining button (.close-btn) + Tab -> stays trapped inside modal cleanly
-    await page.keyboard.press('Tab');
-    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('close-btn')), 'Single-control DailyQuestsModal keeps Tab trapped on .close-btn');
+    // Three controls left (.close-btn, today's game and the open quest's link): a full round of Tab stays inside
+    for (let i = 0; i < 3; i += 1) {
+      await page.keyboard.press('Tab');
+      assert.ok(await page.evaluate(() => document.getElementById('daily-quests-modal').contains(document.activeElement)), 'Tab stays trapped inside DailyQuestsModal');
+    }
 
     // Escape closes & restores focus to #header-quests-badge
     await page.keyboard.press('Escape');
@@ -442,6 +450,9 @@ try {
     });
     await page.goto(`${baseUrl}/`, { waitUntil: 'domcontentloaded' });
     await page.waitForSelector('.header-nav-links a[href="/explore"]');
+    // The link is in the prerendered HTML before the router runs; a click before then is a full
+    // page load, which (rightly) announces nothing. Wait until the router handles links.
+    await page.waitForSelector('html[data-router="ready"]', { state: 'attached' });
 
     // Cold load must NOT steal focus onto heading/mount
     const coldActiveTag = await page.evaluate(() => document.activeElement?.tagName);
@@ -574,7 +585,7 @@ try {
     assert.ok(cardAudit.cardCount > 0, 'Home grid renders game cards');
     assert.strictEqual(cardAudit.hasLink && cardAudit.hasFavBtn, true, 'GameCard renders sibling a.game-card-link and button.quick-action-fav');
     assert.strictEqual(cardAudit.genericFavLabels, 0, 'Zero ambiguous "Toggle Favorite" rotor labels remain');
-    assert.ok(cardAudit.favLabel && cardAudit.favLabel.includes('Favorites'), `Favorite button has contextual game title label (got: "${cardAudit.favLabel}")`);
+    assert.ok(cardAudit.favLabel && /^Save \S+/.test(cardAudit.favLabel), `Favorite button has contextual game title label (got: "${cardAudit.favLabel}")`);
 
     // Activate favorite button with keyboard Space -> toggles aria-pressed WITHOUT navigating to /game/:id!
     await page.focus('#home-game-grid .game-card:first-child button.quick-action-fav');
@@ -596,10 +607,10 @@ try {
 
   // ---------------------------------------------------------------------------
   // 8. Contrast (DEF-13-04), Single Live Region Toast (DEF-13-08), Header Combobox & Theme Radiogroup (DEF-13-07/12),
-  //    Sidebar Controls & Reset Modal (DEF-13-10/11), Profile Modal, Reviews Radio Stars (DEF-13-13),
+  //    Sidebar Controls & Reset Modal (DEF-13-10/11), Profile Modal, Like Buttons,
   //    Home Carousel Focus Pause (DEF-13-14), MobileNav aria-current (DEF-13-15)
   // ---------------------------------------------------------------------------
-  await runTest('DEF-13-04..15 / UI Chrome Contrast, Toast Live Region, Header, Sidebar, Home Carousel, Reviews & MobileNav', async () => {
+  await runTest('DEF-13-04..15 / UI Chrome Contrast, Toast Live Region, Header, Sidebar, Home Carousel, Like Buttons & MobileNav', async () => {
     const context = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await context.newPage();
     await page.addInitScript(() => {
@@ -713,7 +724,7 @@ try {
     });
     assert.strictEqual(bentoHeroAudit.exists, true, 'Bento Flagship .game-card--2x2 renders an accessible game link');
     assert.ok(bentoHeroAudit.href.startsWith('/game/'), `Flagship link targets a valid game route (got: "${bentoHeroAudit.href}")`);
-    assert.ok(bentoHeroAudit.ariaLabel.length > 5 && /\bgame\b/i.test(bentoHeroAudit.ariaLabel), `Flagship link exposes rich accessible label (got: "${bentoHeroAudit.ariaLabel}")`);
+    assert.ok(/^.{3,}, (racing|action|puzzle|arcade)\b/i.test(bentoHeroAudit.ariaLabel), `Flagship link exposes rich accessible label (got: "${bentoHeroAudit.ariaLabel}")`);
     await page.focus('#home-game-grid .game-card--2x2 a.game-card-link');
     const flagshipFocused = await page.evaluate(() =>
       Boolean(document.activeElement?.closest('.game-card--2x2'))
@@ -781,27 +792,20 @@ try {
     assert.strictEqual(drawerClosedState.isOpen, false, 'Escape closes #sidebar-node Slide-Over Vault Drawer');
     assert.strictEqual(drawerClosedState.activeId, 'header-vault-btn', 'Closing Vault Drawer restores focus to #header-vault-btn');
 
-    // F) Reviews Star Radiogroup (DEF-13-13) on GamePlayer via SPA navigation
+    // F) Like and dislike on GamePlayer via SPA navigation: pressed state, one at a time, and taken back
     await page.click('#home-game-grid .game-card:first-child a.game-card-link');
-    await page.waitForSelector('#rev-input-stars .rev-star-btn', { state: 'attached' });
-    // With no reviews yet the form starts collapsed behind the "Write a review" toggle.
-    if (await page.locator('#btn-toggle-review-form').count()) {
-      const formHidden = await page.evaluate(() => document.querySelector('.rev-form')?.classList.contains('hidden'));
-      if (formHidden) await page.click('#btn-toggle-review-form');
-    }
-    await page.waitForSelector('#rev-input-stars .rev-star-btn');
-    await page.focus('#rev-input-stars .rev-star-btn[data-val="5"]');
-    await page.keyboard.press('ArrowLeft');
-    const revState = await page.evaluate(() => ({
-      groupRole: document.getElementById('rev-input-stars')?.getAttribute('role'),
-      activeVal: document.activeElement?.dataset?.val,
-      activeChecked: document.activeElement?.getAttribute('aria-checked'),
-      textareaLabel: document.getElementById('rev-text')?.getAttribute('aria-label')
-    }));
-    assert.strictEqual(revState.groupRole, 'radiogroup', 'Star ratings form a WAI-ARIA radiogroup');
-    assert.strictEqual(revState.activeVal, '4', 'ArrowLeft moves rating selection from 5 stars to 4 stars');
-    assert.strictEqual(revState.activeChecked, 'true', 'Selected star radio reports aria-checked="true"');
-    assert.ok(revState.textareaLabel, 'Review textarea exposes accessible aria-label');
+    await page.waitForSelector('#ctrl-like-btn');
+    const pressed = () => page.evaluate(() => ['ctrl-like-btn', 'ctrl-dislike-btn'].map((id) => document.getElementById(id).getAttribute('aria-pressed')).join());
+    await page.focus('#ctrl-like-btn');
+    await page.keyboard.press('Enter');
+    assert.strictEqual(await pressed(), 'true,false', 'Enter on the like button marks it as pressed');
+    await page.focus('#ctrl-dislike-btn');
+    await page.keyboard.press('Enter');
+    assert.strictEqual(await pressed(), 'false,true', 'a dislike takes the like back');
+    await page.focus('#ctrl-dislike-btn');
+    await page.keyboard.press('Enter');
+    assert.strictEqual(await pressed(), 'false,false', 'pressing it again takes the mark back');
+    assert.ok(await page.evaluate(() => document.getElementById('ctrl-like-btn').getAttribute('aria-label')), 'the like button has a name');
 
     // G) MobileNav aria-current="page" (DEF-13-15)
     await page.setViewportSize({ width: 375, height: 812 });

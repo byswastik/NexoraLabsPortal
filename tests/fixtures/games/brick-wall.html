@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Brick Wall</title>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; height: 100vh; overflow: hidden; background: #0d1b2a; display: flex; align-items: center; justify-content: center; }
+  canvas { background: #1b263b; border-radius: 8px; }
+</style>
+</head>
+<body>
+<canvas id="c" width="720" height="960"></canvas>
+<script>
+const c = document.getElementById('c'), g = c.getContext('2d');
+let paddle = 300, ball = null;
+const bricks = [];
+for (let r = 0; r < 5; r++) for (let i = 0; i < 8; i++) bricks.push({ x: 20 + i * 86, y: 60 + r * 40, on: true });
+c.addEventListener('mousemove', (e) => {
+  const r = c.getBoundingClientRect();
+  paddle = (e.clientX - r.left) * (c.width / r.width) - 60;
+});
+c.addEventListener('click', () => { if (!ball) ball = { x: paddle + 60, y: 880, vx: 3, vy: -7 }; });
+(function loop() {
+  if (ball) {
+    ball.x += ball.vx; ball.y += ball.vy;
+    if (ball.x < 10 || ball.x > 710) ball.vx *= -1;
+    if (ball.y < 10) ball.vy *= -1;
+    if (ball.y > 890 && ball.y < 910 && ball.x > paddle && ball.x < paddle + 120) ball.vy = -Math.abs(ball.vy);
+    if (ball.y > 980) ball = null;
+    for (const b of bricks) if (ball && b.on && ball.x > b.x && ball.x < b.x + 78 && ball.y > b.y && ball.y < b.y + 30) { b.on = false; ball.vy *= -1; }
+  }
+  g.clearRect(0, 0, 720, 960);
+  bricks.forEach((b, i) => { if (b.on) { g.fillStyle = `hsl(${(i >> 3) * 40}, 80%, 60%)`; g.fillRect(b.x, b.y, 78, 30); } });
+  g.fillStyle = '#fff'; g.fillRect(paddle, 900, 120, 16);
+  if (ball) { g.beginPath(); g.arc(ball.x, ball.y, 10, 0, 7); g.fill(); }
+  document.title = Math.round(paddle) + (ball ? ' flying' : ' waiting');
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

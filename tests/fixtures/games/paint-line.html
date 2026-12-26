@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Paint a Line</title>
+<style>body { margin: 0; background: #1b2030; color: #fff; font: 16px sans-serif; text-align: center } canvas { background: #2c3350; display: block; margin: 0 auto }</style>
+</head>
+<body>
+<canvas id="c" width="340" height="360"></canvas>
+<p id="say">0 0</p>
+<script>
+// Follows the finger, and forgets to say that the page has to stand still for it
+const c = document.getElementById('c');
+const g = c.getContext('2d');
+let moves = 0;
+let lost = 0;
+const say = () => { document.getElementById('say').textContent = moves + ' ' + lost; };
+c.addEventListener('pointerdown', (e) => { g.beginPath(); g.moveTo(e.offsetX, e.offsetY); });
+c.addEventListener('pointermove', (e) => { g.lineTo(e.offsetX, e.offsetY); g.strokeStyle = '#ffd166'; g.lineWidth = 8; g.stroke(); moves += 1; say(); });
+c.addEventListener('pointercancel', () => { lost += 1; say(); });
+</script>
+</body>
+</html>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Garden Snake</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2f6b34; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Garden Snake',
+  hint: 'Swipe or use the arrow keys to turn',
+  longSide: 17, // the garden in squares
+  shortSide: 13,
+  startSpeed: 6, // squares in a second
+  fasterPerApple: 0.12,
+  topSpeed: 13,
+  startLength: 4,
+  goldenEvery: 5, // after this many apples a golden one appears
+  goldenPoints: 5,
+  goldenSeconds: 7,
+  walls: true // false: the snake leaves on one side and comes back on the other
+};
+const COLORS = { light: '#a8d65c', dark: '#9ccc50', hedge: '#2f6b34', snake: '#3f6fd8', belly: '#6f97ee', apple: '#e5383b', gold: '#ffc21a' };
+
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let width = 0, height = 0, size = 0, left = 0, top0 = 0, cols = 0, rows = 0;
+let state = 'ready', score = 0, best = 0, overAt = 0;
+let snake, way, turns, part, speed, grow, held, apple, golden, eaten, crumbs = [], shake = 0;
+try { best = Number(localStorage.getItem('gardenSnakeBest')) || 0; } catch (e) { /* no storage */ }
+
+/** The garden lies the way the screen does. A game that is on keeps its squares when the phone is turned. */
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  width = innerWidth;
+  height = innerHeight;
+  canvas.width = width * sharp;
+  canvas.height = height * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  if (state !== 'play' && state !== 'over') {
+    const wide = width > height;
+    cols = wide ? SETTINGS.longSide : SETTINGS.shortSide;
+    rows = wide ? SETTINGS.shortSide : SETTINGS.longSide;
+    plant();
+  }
+  size = Math.min((width - 16) / cols, (height - 64) / rows);
+  left = (width - size * cols) / 2;
+  top0 = 50 + (height - 58 - size * rows) / 2;
+}
+
+function plant() {
+  const y = Math.floor(rows / 2);
+  snake = Array.from({ length: SETTINGS.startLength }, (_, i) => ({ x: SETTINGS.startLength - i, y })); // the head comes first
+  way = { x: 1, y: 0 };
+  turns = [];
+  part = 0;
+  grow = 0;
+  held = false;
+  eaten = 0;
+  golden = null;
+  speed = SETTINGS.startSpeed;
+  apple = { x: cols - 4, y, age: 1 };
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, seconds, type = 'triangle') {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  v.gain.setValueAtTime(0.13, t);
+  v.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + seconds);
+}
+
+// ---------- The rules ----------
+const same = (a, b) => Boolean(a && b) && a.x === b.x && a.y === b.y;
+function freeSquare() {
+  const free = [];
+  for (let x = 0; x < cols; x += 1) for (let y = 0; y < rows; y += 1) {
+    const s = { x, y, age: 0 };
+    if (!snake.some((p) => same(p, s)) && !same(s, apple) && !same(s, golden)) free.push(s);
+  }
+  return free[Math.floor(Math.random() * free.length)] || null;
+}
+
+function step() {
+  way = turns.shift() || way;
+  const head = { x: snake[0].x + way.x, y: snake[0].y + way.y };
+  if (!SETTINGS.walls) {
+    head.x = (head.x + cols) % cols;
+    head.y = (head.y + rows) % rows;
+  }
+  const out = head.x < 0 || head.y < 0 || head.x >= cols || head.y >= rows;
+  if (out || snake.slice(0, -1).some((p) => same(p, head))) return lose();
+  snake.unshift(head);
+  if (same(head, apple)) {
+    eat(1, COLORS.apple);
+    eaten += 1;
+    apple = freeSquare();
+    if (eaten % SETTINGS.goldenEvery === 0) golden = freeSquare();
+  } else if (same(head, golden)) {
+    eat(SETTINGS.goldenPoints, COLORS.gold);
+    golden = null;
+  }
+  held = grow > 0; // the tail waits while the snake grows
+  if (held) grow -= 1; else snake.pop();
+}
+
+function eat(points, color) {
+  score += points;
+  grow += 1;
+  speed = Math.min(SETTINGS.topSpeed, speed + SETTINGS.fasterPerApple);
+  for (let i = 0; i < 12; i += 1) {
+    const a = Math.random() * 7, v = 2 + Math.random() * 5;
+    crumbs.push({ x: snake[0].x, y: snake[0].y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, left: 0.5, color });
+  }
+  beep(points > 1 ? 660 : 440, points > 1 ? 1400 : 780, points > 1 ? 0.3 : 0.12);
+}
+
+function lose() {
+  state = 'over';
+  overAt = performance.now();
+  shake = 1;
+  beep(260, 60, 0.5, 'sawtooth');
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('gardenSnakeBest', best); } catch (e) { /* no storage */ }
+  }
+  if (window.NexoraCartridge) window.NexoraCartridge.reportScore(score);
+}
+
+// ---------- Fingers and keys ----------
+function start() {
+  if (state === 'play' || (state === 'over' && performance.now() - overAt < 500)) return;
+  state = 'ready';
+  score = 0;
+  resize();
+  plant();
+  state = 'play';
+}
+/** Two turns wait at most, and nobody turns straight around. */
+function turn(x, y) {
+  const now = turns[turns.length - 1] || way;
+  if (turns.length < 2 && now.x !== x && now.y !== y) turns.push({ x, y });
+}
+let finger = null;
+addEventListener('pointerdown', (e) => { start(); finger = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', (e) => {
+  if (!finger) return;
+  const x = e.clientX - finger.x, y = e.clientY - finger.y;
+  if (Math.hypot(x, y) < 18) return;
+  if (Math.abs(x) > Math.abs(y)) turn(Math.sign(x), 0); else turn(0, Math.sign(y));
+  finger = { x: e.clientX, y: e.clientY };
+});
+addEventListener('pointerup', () => { finger = null; });
+const KEYS = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+addEventListener('keydown', (e) => {
+  const to = KEYS[e.code];
+  if (!to && e.code !== 'Space' && e.code !== 'Enter') return;
+  e.preventDefault();
+  if (state !== 'play' && !e.repeat) start();
+  if (to) turn(...to);
+});
+
+// ---------- Drawing ----------
+const px = (x) => left + (x + 0.5) * size, py = (y) => top0 + (y + 0.5) * size;
+function dot(x, y, r, color) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+}
+function drawApple(a, color) {
+  const pop = a.age < 0.2 ? a.age * 5 : 1 + Math.sin(a.age * 5) * 0.04, r = size * 0.36 * pop, x = px(a.x), y = py(a.y);
+  dot(x, y + r * 0.45, r, '#0002');
+  dot(x, y, r, color);
+  dot(x - r * 0.35, y - r * 0.35, r * 0.24, '#fff9');
+  g.strokeStyle = '#6b4423';
+  g.lineWidth = size * 0.07;
+  g.beginPath();
+  g.moveTo(x, y - r * 0.8);
+  g.quadraticCurveTo(x, y - r * 1.2, x + r * 0.3, y - r * 1.35);
+  g.stroke();
+  g.fillStyle = '#4b9b3a';
+  g.beginPath();
+  g.ellipse(x - r * 0.35, y - r * 1.1, r * 0.4, r * 0.2, 0.5, 0, 7);
+  g.fill();
+}
+/** The body glides: the head is part of the way into its square, and the tail part of the way out. */
+function drawSnake() {
+  const line = snake.map((p) => ({ ...p })), n = line.length, k = state === 'play' ? part : 1;
+  const next = line[1], end = line[n - 1];
+  const from = { x: next.x + (line[0].x - next.x) * k, y: next.y + (line[0].y - next.y) * k };
+  if (Math.abs(line[0].x - next.x) + Math.abs(line[0].y - next.y) === 1) line[0] = from;
+  if (!held && Math.abs(line[n - 2].x - end.x) + Math.abs(line[n - 2].y - end.y) === 1) {
+    line[n - 1] = { x: end.x + (line[n - 2].x - end.x) * k, y: end.y + (line[n - 2].y - end.y) * k };
+  }
+  const stroke = (color, wide, down) => {
+    g.strokeStyle = color;
+    g.lineWidth = size * wide;
+    g.beginPath();
+    line.forEach((p, i) => {
+      const near = i && Math.abs(p.x - line[i - 1].x) + Math.abs(p.y - line[i - 1].y) <= 1.01;
+      g[near ? 'lineTo' : 'moveTo'](px(p.x), py(p.y) + down);
+      if (!near) g.lineTo(px(p.x), py(p.y) + down);
+    });
+    g.stroke();
+  };
+  g.lineCap = g.lineJoin = 'round';
+  stroke('#0003', 0.72, size * 0.12);
+  stroke(state === 'over' ? '#7d8aa8' : COLORS.snake, 0.72, 0);
+  stroke(state === 'over' ? '#9aa5bd' : COLORS.belly, 0.24, -size * 0.06);
+  const x = px(line[0].x), y = py(line[0].y), side = { x: -way.y, y: way.x };
+  dot(x, y, size * 0.43, state === 'over' ? '#7d8aa8' : COLORS.snake);
+  for (const s of [-1, 1]) {
+    const ex = x + (way.x * 0.1 + side.x * s * 0.24) * size, ey = y + (way.y * 0.1 + side.y * s * 0.24) * size;
+    dot(ex, ey, size * 0.15, '#fff');
+    dot(ex + way.x * size * 0.05, ey + way.y * size * 0.05, size * (state === 'over' ? 0.04 : 0.08), '#1b2440');
+  }
+}
+function text(words, x, y, big, align = 'center') {
+  g.font = `800 ${big}px system-ui, sans-serif`;
+  g.textAlign = align;
+  while (align === 'center' && g.measureText(words).width > width - 24 && big > 10) g.font = `800 ${big -= 1}px system-ui, sans-serif`;
+  g.lineJoin = 'round';
+  g.lineWidth = big / 5;
+  g.strokeStyle = '#17401c';
+  g.strokeText(words, x, y);
+  g.fillStyle = '#fff';
+  g.fillText(words, x, y);
+}
+function draw() {
+  g.fillStyle = COLORS.hedge;
+  g.fillRect(0, 0, width, height);
+  g.save();
+  if (shake > 0) g.translate(Math.sin(shake * 60) * shake * 8, 0);
+  g.fillStyle = '#25562a';
+  g.fillRect(left - 6, top0 - 6, size * cols + 12, size * rows + 12);
+  for (let x = 0; x < cols; x += 1) for (let y = 0; y < rows; y += 1) {
+    g.fillStyle = (x + y) % 2 ? COLORS.dark : COLORS.light;
+    g.fillRect(left + x * size, top0 + y * size, size + 0.5, size + 0.5);
+  }
+  if (apple) drawApple(apple, COLORS.apple);
+  if (golden && (golden.age < SETTINGS.goldenSeconds - 2 || golden.age * 6 % 2 > 0.7)) drawApple(golden, COLORS.gold); // it blinks before it goes
+  drawSnake();
+  for (const c of crumbs) dot(px(c.x), py(c.y), size * 0.12 * c.left * 2, c.color);
+  g.restore();
+  text(`Score ${score}`, 14, 33, 22, 'left');
+  text(`Best ${best}`, width - 14, 33, 22, 'right');
+  if (state === 'ready') {
+    text(SETTINGS.name, width / 2, height * 0.32, 50);
+    text(SETTINGS.hint, width / 2, height * 0.32 + 36, 19);
+    text('Press to start', width / 2, height * 0.7, 26);
+  } else if (state === 'over') {
+    text(score && score === best ? 'New best!' : SETTINGS.name, width / 2, height * 0.36, 46);
+    text('Press to try again', width / 2, height * 0.36 + 44, 24);
+  }
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  if (state === 'play') {
+    part += dt * speed;
+    while (part >= 1 && state === 'play') { part -= 1; step(); }
+    if (golden && (golden.age += dt) > SETTINGS.goldenSeconds) golden = null;
+  }
+  if (apple) apple.age += dt;
+  shake = Math.max(0, shake - dt * 2.5);
+  for (const c of crumbs) { c.x += c.vx * dt; c.y += c.vy * dt; c.left -= dt; }
+  crumbs = crumbs.filter((c) => c.left > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

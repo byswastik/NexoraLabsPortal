@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Tank Duel</title>
+<style>
+body { margin: 0; background: #14210f; }
+canvas { display: block; background: #26401b; }
+</style>
+</head>
+<body>
+<canvas id="c" width="800" height="600"></canvas>
+<script>
+// Player 1: WASD and Space. Player 2: arrow keys and Enter. R starts again.
+const ctx = document.getElementById('c').getContext('2d');
+const keys = {};
+let p1, p2, shots;
+function again() { p1 = { x: 100, y: 300, dx: 1, dy: 0, wins: 0 }; p2 = { x: 700, y: 300, dx: -1, dy: 0, wins: 0 }; shots = []; }
+again();
+addEventListener('keydown', (e) => {
+  keys[e.code] = true;
+  if (e.code === 'Space') fire(p1);
+  if (e.code === 'Enter') fire(p2);
+  if (e.code === 'KeyR') again();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+function fire(p) { shots.push({ x: p.x, y: p.y, dx: p.dx * 7, dy: p.dy * 7, by: p }); }
+function drive(p, up, down, left, right) {
+  const dx = (right ? 1 : 0) - (left ? 1 : 0), dy = (down ? 1 : 0) - (up ? 1 : 0);
+  if (!dx && !dy) return;
+  p.dx = dx; p.dy = dy;
+  p.x = Math.max(20, Math.min(780, p.x + dx * 3)); p.y = Math.max(20, Math.min(580, p.y + dy * 3));
+}
+function tank(p, color) {
+  ctx.fillStyle = color; ctx.fillRect(p.x - 18, p.y - 18, 36, 36);
+  ctx.fillStyle = '#fff'; ctx.fillRect(p.x + p.dx * 18 - 5, p.y + p.dy * 18 - 5, 10, 10);
+}
+function loop() {
+  drive(p1, keys['KeyW'], keys['KeyS'], keys['KeyA'], keys['KeyD']);
+  drive(p2, keys['ArrowUp'], keys['ArrowDown'], keys['ArrowLeft'], keys['ArrowRight']);
+  ctx.clearRect(0, 0, 800, 600);
+  shots = shots.filter((s) => {
+    s.x += s.dx; s.y += s.dy;
+    const other = s.by === p1 ? p2 : p1;
+    if (Math.abs(s.x - other.x) < 20 && Math.abs(s.y - other.y) < 20) { s.by.wins++; return false; }
+    ctx.fillStyle = '#ffd166'; ctx.fillRect(s.x - 4, s.y - 4, 8, 8);
+    return s.x > 0 && s.x < 800 && s.y > 0 && s.y < 600;
+  });
+  tank(p1, '#7dd3fc'); tank(p2, '#fca5a5');
+  document.title = `${p1.x} ${p2.x} ${p1.wins}:${p2.wins} ${shots.length}`;
+  requestAnimationFrame(loop);
+}
+loop();
+</script>
+</body>
+</html>

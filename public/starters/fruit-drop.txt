@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruit Drop</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #ffe3b8; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Fruit Drop',
+  hint: 'Two of a kind become a larger one',
+  sizes: [17, 24, 31, 39, 47, 57, 68, 80, 94, 112], // from the cherry to the melon, in a box 400 wide
+  gravity: 1500,
+  wait: 0.45,          // seconds until the next one can fall
+  patience: 1.6        // and how long the pile may stand over the line
+};
+const FRUITS = [['#e5354b', '#b81d35'], ['#ff6f7d', '#ffe08a'], ['#9b59d0', '#7a3bb0'], ['#ffa23a', '#ef7f1a'], ['#ef4136', '#c92a22'], ['#c9dc4a', '#a3ba2c'], ['#ffb39a', '#ff8f73'], ['#ffd23f', '#dca21c'], ['#a8e07a', '#7fc255'], ['#3fae4c', '#25803a']];
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0;
+function fit() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+}
+function words(text, y, size, fill = '#ffffff', x = W / 2) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.62))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.13;
+  g.strokeStyle = '#7a4a1e';
+  g.strokeText(text, x, y);
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+/** The first page and the last one, over the game */
+function cover() {
+  g.fillStyle = 'rgba(12, 18, 32, 0.55)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 70 : 96, '#ffd24a');
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 46, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to play again', H * 0.4 + 112, 30, '#ffd24a');
+}
+
+// ---------- Points and sound ----------
+let state = 'start', score = 0, best = 0, overAt = 0, audio = null;
+try { best = Number(localStorage.getItem('fruitDropBest')) || 0; } catch (e) { /* no storage */ }
+function add(points) { score += points; window.NexoraCartridge?.reportScore(score); }
+function over() {
+  state = 'over';
+  overAt = performance.now();
+  if (score <= best) return;
+  best = score;
+  try { localStorage.setItem('fruitDropBest', best); } catch (e) { /* no storage */ }
+}
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+/** A press where nothing is played: starts it, and is used up by that */
+function press() {
+  if (state === 'play') return false;
+  if (state === 'start' || performance.now() - overAt > 600) { score = 0; begin(); state = 'play'; }
+  return true;
+}
+
+// ---------- The box: 400 wide and 520 high, whatever the screen ----------
+const BW = 400, BH = 520;
+let S = 1, left = 0, top0 = 0, fruits = [], bits = [], now0 = 0, next0 = 0, x0 = BW / 2, ready = 0, high = 0, keys = {};
+function resize() {
+  fit();
+  S = Math.min((W - 24) / BW, (H - 24) / (BH + 100));
+  left = (W - BW * S) / 2;
+  top0 = H - 12 - BH * S;
+}
+const R = (k) => SETTINGS.sizes[k], any = () => Math.floor(Math.random() * 5);
+function begin() {
+  fruits = [];
+  bits = [];
+  now0 = any();
+  next0 = any();
+  ready = high = 0;
+}
+function drop() {
+  if (ready > 0) return;
+  fruits.push({ k: now0, x: x0, y: -30, px: x0, py: -30, a: 0, age: 0 });
+  now0 = next0;
+  next0 = any();
+  ready = SETTINGS.wait;
+  beep(420, 260, 0.08);
+}
+/** Moves on by where each one was before, then pushes apart what overlaps, the larger one less */
+function step(dt) {
+  for (const f of fruits) {
+    const vx = Math.max(-1.5, Math.min(1.5, (f.x - f.px) * 0.995)), vy = Math.max(-1, (f.y - f.py) * 0.998); // nothing is flung about
+    f.px = f.x;
+    f.py = f.y;
+    f.x += vx;
+    f.y += vy + SETTINGS.gravity * dt * dt;
+    f.a += vx / R(f.k);
+    f.age += dt;
+  }
+  for (let n = 0; n < 5; n += 1) {
+    for (let i = 0; i < fruits.length; i += 1) for (let j = i + 1; j < fruits.length; j += 1) {
+      const a = fruits[i], b = fruits[j], dx = b.x - a.x, dy = b.y - a.y, far = Math.hypot(dx, dy) || 0.01, deep = R(a.k) + R(b.k) - far;
+      if (deep <= 0 || a.gone || b.gone) continue;
+      if (a.k === b.k) { join(a, b); continue; }
+      const share = R(b.k) ** 2 / (R(a.k) ** 2 + R(b.k) ** 2), k = deep / far * 0.5;
+      a.x -= dx * k * share; a.y -= dy * k * share;
+      b.x += dx * k * (1 - share); b.y += dy * k * (1 - share);
+    }
+    for (const f of fruits) {
+      f.x = Math.max(R(f.k), Math.min(BW - R(f.k), f.x));
+      if (f.y > BH - R(f.k)) { f.y = BH - R(f.k); f.px += (f.x - f.px) * 0.05; }
+    }
+    fruits = fruits.filter((f) => !f.gone);
+  }
+}
+function join(a, b) {
+  a.gone = b.gone = true;
+  const x = (a.x + b.x) / 2, y = (a.y + b.y) / 2, k = a.k + 1;
+  for (let i = 0; i < 14; i += 1) bits.push({ x, y, vx: (Math.random() - 0.5) * 380, vy: (Math.random() - 0.7) * 380, left: 0.5, color: FRUITS[a.k][0] });
+  add(k * (k + 1) / 2 * (k === SETTINGS.sizes.length ? 4 : 1)); // two melons are gone for good
+  beep(240 + k * 55, 420 + k * 70, 0.14);
+  if (k < SETTINGS.sizes.length) fruits.push({ k, x, y, px: x, py: y, a: a.a, age: 1, pop: 0.18 });
+}
+function update(dt) {
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 900 * dt; b.left -= dt; }
+  bits = bits.filter((b) => b.left > 0);
+  if (state !== 'play') return;
+  ready -= dt;
+  x0 += ((keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0)) * 420 * dt;
+  x0 = Math.max(R(now0), Math.min(BW - R(now0), x0));
+  for (let n = 0; n < 3; n += 1) step(dt / 3);
+  for (const f of fruits) f.pop = Math.max(0, (f.pop || 0) - dt);
+  high = fruits.some((f) => f.age > 1.2 && f.y < R(f.k)) ? high + dt : 0;
+  if (high > SETTINGS.patience) { over(); beep(300, 60, 0.8, 'sawtooth'); }
+}
+
+// ---------- Fingers and keys ----------
+let down = false;
+const move = (e) => { x0 = (e.clientX - left) / S; };
+addEventListener('pointerdown', (e) => { move(e); down = !press(); });
+addEventListener('pointermove', move);
+addEventListener('pointerup', (e) => { move(e); if (down && state === 'play') { x0 = Math.max(R(now0), Math.min(BW - R(now0), x0)); drop(); } down = false; });
+addEventListener('keydown', (e) => {
+  if (!/^Arrow|Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  keys[e.code] = true;
+  if (!e.repeat && !press() && /Space|Enter|ArrowDown/.test(e.code)) drop();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+// ---------- Drawing ----------
+function drawFruit(k, x, y, a, grow = 1) {
+  const r = R(k) * grow, [color, dark] = FRUITS[k];
+  g.save();
+  g.translate(x, y);
+  g.rotate(a);
+  dot(0, 0, r, color);
+  g.save();
+  g.clip();
+  g.fillStyle = g.strokeStyle = dark;
+  g.lineWidth = r * 0.13;
+  if (k === 9) for (let i = -2; i < 3; i += 1) { g.beginPath(); g.ellipse(0, 0, Math.abs(i) * r * 0.42, r, 0, 0, 7); g.stroke(); } // stripes
+  else if (k === 7 || k === 8) for (let i = -4; i < 5; i += 1) for (const s of [-1, 1]) { g.lineWidth = r * 0.05; g.beginPath(); g.moveTo(i * r * 0.45 - r, -r * s); g.lineTo(i * r * 0.45 + r, r * s); g.stroke(); } // a net
+  else if (k === 1) for (let i = 0; i < 9; i += 1) dot(Math.cos(i * 2.4) * r * (0.35 + i * 0.06), Math.sin(i * 2.4) * r * (0.35 + i * 0.06), r * 0.06, dark); // seeds
+  else dot(r * 0.15, r * 1.1, r * 0.75, dark);
+  g.restore();
+  g.fillStyle = '#4c9a3c';
+  g.beginPath(); g.ellipse(r * 0.18, -r * 0.92, r * 0.28, r * 0.13, -0.5, 0, 7); g.fill();
+  for (const s of [-1, 1]) { dot(s * r * 0.32, -r * 0.08, r * 0.11, '#2a1a18'); dot(s * r * 0.3 - r * 0.03, -r * 0.12, r * 0.04, '#fff'); dot(s * r * 0.52, r * 0.16, r * 0.1, '#ff6f7d70'); }
+  g.strokeStyle = '#2a1a18';
+  g.lineWidth = r * 0.07;
+  g.beginPath(); g.arc(0, r * 0.08, r * 0.18, 0.3, 2.84); g.stroke();
+  g.restore();
+}
+function draw() {
+  g.fillStyle = '#ffe3b8';
+  g.fillRect(0, 0, W, H);
+  g.save();
+  g.translate(left, top0);
+  g.scale(S, S);
+  g.fillStyle = '#fff4dc';
+  g.fillRect(0, -12, BW, BH + 12);
+  if (state === 'play') { // where it will fall
+    g.fillStyle = '#e2b98055';
+    g.fillRect(x0 - 2, 0, 4, BH);
+    if (ready <= 0) drawFruit(now0, x0, -44, 0);
+    drawFruit(next0, BW - 26, -66, 0, 20 / R(next0));
+  }
+  g.fillStyle = high > 0.3 && Math.floor(high * 6) % 2 ? '#e5354b' : '#e2b980';
+  for (let x = 4; x < BW; x += 20) g.fillRect(x, -2, 11, 4);
+  for (const f of fruits) drawFruit(f.k, f.x, f.y, f.a, 1 - (f.pop || 0) * 2);
+  for (const b of bits) dot(b.x, b.y, b.left * 14, b.color);
+  g.strokeStyle = '#c08a4e';
+  g.lineWidth = 9;
+  g.lineJoin = 'round';
+  g.beginPath(); g.moveTo(-5, -12); g.lineTo(-5, BH + 5); g.lineTo(BW + 5, BH + 5); g.lineTo(BW + 5, -12); g.stroke();
+  g.restore();
+  if (state === 'play') words(String(score), Math.max(36, top0 - 56 * S), 36, '#ffd24a', left + 50 * S);
+}
+
+// ---------- Every picture ----------
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  update(dt);
+  draw();
+  if (state !== 'play') cover();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+begin();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

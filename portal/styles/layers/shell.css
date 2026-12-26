@@ -4,7 +4,6 @@
     flex-direction: column;
     min-height: 100vh;
     width: 100%;
-    background: var(--bg-canvas);
   }
 
   .main-viewport {
@@ -16,12 +15,16 @@
 
   #app-viewport-mount {
     flex: 1 1 auto;
+    /* The footer starts below the first screen, so it never jumps while a page is still loading */
+    min-height: calc(100svh - 56px);
     outline: none;
+    /* The lights behind a page reach past its column */
+    overflow-x: clip;
   }
 
   .page-container {
     width: 100%;
-    max-width: 1560px;
+    max-width: clamp(1560px, 82vw, 2100px);
     margin: 0 auto;
     padding: 20px 24px 48px;
   }
@@ -68,7 +71,6 @@
 
   .brand-wordmark {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.15rem;
     font-weight: 800;
     letter-spacing: -0.03em;
@@ -79,19 +81,6 @@
 
   .brand-wordmark-accent {
     color: var(--accent-primary);
-  }
-
-  .mobile-toggle {
-    display: none;
-    align-items: center;
-    justify-content: center;
-    width: 38px;
-    height: 38px;
-    border-radius: var(--radius-pill);
-    border: var(--border-subtle);
-    background: var(--bg-surface);
-    color: var(--text-high);
-    flex-shrink: 0;
   }
 
   .header-nav-links {
@@ -118,7 +107,7 @@
 
   .header-nav-pill.active {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   /* ── Unified Search Pill ──────────────────────────────────────────────── */
@@ -208,6 +197,10 @@
   }
 
   .search-dropdown-empty {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
     padding: 20px;
     text-align: center;
     color: var(--text-dim);
@@ -346,7 +339,7 @@
   .control-btn.active {
     background: var(--accent-primary-soft);
     border-color: var(--accent-primary);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .header-quests-btn {
@@ -412,10 +405,6 @@
     background: transparent;
     color: var(--accent-primary);
     font-weight: 700;
-  }
-
-  .header-theme-toggle-btn {
-    display: none;
   }
 
   .header-prefs-container {
@@ -499,7 +488,7 @@
 
   .lang-dropdown-item.active {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     font-weight: 700;
   }
 
@@ -511,13 +500,13 @@
   }
 
   .pwa-install-pill {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     border-color: transparent;
   }
 
   .pwa-install-pill:hover {
-    background: var(--accent-primary-hover);
+    background: var(--accent-fill-hover);
     color: #ffffff;
   }
 
@@ -526,6 +515,7 @@
     position: fixed;
     inset: 0;
     background: rgba(15, 23, 42, 0.5);
+    -webkit-backdrop-filter: blur(4px);
     backdrop-filter: blur(4px);
     z-index: 75;
     opacity: 0;
@@ -560,6 +550,12 @@
 
   [dir="rtl"] .sidebar {
     transform: translateX(104%);
+  }
+
+  /* Rows that scroll sideways fade at the end where more is hidden: the left edge when the
+     page reads right to left. */
+  [dir="rtl"] {
+    --edge-fade-dir: to left;
   }
 
   .sidebar.open {
@@ -612,7 +608,7 @@
   .nav-link:hover,
   .nav-link.active {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .sidebar-category-label {
@@ -641,7 +637,9 @@
   .profile-avatar-wrapper {
     width: 38px;
     height: 38px;
-    border-radius: 12px;
+    border-radius: 50%;
+    overflow: hidden;
+    padding: 0;
     border: var(--border-subtle);
     background: var(--bg-surface);
     color: var(--accent-primary);
@@ -651,6 +649,19 @@
     flex-shrink: 0;
     cursor: pointer;
   }
+
+  .header-face {
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .header-face .avatar-hero {
+    width: 22px;
+    height: 22px;
+    margin-inline-start: -4px;
+    border-radius: 50%;
+  }
+
 
   .profile-info-column {
     flex: 1 1 0;
@@ -664,13 +675,13 @@
     font-weight: 700;
     font-size: 0.88rem;
     color: var(--text-high);
-    padding: 2px 4px;
+    padding: 2px 0;
     border-radius: 6px;
   }
 
   .profile-username-input:focus {
-    outline: none;
-    background: var(--bg-surface);
+    outline: 2px solid var(--accent-primary);
+    outline-offset: 2px;
   }
 
   .profile-xp-stats {
@@ -691,11 +702,12 @@
   .profile-level-badge {
     border: none;
     border-radius: 999px;
-    padding: 2px 8px;
-    font-size: 0.68rem;
+    min-height: 24px;
+    padding: 2px 10px;
+    font-size: 0.7rem;
     font-weight: 700;
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .profile-xp-bar-container {
@@ -713,6 +725,29 @@
     border-radius: 999px;
   }
 
+  .profile-stars-link {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    margin: 2px 0 4px;
+    padding: 7px 10px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface);
+    color: var(--star-ink);
+    font-size: 0.8rem;
+    font-weight: 700;
+    text-decoration: none;
+  }
+
+  .profile-stars-link:hover {
+    background: var(--bg-surface-alt);
+  }
+
+  .profile-stars-link:focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+
   .scoreboard-container {
     margin-top: 8px;
   }
@@ -724,10 +759,10 @@
     justify-content: space-between;
     background: transparent;
     border: none;
-    font-size: 0.76rem;
+    font-size: 0.86rem;
     font-weight: 700;
     color: var(--text-medium);
-    padding: 4px 0;
+    padding: 6px 0;
   }
 
   .scoreboard-list {
@@ -740,12 +775,51 @@
   .scoreboard-item {
     display: flex;
     justify-content: space-between;
-    font-size: 0.74rem;
+    gap: 10px;
+    font-size: 0.76rem;
     color: var(--text-medium);
+    text-decoration: none;
+  }
+
+  a.scoreboard-item {
+    padding: 4px 0;
+  }
+
+  a.scoreboard-item:hover {
+    color: var(--text-high);
+  }
+
+  .scoreboard-item-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .scoreboard-item .telemetry-value {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+
+  .medal-mark {
+    display: inline-flex;
+  }
+
+  .medal-mark--bronze {
+    color: #c9783a;
+  }
+
+  .medal-mark--silver {
+    color: #9aa6b8;
+  }
+
+  .medal-mark--gold {
+    color: #e0a21b;
   }
 
   .telemetry-value {
-    font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
     font-weight: 700;
     color: var(--accent-primary);
@@ -757,17 +831,23 @@
     justify-content: flex-end;
   }
 
+  /* A quiet text action: resetting is rare, so it should not shout. */
   .profile-reboot-btn {
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    padding: 4px 10px;
+    padding: 4px 6px;
     border-radius: var(--radius-pill);
-    border: 1px solid rgba(244, 63, 94, 0.28);
-    background: rgba(244, 63, 94, 0.08);
-    color: var(--accent-coral);
+    border: none;
+    background: transparent;
+    color: var(--text-dim);
     font-size: 0.7rem;
-    font-weight: 700;
+    font-weight: 600;
+  }
+
+  .profile-reboot-btn:hover,
+  .profile-reboot-btn:focus-visible {
+    color: var(--bad-ink);
   }
 
   .sidebar-footer {
@@ -786,6 +866,8 @@
   }
 
   .sidebar-legal-links a {
+    display: inline-block;
+    padding: 4px 2px;
     text-decoration: none;
     color: var(--text-dim);
   }
@@ -799,11 +881,46 @@
   }
 
   .footer-grid-container {
-    max-width: 1560px;
+    max-width: clamp(1560px, 82vw, 2100px);
     margin: 0 auto;
     display: grid;
     grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
     gap: 28px;
+  }
+
+  /* The games list is twice as long as the others: in two halves the footer stays level */
+  @media (min-width: 960px) {
+    .footer-grid-container {
+      grid-template-columns: 1.3fr 1.5fr 1fr 1fr;
+    }
+
+    .footer-grid-container > .footer-col:nth-child(2) .footer-link-list {
+      display: grid;
+      grid-template: repeat(5, auto) / repeat(2, minmax(0, 1fr));
+      grid-auto-flow: column;
+      column-gap: 20px;
+    }
+  }
+
+  /* Phones: the link lists sit two to a row under the brand, so the footer stays short */
+  @media (max-width: 640px) {
+    .portal-main-footer {
+      padding: 28px 18px 20px;
+    }
+
+    .footer-grid-container {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 22px 16px;
+    }
+
+    .footer-grid-container > .footer-col:first-child {
+      grid-column: 1 / -1;
+    }
+
+    /* The long games list takes the left column; the two short lists stack on the right */
+    .footer-grid-container > .footer-col:nth-child(2) {
+      grid-row: span 2;
+    }
   }
 
   .footer-brand-header {
@@ -815,7 +932,6 @@
 
   .footer-brand-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 800;
     font-size: 1.05rem;
     letter-spacing: -0.02em;
@@ -854,7 +970,6 @@
 
   .footer-col-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 700;
     font-size: 0.88rem;
     color: var(--text-high);
@@ -865,17 +980,18 @@
     list-style: none;
     display: flex;
     flex-direction: column;
-    gap: 7px;
+    gap: 0;
   }
 
   .footer-link,
   .footer-action-btn {
+    display: inline-block; /* the padding is the room a thumb needs */
     font-size: 0.84rem;
     color: var(--text-dim);
     text-decoration: none;
     background: transparent;
     border: none;
-    padding: 0;
+    padding: 5px 0;
     text-align: start;
   }
 
@@ -885,7 +1001,7 @@
   }
 
   .footer-bottom-bar {
-    max-width: 1560px;
+    max-width: clamp(1560px, 82vw, 2100px);
     margin: 28px auto 0;
     padding-top: 18px;
     border-top: var(--border-subtle);
@@ -907,15 +1023,22 @@
     text-decoration: none;
   }
 
+  /* Phones: the same four legal links already sit in the columns above */
+  @media (max-width: 640px) {
+    .footer-bottom-links {
+      display: none;
+    }
+  }
+
   .mobile-bottom-nav {
     display: none;
     position: fixed;
     bottom: 0;
     inset-inline: 0;
     z-index: 45;
-    background: var(--bg-surface-glass);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
+    /* Nearly solid: card titles sliding under it must not mix with the labels */
+    background: var(--bg-surface); /* color-mix() is newer than the oldest iPhones still in use */
+    background: color-mix(in srgb, var(--bg-surface) 97%, transparent);
     border-top: var(--border-subtle);
     padding-bottom: env(safe-area-inset-bottom, 0px);
   }
@@ -933,13 +1056,25 @@
     align-items: center;
     justify-content: center;
     gap: 2px;
-    font-size: 0.68rem;
+    /* Grows with the reader's own letter size, but five labels still have to share the bar */
+    font-size: min(0.68rem, 3.5vw);
     font-weight: 600;
     color: var(--text-dim);
     text-decoration: none;
     border: none;
     background: transparent;
-    padding: 4px 10px;
+    padding: 4px 2px;
+    flex: 1 1 0;
+    min-width: 0;
+    height: 100%;
+  }
+
+  /* Labels stay on one line in every language; a long word ends in an ellipsis */
+  .mobile-nav-item > span {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .mobile-nav-item svg {
@@ -956,9 +1091,6 @@
     .header-nav-links {
       display: none;
     }
-    .mobile-toggle {
-      display: inline-flex;
-    }
   }
 
   @media (max-width: 768px) {
@@ -973,8 +1105,7 @@
       padding: 10px 12px calc(76px + env(safe-area-inset-bottom, 0px));
     }
 
-    .quests-label,
-    .shuffle-label {
+    .quests-label {
       display: none;
     }
 
@@ -1000,6 +1131,126 @@
     padding: 24px 16px 48px;
     color: var(--text-medium);
     line-height: 1.65;
+  }
+
+  /* First paint of a shared game link: its cover and name on the stage the game then fills. */
+  .shell-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    margin-bottom: 24px;
+    text-align: center;
+  }
+
+  .shell-stage-back {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0.28;
+  }
+
+  .shell-stage-cover {
+    position: relative;
+    width: min(420px, 78%);
+    height: auto;
+    max-height: 58%;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: 16px;
+    box-shadow: 0 18px 50px rgba(0, 0, 0, 0.5);
+  }
+
+  /* Built-in covers are 4:3 drawings with the subject near the edges: show all of them. */
+  .shell-stage-cover--art {
+    width: min(360px, 62%);
+    aspect-ratio: 4 / 3;
+  }
+
+  .shell-stage-name {
+    position: relative;
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 4vw, 2.1rem);
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: #fff;
+    text-wrap: balance;
+  }
+
+  .shell-stage-by {
+    position: relative;
+    margin: -8px 0 0;
+    font-size: 0.95rem;
+    color: rgba(255, 255, 255, 0.72);
+  }
+
+  .shell-stage-bar {
+    position: relative;
+    width: 132px;
+    height: 4px;
+    margin-top: 6px;
+    border-radius: 4px;
+    background: linear-gradient(90deg, rgba(255, 255, 255, 0.16) 25%, rgba(255, 255, 255, 0.85) 50%, rgba(255, 255, 255, 0.16) 75%);
+    background-size: 200% 100%;
+    animation: shellShimmer 1.2s linear infinite;
+  }
+
+  /* Plain text pages built on request (a game, a maker, a gallery) before the app takes over. */
+  .prerender-page {
+    max-width: 820px;
+    color: var(--text-medium);
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+  }
+
+  .prerender-page h1,
+  .prerender-page h2 {
+    line-height: 1.2;
+    text-wrap: balance;
+    font-family: var(--font-display);
+    color: var(--text-high);
+    letter-spacing: -0.02em;
+    margin: 0 0 10px;
+  }
+
+  .prerender-page h1 {
+    font-size: clamp(1.65rem, 3vw, 2.2rem);
+    font-weight: 800;
+  }
+
+  .prerender-page h2 {
+    font-size: 1.2rem;
+    margin-top: 26px;
+  }
+
+  .prerender-page p,
+  .prerender-page ul,
+  .prerender-page ol {
+    margin: 0 0 12px;
+  }
+
+  .prerender-page ul,
+  .prerender-page ol {
+    padding-inline-start: 22px;
+  }
+
+  .prerender-page a {
+    color: var(--accent-primary);
+    font-weight: 600;
+    text-decoration: none;
+  }
+
+  .prerender-page pre {
+    white-space: pre-wrap;
+    font: inherit;
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--bg-surface-alt);
   }
 
   .prerender-shell--narrow {
@@ -1047,7 +1298,6 @@
 
   .prerender-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: clamp(1.65rem, 3vw, 2.2rem);
     font-weight: 800;
     color: var(--text-high);
@@ -1079,7 +1329,6 @@
 
   .prerender-surface h2 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.3rem;
     font-weight: 700;
     color: var(--text-high);
@@ -1100,40 +1349,6 @@
   .prerender-surface a {
     color: var(--accent-primary);
     font-weight: 600;
-  }
-
-  .prerender-contact-list {
-    padding-inline-start: 20px;
-    line-height: 2;
-  }
-
-  .prerender-pillars-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
-    gap: 16px;
-    margin: 20px 0;
-  }
-
-  .prerender-pillar-card {
-    background: var(--bg-surface-alt);
-    border: var(--border-subtle);
-    padding: 16px;
-    border-radius: var(--radius-sm);
-  }
-
-  .prerender-pillar-card h3 {
-    font-family: var(--font-display);
-    word-spacing: 0.08em;
-    font-size: 1rem;
-    font-weight: 700;
-    color: var(--accent-primary);
-    margin-bottom: 6px;
-  }
-
-  .prerender-pillar-card p {
-    font-size: 0.88rem;
-    color: var(--text-medium);
-    margin: 0;
   }
 
   .prerender-card-grid {
@@ -1181,7 +1396,6 @@
 
   .prerender-card-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1rem;
     font-weight: 700;
     color: var(--text-high);
@@ -1225,46 +1439,10 @@
     padding: 2px 8px;
     border-radius: var(--radius-pill);
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     border: var(--border-subtle);
     font-size: 0.76rem;
     font-weight: 700;
-  }
-
-  .prerender-play-cta {
-    display: inline-block;
-    padding: 12px 28px;
-    background: var(--accent-primary);
-    color: #ffffff;
-    font-family: var(--font-display);
-    word-spacing: 0.08em;
-    font-weight: 700;
-    border-radius: var(--radius-pill);
-    text-decoration: none;
-    font-size: 1rem;
-    box-shadow: var(--shadow-sm);
-    transition: background-color 150ms ease;
-  }
-
-  .prerender-play-cta:hover {
-    background: var(--accent-primary-hover);
-  }
-
-  .prerender-hero-media {
-    margin-bottom: 28px;
-    text-align: center;
-    border-radius: var(--radius-md);
-    overflow: hidden;
-    background: var(--bg-surface);
-    border: var(--border-subtle);
-  }
-
-  .prerender-hero-img {
-    max-width: 100%;
-    height: auto;
-    display: block;
-    margin: 0 auto;
-    object-fit: cover;
   }
 
   .prerender-article {
@@ -1301,7 +1479,6 @@
 
   .prerender-faq-item h3 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1rem;
     color: var(--accent-primary);
     margin-bottom: 6px;
@@ -1320,7 +1497,6 @@
 
   .prerender-related-heading {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.3rem;
     color: var(--text-high);
     margin-bottom: 16px;
@@ -1328,6 +1504,14 @@
 }
 
 @layer utilities {
+  /* The phone header rules below live in this layer, so this one must too.
+     The bottom bar already offers Install on phones; the header keeps that room for search. */
+  @media (max-width: 768px) {
+    body:not(.on-game-page) #header-install-btn {
+      display: none;
+    }
+  }
+
   /* ── Header Search Bar & Compact Desktop/Mobile Width Polish ──────────── */
   @media (max-width: 1520px) {
     .search-container {
@@ -1357,14 +1541,12 @@
       gap: 4px;
     }
 
-    .shuffle-label,
     .synth-label {
       display: none;
     }
   }
 
   @media (max-width: 1360px) {
-    .theme-label-text,
     .quests-label {
       display: none;
     }
@@ -1464,5 +1646,20 @@
       align-items: center;
       justify-content: center;
     }
+  }
+
+  /* ── Night Arcade backdrop: two soft lights behind the page ──────────── */
+  /* No solid fill here: the page's own art glows sit behind this layer. */
+  html[data-theme="oled"] .portal-container {
+    background-image:
+      radial-gradient(1100px 560px at 10% -10%, rgba(139, 123, 255, 0.16), transparent 62%),
+      radial-gradient(820px 460px at 100% -4%, rgba(255, 107, 139, 0.08), transparent 60%);
+    background-repeat: no-repeat;
+  }
+
+  html[data-theme="oled"] .top-header {
+    background: rgba(10, 9, 18, 0.78);
+    -webkit-backdrop-filter: blur(14px) saturate(1.3);
+    backdrop-filter: blur(14px) saturate(1.3);
   }
 }

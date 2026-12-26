@@ -4,6 +4,10 @@
  * and zero global margin/padding resets.
  */
 
+/* Short lines break into even halves, so no last word stands alone */
+:where(p, h1, h2, h3) { text-wrap: balance; }
+
+/* Each font has a second, tiny file with the Turkish letters; only pages that show one load it */
 @font-face {
   font-family: 'Plus Jakarta Sans';
   src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
@@ -11,6 +15,14 @@
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Plus Jakarta Sans';
+  src: url('/fonts/plus-jakarta-sans-turkish.woff2') format('woff2');
+  font-weight: 500 800;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
 }
 
 @font-face {
@@ -21,6 +33,14 @@
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
 }
+@font-face {
+  font-family: 'Inter';
+  src: url('/fonts/inter-turkish.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
 
 @font-face {
   font-family: 'JetBrains Mono';
@@ -29,6 +49,51 @@
   font-style: normal;
   font-display: swap;
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-turkish.woff2') format('woff2');
+  font-weight: 600 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+
+/* A bookish serif for the storybook games, so titles look the same on every phone and computer */
+/* Alegreya's digits dance above and below the line by themselves; scores and levels stand level */
+:root { font-variant-numeric: lining-nums; }
+@font-face {
+  font-family: 'Alegreya';
+  src: url('/fonts/alegreya-latin.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Alegreya';
+  src: url('/fonts/alegreya-turkish.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+
+@font-face {
+  font-family: 'Alegreya';
+  src: url('/fonts/alegreya-latin-italic.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+FEFF, U+FFFD;
+}
+@font-face {
+  font-family: 'Alegreya';
+  src: url('/fonts/alegreya-turkish-italic.woff2') format('woff2');
+  font-weight: 400 900;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
 }
 
 :root {
@@ -41,8 +106,438 @@ html,
 body {
   font-family: var(--nx-font-sans);
   -webkit-font-smoothing: antialiased;
+  /* Phones: a swipe on the game never bounces the page or pulls to refresh. */
+  overscroll-behavior: none;
+}
+
+/* Phones: a long press on the play field never opens the save-image sheet
+   or selects text, so holding a control works like a held key. */
+canvas {
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 button {
   font-family: var(--nx-font-display);
+}
+
+/* ── Shared game screens (nexora-screens.js): end card, level picker, start card ──
+   One look across every built-in game. Each game may set --nx-game-accent (and
+   --nx-game-accent-ink for text on it) on <body>. */
+.nx-screen {
+  --nx-accent: var(--nx-game-accent, #ffc53d);
+  --nx-accent-ink: var(--nx-game-accent-ink, #2a1a00);
+  --nx-card: var(--nx-game-card, #17141f);
+  --nx-card-2: var(--nx-game-card-2, #0f0d16);
+  --nx-text: var(--nx-game-text, #fbf7ef);
+  --nx-muted: var(--nx-game-muted, #b9b0c4);
+  --nx-veil: var(--nx-game-veil, 255, 255, 255);
+  --nx-gold: #ffcf4a;
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  display: grid;
+  place-items: center;
+  padding: max(16px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+  font-family: var(--nx-font-sans);
+  color: var(--nx-text);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.nx-screen.is-open { opacity: 1; }
+.nx-screen.is-closing { opacity: 0; transition-duration: 0.16s; }
+.nx-scrim {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 40%, rgba(10, 8, 18, 0.55), rgba(4, 3, 8, 0.86));
+}
+.nx-card {
+  position: relative;
+  width: min(440px, 100%);
+  max-height: calc(100% - 8px);
+  overflow-y: auto;
+  padding: 30px 28px 24px;
+  border-radius: var(--nx-game-card-radius, 24px);
+  /* --nx-game-card-art: what the card is made of in this game, as background layers */
+  background: var(--nx-game-card-art, linear-gradient(transparent, transparent)), linear-gradient(180deg, var(--nx-card) 0%, var(--nx-card-2) 100%);
+  box-shadow:
+    var(--nx-game-card-edge, 0 0 0 1px rgba(var(--nx-veil), 0.07)),
+    0 1px 0 rgba(var(--nx-veil), 0.08) inset,
+    0 30px 80px rgba(0, 0, 0, 0.6),
+    0 0 120px -30px var(--nx-accent);
+  text-align: center;
+  transform: translateY(18px) scale(0.96);
+  transition: transform 0.38s cubic-bezier(0.2, 1.3, 0.4, 1);
+}
+.nx-screen.is-open .nx-card { transform: none; }
+.nx-screen--levels .nx-card { width: min(560px, 100%); }
+/* Long level lists scroll inside the grid, so the title and the close
+   button stay on screen at any height. */
+.nx-screen--levels .nx-card { display: flex; flex-direction: column; overflow: hidden; }
+.nx-screen--levels .nx-card > * { flex: none; }
+.nx-screen--levels .nx-card > .nx-level-grid {
+  flex: 0 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  margin: 10px -8px 0;
+  padding: 8px;
+  scrollbar-width: thin;
+}
+.nx-kicker {
+  margin: 0 0 6px;
+  font: 800 12px/1 var(--nx-font-display);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--nx-accent);
+}
+.nx-title {
+  margin: 0;
+  font: var(--nx-game-title-style, normal) 800 clamp(26px, 5vw, 34px)/1.1 var(--nx-game-title-font, var(--nx-font-display));
+  letter-spacing: var(--nx-game-title-spacing, -0.02em);
+  word-spacing: 0.06em;
+  color: var(--nx-game-title, inherit);
+}
+.nx-outcome-lose .nx-title { color: var(--nx-game-lose, #ffd9d2); }
+.nx-line {
+  margin: 8px auto 0;
+  max-width: 34ch;
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--nx-muted);
+}
+
+/* Stars: middle one larger and raised, each pops in with a burst */
+.nx-stars {
+  display: flex;
+  justify-content: center;
+  align-items: flex-end;
+  gap: 6px;
+  margin: 20px 0 6px;
+}
+.nx-star {
+  position: relative;
+  width: 54px;
+  height: 54px;
+  color: rgba(var(--nx-veil), 0.12);
+}
+.nx-star--mid { width: 70px; height: 70px; margin-bottom: 12px; }
+.nx-star svg { width: 100%; height: 100%; display: block; }
+.nx-star svg path { fill: currentColor; stroke: rgba(var(--nx-veil), 0.14); stroke-width: 0.8; stroke-linejoin: round; }
+.nx-star.is-on { color: var(--nx-gold); animation: nx-star-pop 0.5s cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+.nx-star.is-on svg { filter: drop-shadow(0 4px 14px rgba(255, 190, 40, 0.55)); }
+/* Light cards name a darker gold, so the stars keep a clear edge on cream */
+.nx-star.is-on svg path { stroke: var(--nx-game-best, #fff3c4); }
+.nx-star.is-on::after {
+  content: '';
+  position: absolute;
+  inset: -40%;
+  border-radius: 50%;
+  border: 3px solid rgba(255, 214, 90, 0.75);
+  animation: nx-star-ring 0.6s ease-out both;
+  pointer-events: none;
+}
+@keyframes nx-star-pop {
+  0% { transform: scale(0.2) rotate(-25deg); }
+  60% { transform: scale(1.22) rotate(6deg); }
+  100% { transform: none; }
+}
+@keyframes nx-star-ring {
+  0% { transform: scale(0.4); opacity: 1; }
+  100% { transform: scale(1.15); opacity: 0; }
+}
+
+/* The cup: drops in, then a slow light turns behind it */
+.nx-cup { position: relative; width: 96px; margin: -4px auto 10px; animation: nx-cup-in 0.7s cubic-bezier(0.2, 1.5, 0.4, 1) both; }
+.nx-cup svg { position: relative; display: block; width: 100%; filter: drop-shadow(0 8px 18px rgba(255, 176, 32, 0.45)); }
+.nx-cup::before {
+  content: '';
+  position: absolute;
+  inset: -46px;
+  border-radius: 50%;
+  background: repeating-conic-gradient(rgba(255, 207, 74, 0.2) 0 12deg, transparent 12deg 30deg);
+  -webkit-mask: radial-gradient(closest-side, #000 30%, transparent);
+  mask: radial-gradient(closest-side, #000 30%, transparent);
+  animation: nx-cup-light 18s linear infinite;
+}
+.nx-cup ~ * { position: relative; }
+@keyframes nx-cup-in { 0% { transform: translateY(-30px) scale(0.5); opacity: 0; } 100% { transform: none; opacity: 1; } }
+@keyframes nx-cup-light { to { transform: rotate(360deg); } }
+
+/* Score with count-up and a best line or a "New best" badge */
+.nx-score {
+  display: grid;
+  justify-items: center;
+  gap: 2px;
+  margin: 16px auto 4px;
+  padding: 12px 16px 14px;
+  border-radius: 16px;
+  background: rgba(var(--nx-veil), 0.04);
+  box-shadow: inset 0 0 0 1px rgba(var(--nx-veil), 0.06);
+}
+.nx-score-label { font: 700 12px/1 var(--nx-font-display); letter-spacing: 0.1em; text-transform: uppercase; color: var(--nx-muted); }
+.nx-score-value { font: 800 44px/1.05 var(--nx-font-display); font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.nx-best { margin: 0; font-size: 14px; color: var(--nx-muted); font-variant-numeric: tabular-nums; }
+.nx-best-badge {
+  margin-top: 4px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  font: 800 12px/1 var(--nx-font-display);
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: #3a2400;
+  background: var(--nx-gold);
+  opacity: 0;
+  transform: scale(0.6);
+  transition: opacity 0.25s ease, transform 0.35s cubic-bezier(0.2, 1.6, 0.4, 1);
+}
+.nx-score.is-best .nx-best-badge { opacity: 1; transform: none; }
+.nx-score.is-best .nx-score-value { color: var(--nx-game-best, var(--nx-gold)); }
+
+.nx-rival { margin: 10px 0 0; font: 800 15px/1.3 var(--nx-font-display); color: var(--nx-text); font-variant-numeric: tabular-nums; }
+.nx-rival.is-won { color: var(--nx-game-best, var(--nx-gold)); }
+
+.nx-stats {
+  display: flex;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 12px 0 0;
+}
+.nx-stat {
+  min-width: 84px;
+  padding: 8px 12px;
+  border-radius: 12px;
+  background: rgba(var(--nx-veil), 0.04);
+}
+.nx-stat dt { font-size: 12px; color: var(--nx-muted); }
+.nx-stat dd { margin: 2px 0 0; font: 800 18px/1.1 var(--nx-font-display); font-variant-numeric: tabular-nums; }
+.nx-tip { margin: 14px auto 0; max-width: 36ch; font-size: 13px; line-height: 1.45; color: var(--nx-muted); }
+
+/* Buttons: one filled main action, quiet others */
+.nx-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  margin-top: 22px;
+}
+.nx-btn {
+  min-height: 48px;
+  padding: 0 20px;
+  border: 0;
+  border-radius: 999px;
+  font: 800 16px/1 var(--nx-font-display);
+  color: var(--nx-text);
+  background: rgba(var(--nx-veil), 0.08);
+  box-shadow: inset 0 0 0 1px rgba(var(--nx-veil), 0.12);
+  cursor: pointer;
+  transition: transform 0.12s ease, background-color 0.15s ease;
+}
+.nx-btn:hover { background: rgba(var(--nx-veil), 0.14); }
+.nx-btn:active { transform: scale(0.96); }
+.nx-btn:focus-visible { outline: 3px solid var(--nx-accent); outline-offset: 3px; }
+.nx-btn--primary {
+  flex: 1 1 100%;
+  min-height: 54px;
+  font-size: 18px;
+  color: var(--nx-accent-ink);
+  background: var(--nx-accent);
+  box-shadow: 0 8px 24px -8px var(--nx-accent), inset 0 -3px 0 rgba(0, 0, 0, 0.18);
+}
+.nx-btn--primary:hover { background: var(--nx-accent); filter: brightness(1.08); }
+
+/* A button that stayed open to say how it went ("Link copied...") */
+.nx-btn--said { max-width: 100%; padding: 8px 18px; font-size: 14px; line-height: 1.3; color: var(--nx-accent); text-wrap: balance; }
+
+/* Level picker */
+.nx-level-grid {
+  list-style: none;
+  margin: 18px 0 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(76px, 1fr));
+  gap: 10px;
+}
+.nx-level {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / 1.05;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 6px;
+  border: 0;
+  border-radius: 16px;
+  color: var(--nx-text);
+  background: linear-gradient(180deg, rgba(var(--nx-veil), 0.1), rgba(var(--nx-veil), 0.04));
+  box-shadow: inset 0 0 0 1px rgba(var(--nx-veil), 0.1), inset 0 -3px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+  transition: transform 0.12s ease, box-shadow 0.15s ease;
+}
+.nx-level:hover:not(:disabled) { transform: translateY(-2px); box-shadow: inset 0 0 0 1px var(--nx-accent), 0 8px 20px -10px var(--nx-accent); }
+.nx-level:focus-visible { outline: 3px solid var(--nx-accent); outline-offset: 3px; }
+.nx-level.is-current { box-shadow: inset 0 0 0 2px var(--nx-accent), 0 0 24px -8px var(--nx-accent); }
+.nx-level.is-locked { cursor: default; opacity: 0.42; }
+.nx-level-num { font: 800 24px/1 var(--nx-font-display); font-variant-numeric: tabular-nums; }
+.nx-level-lock {
+  width: 18px;
+  height: 14px;
+  border-radius: 3px;
+  background: var(--nx-muted);
+  position: relative;
+  margin-top: 6px;
+}
+.nx-level-lock::before {
+  content: '';
+  position: absolute;
+  left: 3px;
+  top: -9px;
+  width: 8px;
+  height: 9px;
+  border: 2.5px solid var(--nx-muted);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+.nx-level-stars { display: flex; gap: 2px; }
+.nx-mini-star { width: 14px; height: 14px; color: rgba(var(--nx-veil), 0.16); }
+.nx-mini-star svg { width: 100%; height: 100%; display: block; }
+.nx-mini-star svg path { fill: currentColor; }
+.nx-mini-star.is-on { color: var(--nx-gold); }
+.nx-level-total { margin: 14px 0 0; font-size: 13px; color: var(--nx-muted); }
+
+/* Start card: control keys as chips */
+.nx-keys {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+  display: grid;
+  gap: 8px;
+  text-align: left;
+}
+.nx-keys li { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--nx-muted); }
+.nx-keys kbd {
+  min-width: 64px;
+  padding: 5px 8px;
+  border-radius: 8px;
+  font: 700 12px/1.2 var(--nx-font-mono);
+  text-align: center;
+  color: var(--nx-text);
+  background: rgba(var(--nx-veil), 0.08);
+  box-shadow: inset 0 -2px 0 rgba(0, 0, 0, 0.3);
+}
+
+@media (max-width: 420px) {
+  .nx-card { padding: 24px 18px 18px; border-radius: 20px; }
+  .nx-score-value { font-size: 38px; }
+  .nx-level-grid { grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+}
+/* Short screens (a laptop's landscape game frame): the end card fits whole,
+   so its main button is on screen without scrolling. */
+/* The button a controller stands on */
+html[data-pad] .nx-pad-on.nx-pad-on { outline: 3px solid #fff; outline-offset: 4px; box-shadow: 0 0 0 7px rgba(10, 12, 24, 0.55), 0 0 26px 6px rgba(255, 255, 255, 0.35); }
+/* The gold cup makes a card taller; on a laptop it all still fits with room below */
+@media (min-height: 621px) and (max-height: 780px) and (min-width: 521px) {
+  .nx-cup { width: 76px; margin-bottom: 6px; }
+  .nx-card:has(.nx-cup) .nx-stars { margin: 12px 0 4px; }
+  .nx-card:has(.nx-cup) .nx-tip { margin-top: 10px; max-width: none; }
+}
+@media (max-height: 620px) {
+  .nx-card { padding: 18px 22px 16px; }
+  .nx-line { margin-top: 4px; font-size: 14px; }
+  .nx-stars { margin: 10px 0 2px; }
+  .nx-cup { width: 66px; margin-bottom: 6px; }
+  .nx-cup::before { inset: -34px; }
+  .nx-star { width: 40px; height: 40px; }
+  .nx-star--mid { width: 52px; height: 52px; margin-bottom: 8px; }
+  .nx-score { margin: 10px auto 2px; padding: 8px 14px 10px; }
+  .nx-score-value { font-size: 34px; }
+  .nx-stats { margin-top: 8px; }
+  .nx-stat { padding: 6px 12px; }
+  .nx-tip { margin-top: 10px; }
+  .nx-actions { margin-top: 14px; }
+  .nx-btn--primary { min-height: 48px; }
+  .nx-screen--end .nx-btn:not(.nx-btn--primary) { min-height: 44px; padding: 0 15px; font-size: 15px; }
+  .nx-screen--end .nx-actions { gap: 8px; }
+}
+/* The smallest phones, upright inside the page: the main button is in view without scrolling */
+@media (max-height: 540px) and (max-width: 520px) {
+  .nx-screen--end { padding: 8px 10px; }
+  .nx-screen--end .nx-card { padding: 12px 12px 10px; }
+  .nx-screen--end .nx-title { font-size: 22px; }
+  .nx-screen--end .nx-line { margin-top: 2px; font-size: 13px; line-height: 1.3; }
+  .nx-screen--end .nx-stars { margin: 4px 0 0; }
+  .nx-screen--end .nx-star { width: 28px; height: 28px; }
+  .nx-screen--end .nx-star--mid { width: 36px; height: 36px; margin-bottom: 5px; }
+  .nx-screen--end .nx-cup { width: 50px; margin-bottom: 2px; }
+  .nx-screen--end .nx-score { margin-top: 6px; padding: 6px 12px 8px; }
+  .nx-screen--end .nx-score-value { font-size: 28px; }
+  .nx-screen--end .nx-stats { gap: 6px; margin-top: 6px; }
+  .nx-screen--end .nx-stat { flex: 1 1 0; min-width: 0; padding: 5px 4px; }
+  .nx-screen--end .nx-stat dt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .nx-screen--end .nx-stat dd { font-size: 16px; }
+  .nx-screen--end .nx-actions { margin-top: 8px; }
+}
+/* A phone held sideways: the result on the left, the score and the buttons on the right */
+@media (max-height: 520px) and (min-width: 521px) {
+  .nx-screen--end .nx-card { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 8px 24px; width: min(720px, 100%); }
+  .nx-screen--end .nx-half > :first-child { margin-top: 0; }
+  .nx-screen--end .nx-star { width: 48px; height: 48px; }
+  .nx-screen--end .nx-star--mid { width: 62px; height: 62px; }
+  .nx-screen--end .nx-stars { margin: 16px 0 0; }
+  .nx-screen--end .nx-btn:not(.nx-btn--primary) { padding: 0 11px; font-size: 14px; }
+  .nx-screen--end .nx-tip { margin-top: 8px; }
+}
+/* The lowest of them: the score takes one line, so every button is in view without scrolling */
+@media (max-height: 420px) and (min-width: 521px) {
+  .nx-screen--end .nx-card { padding: 12px 18px; }
+  .nx-screen--end .nx-score { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 2px 10px; margin: 0 auto; padding: 6px 12px; }
+  .nx-screen--end .nx-score-value { font-size: 28px; }
+  .nx-screen--end .nx-best-badge { margin-top: 0; }
+  .nx-screen--end .nx-score:not(.is-best) .nx-best-badge { display: none; }
+  .nx-screen--end .nx-stat { padding: 5px 10px; }
+  .nx-screen--end .nx-tip { margin-top: 6px; }
+  .nx-screen--end .nx-actions { margin-top: 10px; }
+}
+/* With the cup on it the card is too tall for a laptop's game frame, so it opens up there too */
+@media (min-height: 521px) and (max-height: 620px) and (min-width: 700px) {
+  .nx-screen--end .nx-card:has(.nx-cup) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); align-items: center; gap: 8px 28px; width: min(760px, 100%); }
+  .nx-card:has(.nx-cup) .nx-half > :first-child { margin-top: 0; }
+}
+/* A phone held sideways: the star count and the way back share the last row of a level list */
+@media (max-height: 520px) and (min-width: 521px) {
+  .nx-screen--levels .nx-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; grid-template-rows: auto auto minmax(0, 1fr) auto; width: min(640px, 100%); }
+  .nx-screen--levels .nx-card > * { grid-column: 1 / -1; }
+  .nx-screen--levels .nx-title { grid-row: 1; }
+  .nx-screen--levels .nx-line { grid-row: 2; max-width: none; }
+  .nx-screen--levels .nx-card > .nx-level-grid { grid-row: 3; }
+  .nx-screen--levels .nx-level-total { grid-row: 4; grid-column: 1; margin: 0; align-self: center; justify-self: start; }
+  .nx-screen--levels .nx-actions { grid-row: 4; grid-column: 2; margin-top: 8px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nx-screen, .nx-card, .nx-btn, .nx-level { transition: none; }
+  .nx-star.is-on, .nx-star.is-on::after, .nx-cup, .nx-cup::before { animation: none; }
+}
+
+/* A game's own sheet that a shared screen stands in for stays in the DOM
+   (so the game's state checks still see it open) but is never shown. */
+.nx-replaced.nx-replaced.nx-replaced {
+  display: none;
+}
+
+/* The short dark fade while a game goes back to its start screen */
+.nx-veil {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  background: #0b0a12;
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+.nx-veil.is-on { opacity: 1; }
+
+/* A game is a picture: with a Windows contrast theme on, the page around it follows the theme and the
+   game keeps its own colors, or every label would sit on a black box over the canvas. */
+@media (forced-colors: active) {
+  html { forced-color-adjust: none; }
 }

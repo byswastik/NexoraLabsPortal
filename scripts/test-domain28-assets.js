@@ -427,15 +427,18 @@ await runCheck('neon-knight boots in VM, preserves NexoraEngine accumulator, use
   }
 });
 
-await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & skidCanvas on destroy, rebuilds on contextrestored', () => {
+await runCheck('cyber-drifter-2099 boots in VM, zeroes 21.5MB trackCanvas & skidCanvas on destroy, rebuilds on contextrestored', () => {
   const { sandbox, ctx, html, createdCanvases } = bootGameInSandbox('games/active/cyber-drifter-2099/index.html');
   try {
     assert(html.includes('car.subScore'), 'Must preserve Domain 22 subScore accumulator');
     assert(html.includes('NexoraEngine.drag'), 'Must preserve Domain 22 NexoraEngine.drag');
 
-    // Expect 2 1700x1350 offscreen buffers (trackCanvas & skidCanvas)
-    const bigBuffers = createdCanvases.filter(c => c.width === 1700 && c.height === 1350);
-    assert.strictEqual(bigBuffers.length, 2, 'Expected trackCanvas and skidCanvas at 1700x1350');
+    // The track is painted a frame after the game says it is ready
+    sandbox.stepFrames(2, 16.6667);
+    // The track with its rim (70 all round), and the skid marks on the track's own bounds
+    const isBig = (c) => (c.width === 1940 && c.height === 1590) || (c.width === 1700 && c.height === 1350);
+    const bigBuffers = createdCanvases.filter(isBig);
+    assert.strictEqual(bigBuffers.length, 2, 'Expected trackCanvas at 1940x1590 and skidCanvas at 1700x1350');
 
     // Test contextlost + contextrestored rebuilds buffers & zeroes old ones
     let prevented = false;
@@ -444,9 +447,8 @@ await runCheck('cyber-drifter-2099 boots in VM, zeroes 18.36MB trackCanvas & ski
     sandbox.dispatchEvent({ type: 'contextrestored' });
     assert.strictEqual(bigBuffers[0].width, 0, 'Old trackCanvas must be zeroed when rebuilt');
     assert.strictEqual(bigBuffers[1].width, 0, 'Old skidCanvas must be zeroed when rebuilt');
-    const rebuiltBuffers = createdCanvases.slice(-2);
-    assert.strictEqual(rebuiltBuffers[0].width, 1700);
-    assert.strictEqual(rebuiltBuffers[1].width, 1700);
+    const rebuiltBuffers = createdCanvases.slice(-3).filter(isBig);
+    assert.deepStrictEqual(rebuiltBuffers.map((c) => c.width).sort(), [1700, 1940]);
 
     // Test NEXORA_DESTROY_GAME zeroes main canvas AND trackCanvas + skidCanvas
     sandbox.dispatchEvent({ type: 'message', data: { type: 'NEXORA_DESTROY_GAME' } });
@@ -677,7 +679,16 @@ await runCheck('ShareCardModal.drawCanvas decodes screenshot via createImageBitm
     beginPath: () => {},
     moveTo: () => {},
     lineTo: () => {},
-    stroke: () => {}
+    arc: () => {},
+    arcTo: () => {},
+    closePath: () => {},
+    stroke: () => {},
+    fill: () => {},
+    save: () => {},
+    restore: () => {},
+    translate: () => {},
+    rotate: () => {},
+    measureText: (text) => ({ width: String(text).length * 20 })
   };
 
   const mockCanvas = {

@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Golf</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2f7d4a; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Mini Golf',
+  hint: 'Pull back anywhere, aim and let go',
+  strongest: 760,      // how fast a ball can roll
+  slowDown: 0.95,      // on grass
+  sand: 5,             // and in sand
+  points: 100          // for par; 25 more or less for every stroke
+};
+const COLORS = { ground: '#2f7d4a', grass: '#7bcf6a', light: '#86d776', edge: '#f1e3c4', shade: '#1e5a34', sand: '#f0d48a', water: '#4aa9e0', hole: '#14281b', flag: '#ff5a5f', ball: '#ffffff', gold: '#ffd24a' };
+
+// ---------- The holes. All of it stands on a field of 100 by 160: [x, y, wide, high] ----------
+// Where grass is: `grass`, the ball rolls and stops at its edges. `walls` stand on it; `moves` is a wall that goes to and fro.
+const HOLES = [
+  { par: 2, tee: [50, 140], hole: [50, 25], grass: [[30, 10, 40, 140]] },
+  { par: 2, tee: [25, 140], hole: [75, 25], grass: [[10, 10, 80, 30], [10, 10, 30, 140]] },
+  { par: 2, tee: [50, 140], hole: [50, 22], grass: [[25, 8, 50, 144]], walls: [[38, 78, 24, 6]] },
+  { par: 3, tee: [20, 142], hole: [80, 142], grass: [[8, 8, 26, 144], [8, 8, 84, 28], [66, 8, 26, 144]] },
+  { par: 2, tee: [50, 142], hole: [50, 24], grass: [[22, 8, 56, 144]], sand: [[22, 60, 34, 26]] },
+  { par: 3, tee: [50, 142], hole: [50, 22], grass: [[12, 8, 76, 144]], water: [[30, 50, 40, 44]] },
+  { par: 3, tee: [50, 144], hole: [50, 20], grass: [[20, 8, 60, 144]], moves: [[40, 78, 20, 7, 14]] },
+  { par: 3, tee: [20, 142], hole: [80, 20], grass: [[8, 8, 84, 144]], walls: [[8, 104, 60, 6], [32, 56, 60, 6]] },
+  { par: 3, tee: [50, 144], hole: [50, 78], grass: [[8, 8, 84, 144]], walls: [[30, 100, 40, 6], [30, 62, 6, 44], [64, 62, 6, 44]] },
+  { par: 3, tee: [16, 142], hole: [84, 20], grass: [[8, 8, 84, 144]], water: [[38, 8, 24, 50], [38, 92, 24, 60]], sand: [[70, 40, 22, 26]] },
+  { par: 4, tee: [20, 144], hole: [50, 80], grass: [[8, 8, 84, 144]], walls: [[34, 34, 6, 118], [34, 34, 38, 6], [66, 34, 6, 84], [40, 112, 14, 6]] },
+  { par: 4, tee: [50, 146], hole: [50, 18], grass: [[14, 8, 72, 144]], water: [[14, 36, 26, 12], [60, 36, 26, 12]], sand: [[14, 96, 24, 16], [62, 96, 24, 16]], moves: [[40, 118, 20, 6, 20], [40, 66, 20, 6, -20]] }
+];
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, S = 1, left = 0, top0 = 0;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  S = Math.min((W - 8) / 100, (H - 54) / 160);
+  left = (W - 100 * S) / 2;
+  top0 = 48 + (H - 50 - 160 * S) / 2;
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- The ball ----------
+const R = 2.1, HOLE = 3.6;
+let state = 'start', best = 0, score = 0, nr = 0, strokes, ball, from, aim = null, clock = 0, sunk = 0, said = '', angle = -Math.PI / 2;
+try { best = Number(localStorage.getItem('miniGolfBest')) || 0; } catch (e) { /* no storage */ }
+const course = () => HOLES[nr];
+const inside = ([x, y, w, h], px, py, r = 0) => px > x - r && px < x + w + r && py > y - r && py < y + h + r;
+function tee() {
+  ball = { x: course().tee[0], y: course().tee[1], vx: 0, vy: 0 };
+  from = { x: ball.x, y: ball.y };
+  strokes = 0;
+  sunk = 0;
+  aim = null;
+  angle = -Math.PI / 2;
+}
+const walls = () => [...(course().walls || []), ...(course().moves || []).map(([x, y, w, h, far]) => [x + Math.sin(clock * 1.5) * far, y, w, h])];
+const onGrass = (x, y) => course().grass.some((a) => inside(a, x, y));
+/** One small step; a ball turns back from the edge it runs into, first one way, then the other. */
+function roll(dt) {
+  const blocked = (x, y) => [[R, 0], [-R, 0], [0, R], [0, -R]].some(([a, b]) => !onGrass(x + a, y + b)) || walls().some((w) => inside(w, x, y, R));
+  for (const [p, v] of [['x', 'vx'], ['y', 'vy']]) {
+    const was = ball[p];
+    ball[p] += ball[v] * dt;
+    if (!blocked(ball.x, ball.y)) continue;
+    ball[p] = was;
+    if (Math.abs(ball[v]) > 25) beep(220, 170, 0.05);
+    ball[v] *= -0.72;
+  }
+  for (const w of (course().moves || []).length ? walls() : []) if (inside(w, ball.x, ball.y, R)) { // a moving wall pushes: leave room for the ball between it and the edge
+    const side = ball.x < w[0] + w[2] / 2 ? -1 : 1;
+    ball.x = side < 0 ? w[0] - R - 0.1 : w[0] + w[2] + R + 0.1;
+    ball.vx = side * Math.max(30, Math.abs(ball.vx));
+  }
+  const slow = Math.exp(-dt * ((course().sand || []).some((a) => inside(a, ball.x, ball.y)) ? SETTINGS.sand : SETTINGS.slowDown));
+  ball.vx *= slow;
+  ball.vy *= slow;
+  const speed = Math.hypot(ball.vx, ball.vy), dx = course().hole[0] - ball.x, dy = course().hole[1] - ball.y, far = Math.hypot(dx, dy);
+  if (speed < 5) ball.vx = ball.vy = 0;
+  if ((course().water || []).some((a) => inside(a, ball.x, ball.y))) { // back to where it lay, and one stroke more
+    beep(500, 90, 0.4);
+    Object.assign(ball, from, { vx: 0, vy: 0 });
+    strokes += 1;
+  }
+  if (far < HOLE && speed < 210) return sink();
+  if (far < HOLE * 1.7 && speed < 210) { ball.vx += dx * 14 * dt * 9; ball.vy += dy * 14 * dt * 9; }
+}
+const rolls = () => ball.vx || ball.vy;
+function sink() {
+  const over = strokes - course().par, points = Math.max(25, SETTINGS.points - over * 25) + (strokes === 1 ? 50 : 0);
+  score += points;
+  window.NexoraCartridge?.reportScore(score);
+  said = strokes === 1 ? 'Hole in one!' : `+${points}`;
+  ball.vx = ball.vy = 0;
+  ball.x = course().hole[0];
+  ball.y = course().hole[1];
+  sunk = 1.4;
+  [523, 659, 784].forEach((f, n) => setTimeout(beep, n * 100, f, f, 0.2));
+}
+function hit(power) {
+  if (rolls() || sunk || power < 0.04) return;
+  from = { x: ball.x, y: ball.y };
+  ball.vx = Math.cos(angle) * power * SETTINGS.strongest * 0.45;
+  ball.vy = Math.sin(angle) * power * SETTINGS.strongest * 0.45;
+  strokes += 1;
+  beep(300 + power * 200, 140, 0.09);
+}
+function next() {
+  nr += 1;
+  if (nr < HOLES.length) return tee();
+  nr = 0;
+  state = 'over';
+  tee();
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('miniGolfBest', best); } catch (e) { /* no storage */ }
+  }
+}
+
+// ---------- Fingers and keys ----------
+function start() {
+  if (state === 'play') return false;
+  score = nr = 0;
+  tee();
+  state = 'play';
+  return true;
+}
+addEventListener('pointerdown', (e) => { if (!start() && !rolls() && !sunk) aim = { x: e.clientX, y: e.clientY, power: 0 }; });
+addEventListener('pointermove', (e) => {
+  if (!aim) return;
+  const dx = aim.x - e.clientX, dy = aim.y - e.clientY;
+  aim.power = Math.min(1, Math.hypot(dx, dy) / 170);
+  if (aim.power > 0.03) angle = Math.atan2(dy, dx);
+});
+addEventListener('pointerup', () => { if (aim) hit(aim.power); aim = null; });
+addEventListener('keydown', (e) => {
+  if (!/^Arrow(Left|Right|Up|Down)|Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  if (start()) return;
+  aim = aim || { x: 0, y: 0, power: 0.4, keys: true };
+  if (e.code === 'ArrowLeft') angle -= 0.04;
+  if (e.code === 'ArrowRight') angle += 0.04;
+  if (e.code === 'ArrowUp') aim.power = Math.min(1, aim.power + 0.04);
+  if (e.code === 'ArrowDown') aim.power = Math.max(0.05, aim.power - 0.04);
+  if (/Space|Enter/.test(e.code) && !e.repeat) { hit(aim.power); aim = null; }
+});
+
+// ---------- Drawing ----------
+const X = (x) => left + x * S, Y = (y) => top0 + y * S;
+function patch([x, y, w, h], fill, grow = 0, r = 2.5) {
+  const a = X(x - grow), b = Y(y - grow), c = X(x + w + grow), d = Y(y + h + grow), k = (r + grow) * S;
+  g.fillStyle = fill;
+  g.beginPath();
+  g.moveTo(a + k, b); g.arcTo(c, b, c, d, k); g.arcTo(c, d, a, d, k); g.arcTo(a, d, a, b, k); g.arcTo(a, b, c, b, k);
+  g.fill();
+}
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(X(x), Y(y), r * S, 0, 7); g.fill(); }
+function words(text, y, size, fill = '#ffffff', x = W / 2, align = 'center') {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.6))}px system-ui, sans-serif`;
+  g.textAlign = align;
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+function draw() {
+  const c = course(), [hx, hy] = c.hole;
+  g.fillStyle = COLORS.ground;
+  g.fillRect(0, 0, W, H);
+  for (const a of c.grass) patch([a[0], a[1] + 3, a[2], a[3]], COLORS.shade, 2.4);
+  for (const a of c.grass) patch(a, COLORS.edge, 2.4);
+  for (const a of c.grass) patch(a, COLORS.grass, 0, 1.5);
+  g.save();
+  g.beginPath();
+  for (const [x, y, w, h] of c.grass) g.rect(X(x), Y(y), w * S, h * S);
+  g.clip();
+  g.fillStyle = COLORS.light;
+  for (let k = 0; k < 10; k += 2) g.fillRect(left, Y(k * 16), 100 * S, 16 * S);
+  for (const a of c.sand || []) patch(a, COLORS.sand);
+  for (const a of c.water || []) { patch(a, COLORS.water); g.strokeStyle = '#ffffff70'; g.lineWidth = S; for (let k = 1; k < 4; k += 1) { const y = a[1] + a[3] * k / 4; g.beginPath(); g.moveTo(X(a[0] + 4 + Math.sin(clock + k) * 2), Y(y)); g.lineTo(X(a[0] + 12 + Math.sin(clock + k) * 2), Y(y)); g.stroke(); } }
+  g.restore();
+  for (const a of walls()) { patch([a[0], a[1] + 2, a[2], a[3]], '#0004', 0, 1); patch(a, COLORS.edge, 0, 1); }
+  dot(hx, hy, HOLE, COLORS.hole);
+  if (!sunk) {
+    if (aim?.power) {
+      const long = aim.power * 46;
+      for (let k = 1; k < 9; k += 1) dot(ball.x + Math.cos(angle) * long * k / 8, ball.y + Math.sin(angle) * long * k / 8, 1 - k * 0.07, k / 8 > 0.75 && aim.power > 0.75 ? COLORS.flag : '#ffffff');
+    }
+    dot(ball.x + 0.5, ball.y + 0.9, R, '#0004');
+  }
+  dot(ball.x, ball.y, sunk ? R * Math.max(0, sunk - 0.9) * 2 : R, COLORS.ball);
+  const up = sunk ? 1 : Math.hypot(ball.x - hx, ball.y - hy) < 14 ? 1.2 : 1; // the flag makes room for the ball
+  g.strokeStyle = '#f4f4f4';
+  g.lineWidth = 0.9 * S;
+  g.beginPath(); g.moveTo(X(hx), Y(hy)); g.lineTo(X(hx), Y(hy - 17 * up)); g.stroke();
+  g.fillStyle = COLORS.flag;
+  g.beginPath(); g.moveTo(X(hx), Y(hy - 17 * up)); g.lineTo(X(hx + 10), Y(hy - 13.5 * up + Math.sin(clock * 3) * 0.6)); g.lineTo(X(hx), Y(hy - 10 * up)); g.fill();
+  if (state === 'play') {
+    words(`${nr + 1} / ${HOLES.length}`, 32, 22, '#ffffff', left + 6, 'left');
+    words(`${strokes} · Par ${c.par}`, 32, 22);
+    words(String(score), 32, 22, COLORS.gold, left + 100 * S - 6, 'right');
+    if (sunk) words(said, H * 0.45, 54, COLORS.gold);
+    return;
+  }
+  g.fillStyle = 'rgba(12, 48, 26, 0.62)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 70 : 96, COLORS.gold);
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 44, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to play again', H * 0.4 + 112, 30, COLORS.gold);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  clock += dt;
+  if (state === 'play') {
+    if (sunk) { if ((sunk -= dt) <= 0) next(); } else for (let k = 0; k < 8 && !sunk; k += 1) if (rolls() || (course().moves || []).length) roll(dt / 8);
+  }
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+tee();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

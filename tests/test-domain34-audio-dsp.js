@@ -251,11 +251,6 @@ await (async () => {
   assert(synthDrone.filter && synthDrone.lfoGain, 'synthDrone stores filter and lfoGain references');
   assert(synthDrone.gainNode.connections.includes(comp), 'synthDrone routes through master compressor');
 
-  const boundRef = synthDrone._boundDrawVisualizer;
-  assert.strictEqual(typeof boundRef, 'function', 'synthDrone caches bound visualizer callback');
-  synthDrone.drawVisualizer();
-  assert.strictEqual(synthDrone._boundDrawVisualizer, boundRef, 'drawVisualizer reuses cached bound callback without .bind churn');
-
   const osc1 = synthDrone.osc1;
   const gainNode = synthDrone.gainNode;
   const filterNode = synthDrone.filter;
@@ -442,6 +437,25 @@ check('NativeAudioEngine enforces 8-voice SFX cap, click-free onset ramps, and o
   sdk.destroy();
 });
 
+check('A phone that saves power is not taken for a slow one twice, a slow one keeps fewer pixels', () => {
+  const run = (gapAt) => {
+    const kept = new Map();
+    const { sandbox } = createSdkHarness();
+    sandbox.sessionStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: (k) => kept.delete(k) };
+    const sdk = sandbox.window.NexoraSDK;
+    sdk._pace = null;
+    sdk.canvases.add({ __nexoraDpr: 2 });
+    let at = 1000;
+    for (let i = 0; i < 900; i += 1) { at += gapAt(sdk._dprCap || 2, i); sdk._watchPace(at); }
+    const said = [sdk._dprCap || 0, kept.get('nexora_thirty') || '', sdk._paceUnwanted()];
+    sdk.destroy();
+    return said;
+  };
+  assert.deepStrictEqual(run((_, i) => (i % 2 ? 33 : 33.6)), [0, '1', true], 'thirty a second whatever the pixels');
+  assert.deepStrictEqual(run((cap) => (cap > 1.6 ? 40 : 17)), [1.5, '', false], 'fewer pixels helped');
+  assert.deepStrictEqual(run(() => 50), [0, '', false], 'slow for another reason: the next game may try');
+});
+
 check('registerAudioContext blocks ctx.resume() when muted or paused, and Ctrl+K forwards NEXORA_PORTAL_SHORTCUT', () => {
   const { sandbox, winListeners, postedMessages } = createSdkHarness();
   const sdk = sandbox.window.NexoraSDK;
@@ -464,6 +478,18 @@ check('registerAudioContext blocks ctx.resume() when muted or paused, and Ctrl+K
   const resAfterUnpause = customCtx.resumeCalls;
   customCtx.resume();
   assert.strictEqual(customCtx.resumeCalls, resAfterUnpause + 1, 'Guarded ctx.resume() succeeds when unmuted & unpaused');
+
+  // After a phone call an iPhone calls the sound "interrupted", and only a press brings it back
+  const press = () => { const ears = winListeners.pointerdown || winListeners.get?.('pointerdown') || []; [...ears].forEach((l) => (l.fn || l.listener || l)({ type: 'pointerdown', isTrusted: true })); };
+  customCtx.state = 'interrupted';
+  const afterCall = customCtx.resumeCalls;
+  sdk.setMute(true);
+  press();
+  assert.strictEqual(customCtx.resumeCalls, afterCall, 'a muted game stays silent after a call');
+  sdk.setMute(false);
+  customCtx.state = 'interrupted';
+  press();
+  assert(customCtx.resumeCalls > afterCall, 'the first press after a call brings the sound back');
 
   // DEF-35-05: Ctrl+K / Meta+K forwarding
   let prevented = false;

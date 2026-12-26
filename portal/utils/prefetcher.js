@@ -1,12 +1,11 @@
 /**
- * Predictive Pre-Fetcher
- * Uses IntersectionObserver to silently fetch game index.html files 
- * when their cards are visible in the viewport, leveraging the Service Worker cache 
- * to achieve zero-latency loads when the user clicks them.
- * Also provides automated 1-click & background synchronization for the full 50-game Offline Arcade Vault.
+ * Fetches a game's page a moment before it is wanted, so it opens at once: the first few cards in
+ * view, and any card the pointer reaches. Not every card on the page: that would be most of a
+ * megabyte for someone who only came to look. Nothing is fetched ahead on data saver or slow lines.
  */
 
-import { GAMES_DATABASE } from '../metadata/games-db.js';
+const LOOK_AHEAD = { fine: 6, coarse: 3 };
+const PATIENCE_MS = 12000;
 
 export class Prefetcher {
   static init() {
@@ -16,6 +15,8 @@ export class Prefetcher {
     this.concurrencyLimit = 2;
     this.activeFetches = 0;
     this.queue = [];
+    const coarse = typeof window !== 'undefined' && typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches;
+    this.lookAhead = coarse ? LOOK_AHEAD.coarse : LOOK_AHEAD.fine;
 
     // Respect user data preferences & slow connections (DEF-BOOT-08)
     if (typeof navigator !== 'undefined') {
@@ -34,8 +35,10 @@ export class Prefetcher {
             const url = anchor.getAttribute('href');
             if (url && url.startsWith('/game/')) {
               const gameId = url.split('/').filter(Boolean).pop();
-              this.enqueuePrefetch(gameId);
-              // Stop observing once prefetched
+              if (this.lookAhead > 0) {
+                this.lookAhead -= 1;
+                this.enqueuePrefetch(gameId);
+              }
               this.observer.unobserve(entry.target);
             }
           }
@@ -53,6 +56,12 @@ export class Prefetcher {
 
     elements.forEach(el => {
       this.observer.observe(el);
+      const link = el.matches?.('a[href^="/game/"]') ? el : el.querySelector?.('a[href^="/game/"]');
+      const id = link?.getAttribute('href').split(/[/?#]/).filter(Boolean).pop();
+      if (!id) return;
+      const wanted = () => this.enqueuePrefetch(id);
+      el.addEventListener('pointerenter', wanted, { once: true, passive: true });
+      el.addEventListener('focusin', wanted, { once: true, passive: true });
     });
   }
 
@@ -61,8 +70,10 @@ export class Prefetcher {
   }
 
   static enqueuePrefetch(gameId) {
-    if (!gameId) return;
-    const url = `/games/active/${gameId}/index.html`;
+    if (gameId) this.enqueueUrl(`/games/active/${gameId}/index.html`);
+  }
+
+  static enqueueUrl(url) {
     if (!this.prefetchedUrls) this.prefetchedUrls = new Set();
     if (this.prefetchedUrls.has(url)) return;
     this.prefetchedUrls.add(url);
@@ -78,72 +89,18 @@ export class Prefetcher {
       const url = this.queue.shift();
       this.activeFetches = (this.activeFetches || 0) + 1;
       
-      fetch(url, { priority: 'low' })
-        .then((res) => {
-          if (res && res.ok) {
-            const match = url.match(/\/games\/active\/([^/]+)\//);
-            if (match && match[1]) {
-              try {
-                if (typeof localStorage !== 'undefined') {
-                  localStorage.setItem(`nexora_cached_${match[1]}`, 'true');
-                }
-              } catch (_) {}
-            }
-          }
-          if (import.meta.env?.DEV) {
-            console.log(`[ Prefetcher ] Successfully pre-cached: ${url}`);
-          }
-        })
+      // Read to the end: a browser may stop a download nobody reads, and keep its line busy.
+      // One that gets nowhere is given up, or it would hold that line when the player opens the game.
+      const stop = typeof AbortController === 'function' ? new AbortController() : null;
+      const patience = stop ? setTimeout(() => stop.abort(), PATIENCE_MS) : 0;
+      fetch(url, { priority: 'low', ...(stop ? { signal: stop.signal } : {}) })
+        .then((res) => res?.arrayBuffer?.())
         .catch(() => {})
         .finally(() => {
+          clearTimeout(patience);
           this.activeFetches = Math.max(0, (this.activeFetches || 1) - 1);
           this.processQueue();
         });
-    }
-  }
-
-  /**
-   * Dispatches bounded concurrency pre-caching message to Service Worker for all games in catalog
-   */
-  static syncAllGames(games = GAMES_DATABASE, { force = false } = {}) {
-    if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
-    if (navigator.connection && navigator.connection.saveData) return;
-    if (this._vaultSyncStarted && !force) return;
-    this._vaultSyncStarted = true;
-
-    const urls = (games || []).map(g => g.src || `/games/active/${g.id}/index.html`);
-    urls.push('/games/shared/vendor/matter.min.js');
-    urls.push('/games/shared/nexora-sdk.js');
-    urls.push('/games/shared/protocol.js');
-    urls.push('/games/shared/nexora-engine.js');
-    urls.push('/games/shared/nexora-game-ui.css');
-    urls.push('/vendor/three.module.min.js');
-    urls.push('/vendor/GLTFLoader.js');
-    urls.push('/vendor/pixi.min.mjs');
-    urls.push('/vendor/rapier2d-compat.mjs');
-    urls.push('/games/active/neon-drift-3d/touge-webgl.mjs');
-    urls.push('/games/active/neon-drift-3d/assets/ae86-coupe.glb');
-    urls.push('/games/active/neon-drift-3d/assets/gt-proto.glb');
-    urls.push('/games/active/neon-drift-3d/assets/alpine-props.glb');
-    urls.push('/games/active/neon-knight/aegis-pixi.mjs');
-    urls.push('/games/active/draw-to-smash/smash-rapier2d.mjs');
-    const uniqueUrls = Array.from(new Set(urls));
-
-    const post = (sw) => {
-      if (sw && typeof sw.postMessage === 'function') {
-        sw.postMessage({
-          type: 'PRECACHE_ALL_GAMES',
-          urls: uniqueUrls
-        });
-      }
-    };
-
-    if (navigator.serviceWorker.controller) {
-      post(navigator.serviceWorker.controller);
-    } else {
-      navigator.serviceWorker.ready.then(reg => {
-        post(reg.active || navigator.serviceWorker.controller);
-      });
     }
   }
 }

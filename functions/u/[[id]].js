@@ -3,7 +3,7 @@
  */
 
 import { CREATOR_ID_RE, GALLERY_CACHE_SECONDS } from '../../shared/games-core.js';
-import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, keptPage, notFoundShell, serveShell } from '../../shared/page-shell.js';
 
 export async function onRequestGet(context) {
   const raw = context?.params?.id;
@@ -11,6 +11,9 @@ export async function onRequestGet(context) {
   if (!CREATOR_ID_RE.test(id)) return notFoundShell(context, 'This creator link is not valid.');
   const db = context?.env?.DB;
   if (!db) return notFoundShell(context, 'Creator pages are not available on this server yet.');
+  const origin = new URL(context.request.url).origin;
+  const kept = await keptPage(context, `${origin}/u/${id}`);
+  if (kept) return kept;
 
   const row = await db
     .prepare("SELECT author, SUM(CASE WHEN visibility = 'listed' THEN 1 ELSE 0 END) AS listed, COUNT(*) AS n FROM games WHERE creator_id = ? AND status = 'active'")
@@ -18,7 +21,6 @@ export async function onRequestGet(context) {
     .first();
   if (!row || !Number(row.n)) return notFoundShell(context, 'This creator has no games here.');
   const listed = Number(row.listed) || 0;
-  const origin = new URL(context.request.url).origin;
   let games = [];
   if (listed) {
     try {
@@ -36,7 +38,7 @@ export async function onRequestGet(context) {
     <article class="prerender-page">
       <h1>${e(row.author)}'s games</h1>
       <p>Games ${e(row.author)} made with AI tools. Play any of them free in your browser.</p>
-      ${games.length ? `<ul>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> · made with <a href="/made-with/${e(g.tool)}">${e(g.tool)}</a> · ${Number(g.plays) || 0} plays</li>`).join('')}</ul>` : ''}
+      ${games.length ? `<ul>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> · made with <a href="/made-with/${e(g.tool)}">${e(g.tool)}</a> · ${countOf(g.plays, 'play')}</li>`).join('')}</ul>` : ''}
       <p><a href="/explore">Browse every AI game</a></p>
     </article>`;
   return serveShell(context, {
@@ -52,6 +54,7 @@ export async function onRequestGet(context) {
       url: `${origin}/u/${id}`,
       mainEntity: { '@type': 'Person', name: row.author, url: `${origin}/u/${id}` }
     } : undefined,
-    prerender
+    prerender,
+    page: 'maker'
   });
 }

@@ -1,0 +1,586 @@
+/* Roads and traps that players built: the gallery (/builds) and the bar under the game */
+@layer creator {
+  .builds-head {
+    margin: 18px 0 22px;
+  }
+
+  .builds-head h1 {
+    font-family: var(--font-display);
+    font-size: clamp(1.9rem, 4.4vw, 2.9rem);
+    line-height: 1.12;
+    text-wrap: balance;
+  }
+
+  .builds-head p {
+    max-width: 62ch;
+    margin-top: 8px;
+    font-size: 1.05rem;
+    line-height: 1.55;
+    color: var(--text-medium);
+  }
+
+  .builds-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 12px 22px;
+  }
+
+  .builds-kinds {
+    display: flex;
+    padding: 4px;
+    border-radius: var(--radius-pill);
+    background: var(--bg-surface-alt);
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .builds-kinds::-webkit-scrollbar {
+    display: none;
+  }
+
+  .builds-kinds button {
+    flex: none;
+    min-height: 44px;
+    padding: 0 clamp(11px, 3vw, 24px);
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--text-high);
+    font: 800 1rem var(--font-display);
+    cursor: pointer;
+  }
+
+  .builds-kinds button[aria-pressed="true"] {
+    background: var(--accent-fill);
+    color: #ffffff;
+  }
+
+  .builds-sorts {
+    display: flex;
+    gap: 18px;
+  }
+
+  .builds-sorts button {
+    min-height: 44px;
+    padding: 0 2px;
+    border: 0;
+    border-bottom: 3px solid transparent;
+    background: none;
+    color: var(--text-medium);
+    font: 700 0.95rem var(--font-body);
+    cursor: pointer;
+  }
+
+  .builds-sorts button[aria-pressed="true"] {
+    border-color: var(--accent-primary);
+    color: var(--text-high);
+  }
+
+  .builds-kinds button:focus-visible,
+  .builds-sorts button:focus-visible,
+  .build-card:focus-visible,
+  .home-build-all:focus-visible,
+  .build-bar-acts :is(a, button):focus-visible {
+    outline: 3px solid var(--focus-ring);
+    outline-offset: 3px;
+  }
+
+  .builds-make {
+    margin-inline-start: auto;
+  }
+
+  .builds-even {
+    margin: 14px 0 18px;
+    font-size: 0.95rem;
+    color: var(--text-medium);
+  }
+
+  .builds-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(270px, 1fr));
+    gap: 18px;
+    list-style: none;
+  }
+
+  .builds-grid--row {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  @media (max-width: 1000px) {
+    .builds-grid--row {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+  }
+
+  .builds-grid--home {
+    margin-top: 16px;
+  }
+
+  /* One of each kind: five side by side where they fit, four on a smaller screen */
+  @media (min-width: 1001px) {
+    .builds-grid--home > li:nth-child(n + 5) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1240px) {
+    .builds-grid--home {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .builds-grid--home > li:nth-child(5) {
+      display: block;
+    }
+  }
+
+  @media (max-width: 1000px) {
+    /* One row to swipe, like the cards above it */
+    .builds-grid--home {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(62%, 280px);
+      gap: 14px;
+      overflow-x: auto;
+      scroll-snap-type: x mandatory;
+      scrollbar-width: none;
+      padding: 4px 2px 12px;
+      padding-inline-end: 28px;
+    }
+
+    .builds-grid--home::-webkit-scrollbar {
+      display: none;
+    }
+
+    .builds-grid--home > li {
+      scroll-snap-align: start;
+    }
+  }
+
+  /* The word of the day: the workbench of Cipher Blocks, its clues on notes, its letters on wooden tiles */
+  .word-bench {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+    padding: 34px 20px 36px;
+    border-radius: var(--radius-lg);
+    text-align: center;
+    color: #fff3dc;
+    background: linear-gradient(180deg, #a4482a 0%, #6b2915 62%, #4a2814 62.2%, #3a1e0e 100%);
+  }
+
+  .word-date,
+  .word-said {
+    font-weight: 700;
+  }
+
+  .word-notes {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 14px;
+  }
+
+  .word-notes > span {
+    padding: 10px 18px;
+    border-radius: 6px;
+    border-top: 5px solid #f2b632;
+    font-size: 1.35rem;
+    font-weight: 800;
+    letter-spacing: 0.05em;
+    color: #2a170c;
+    background: #fbf0da;
+    transform: rotate(-2deg);
+  }
+
+  .word-notes > span:nth-child(2) {
+    transform: rotate(1.6deg);
+  }
+
+  .word-tiles {
+    display: inline-flex;
+    justify-content: center;
+    gap: clamp(4px, 1vw, 8px);
+    max-width: 100%;
+  }
+
+  .word-tiles > span {
+    display: grid;
+    place-items: center;
+    width: clamp(32px, 9.6vw, 64px);
+    aspect-ratio: 1;
+    border-radius: 18%;
+    font-size: clamp(1.1rem, 5.4vw, 2.1rem);
+    font-weight: 800;
+    color: #8a5a2c;
+    background: linear-gradient(160deg, #fdf0d2 0%, #f1d6a3 58%, #e2bb7c 100%);
+    box-shadow: 0 5px 0 #9a6430;
+  }
+
+  .word-tiles > .is-known {
+    color: #1f3a0c;
+    background: linear-gradient(160deg, #eef9d8 0%, #b5dd80 55%, #7dba45 100%);
+    box-shadow: 0 5px 0 #4f8326;
+  }
+
+  .word-tiles--small {
+    justify-content: flex-start;
+    gap: 3px;
+  }
+
+  .word-tiles--small > span {
+    width: 30px;
+    font-size: 1rem;
+    box-shadow: 0 3px 0 #4f8326;
+  }
+
+  .word-past,
+  .word-how,
+  .word-hide {
+    margin-top: 22px;
+    padding: 22px 24px;
+  }
+
+  .word-past ul {
+    list-style: none;
+  }
+
+  .word-past li {
+    display: grid;
+    grid-template-columns: 9.5em 270px 1fr;
+    align-items: center;
+    gap: 6px 18px;
+    padding: 11px 0;
+    border-top: var(--border-subtle);
+  }
+
+  .word-past-day {
+    font-weight: 700;
+  }
+
+  .word-past-clues {
+    color: var(--text-secondary);
+  }
+
+  .word-how ol {
+    display: grid;
+    gap: 10px;
+    padding-inline-start: 1.3em;
+  }
+
+  .word-hide {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 16px 24px;
+  }
+
+  .word-hide > div {
+    flex: 1 1 320px;
+  }
+
+  #word-players {
+    margin-top: 28px;
+  }
+
+  @media (max-width: 640px) {
+    .word-past li {
+      grid-template-columns: 1fr auto;
+    }
+
+    .word-past li .word-tiles {
+      grid-row: 2;
+      grid-column: 1 / -1;
+      justify-self: start;
+    }
+
+    .word-past-clues {
+      grid-row: 1;
+      grid-column: 2;
+      font-size: 0.86rem;
+    }
+  }
+
+  .builds-grid[aria-busy="true"] {
+    opacity: 0.6;
+  }
+
+  .build-card {
+    position: relative;
+    display: block;
+    height: 100%;
+    border-radius: var(--radius-md);
+    overflow: hidden;
+    background: var(--bg-surface);
+    color: var(--text-high);
+    text-decoration: none;
+    box-shadow: var(--shadow-card);
+    transition: transform 220ms var(--ease-out-expo), box-shadow 220ms ease;
+  }
+
+  a.build-card:hover {
+    transform: translateY(-4px);
+    box-shadow: var(--shadow-card-hover);
+  }
+
+  .build-card--waiting {
+    min-height: 296px;
+    background: var(--bg-surface-alt);
+    box-shadow: none;
+  }
+
+  .build-picture {
+    display: block;
+    width: 100%;
+    height: auto;
+  }
+
+  .build-beaten {
+    position: absolute;
+    inset-block-start: 10px;
+    inset-inline-end: 10px;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 5px 11px 5px 9px;
+    border-radius: var(--radius-pill);
+    background: #14532d;
+    color: #ffffff;
+    font: 700 0.82rem/1.2 var(--font-body);
+  }
+
+  .build-copy {
+    display: block;
+    padding: 14px 16px 16px;
+  }
+
+  .build-best,
+  .build-by {
+    display: block;
+    overflow-wrap: anywhere;
+  }
+
+  .build-best {
+    font: 800 1.12rem/1.3 var(--font-display);
+  }
+
+  .build-by {
+    margin-top: 2px;
+    font-size: 0.92rem;
+    color: var(--text-medium);
+  }
+
+  .build-news {
+    display: block;
+    margin-top: 4px;
+    font-size: 0.92rem;
+    font-weight: 700;
+    color: var(--good-ink);
+    overflow-wrap: anywhere;
+  }
+
+  .builds-mine {
+    margin: 0 0 30px;
+  }
+
+  .builds-mine .player-section-heading {
+    margin-bottom: 12px;
+  }
+
+  .build-facts {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 14px;
+    margin-top: 10px;
+    font-size: 0.88rem;
+    color: var(--text-high);
+  }
+
+  .build-counts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 4px 14px;
+    margin-top: 8px;
+    font-size: 0.88rem;
+    color: var(--text-medium);
+  }
+
+  .build-likes {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-weight: 700;
+  }
+
+  .build-likes svg {
+    width: 15px;
+    height: 15px;
+    color: var(--accent-coral);
+  }
+
+  .builds-none {
+    grid-column: 1 / -1;
+    padding: 46px 20px;
+    border-radius: var(--radius-lg);
+    background: var(--bg-surface-alt);
+    text-align: center;
+    font-size: 1.05rem;
+  }
+
+  .builds-none button {
+    margin-top: 16px;
+  }
+
+  .home-build-all {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    margin-top: 8px;
+    border-radius: var(--radius-xs);
+    font-weight: 700;
+    color: var(--accent-ink);
+  }
+
+  /* Under the game: who built this, and what there is to beat */
+  .build-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px 20px;
+    margin-top: 14px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
+    background: linear-gradient(100deg, #3b1c4e, #74304f);
+    color: #ffffff;
+  }
+
+  .build-bar-copy {
+    flex: 1 1 220px;
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+
+  .build-bar-copy b {
+    display: block;
+    font: 800 1.1rem/1.3 var(--font-display);
+  }
+
+  .build-bar-copy span {
+    font-size: 0.95rem;
+  }
+
+  .build-bar-acts {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .build-bar-acts :is(a, button) {
+    display: inline-flex;
+    align-items: center;
+    gap: 7px;
+    min-height: 44px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: rgba(255, 255, 255, 0.16);
+    color: #ffffff;
+    font: 700 0.92rem var(--font-body);
+    text-decoration: none;
+    cursor: pointer;
+  }
+
+  .build-bar-acts :is(a, button):hover {
+    background: rgba(255, 255, 255, 0.28);
+  }
+
+  .build-bar-acts :is(a, button):focus-visible {
+    outline-color: #ffffff;
+  }
+
+  .build-bar-acts .is-next {
+    background: #ffd166;
+    color: #2b1330;
+  }
+
+  .build-bar-acts .is-next:hover {
+    background: #ffe09a;
+  }
+
+  .build-bar-acts .is-quiet {
+    padding-inline: 8px;
+    background: none;
+    text-decoration: underline;
+    text-underline-offset: 3px;
+  }
+
+  .build-bar-acts .is-quiet:disabled {
+    opacity: 0.6;
+    cursor: default;
+  }
+
+  .build-bar-acts .build-like[aria-pressed="true"] {
+    background: #ffffff;
+    color: #c2184b;
+  }
+
+  body.cinema-lights-active .build-bar {
+    position: relative;
+    z-index: 50;
+  }
+
+  @media (max-width: 640px) {
+    .builds-bar {
+      gap: 8px 18px;
+    }
+
+    .builds-kinds {
+      flex: 1 1 100%;
+    }
+
+    .builds-kinds button {
+      flex: 1;
+    }
+
+    .builds-make {
+      flex: 1 1 100%;
+      justify-content: center;
+    }
+
+    .builds-grid:not(.builds-grid--home) {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .build-copy {
+      padding: 10px 12px 12px;
+    }
+
+    .build-best {
+      font-size: 0.98rem;
+    }
+
+    .build-card--waiting {
+      min-height: 220px;
+    }
+  }
+
+  @media (max-width: 380px) {
+    .builds-grid:not(.builds-grid--home) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .build-card {
+      transition: none;
+    }
+  }
+}

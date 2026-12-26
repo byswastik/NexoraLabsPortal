@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tic Tac Toe</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #22264f; color: #fff; font: 700 17px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #say { position: absolute; top: 12px; width: 100%; text-align: center; font-size: 20px; }
+  #menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; background: #14173acc; }
+  #menu[hidden], button[hidden] { display: none; }
+  h1 { margin: 0; font-size: 42px; }
+  p { max-width: 310px; margin: 0 0 6px; line-height: 1.4; }
+  button { min-width: 230px; min-height: 46px; border: 0; border-radius: 12px; background: #3f4685; color: #fff; font: inherit; cursor: pointer; }
+  #one { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="say" aria-live="polite"></div>
+<div id="menu"><h1 id="title"></h1><p id="words"></p><button id="one"></button><button id="level"></button><button id="kind"></button><button id="here">Two on this screen</button><button id="two"></button></div>
+<script>
+// ----- Change these first -----
+const SETTINGS = {
+  name: 'Tic Tac Toe',
+  hint: 'Three in a line wins: across, down or slanting.',
+  hint3: 'Three in a line wins, but each side has only three marks: the oldest one goes.',
+  kinds: ['Three marks each', 'The old way'], // the first one never ends in a draw
+  levels: [['Easy', 0.4], ['Medium', 0.8], ['Hard', 1]], // name, and how often the computer looks closely
+  points: 100, // for a win, times 1, 2 or 3 for the level, and more for wins in a row
+  think: 0.6 // seconds before the computer moves
+};
+const RESULT = [['You win!', 'You lose'], ['X wins!', 'O wins!']];
+const COLORS = { line: '#5a63b5', x: '#ff6b81', o: '#5ad1ff', glow: '#ffd24a' };
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+
+// ----- The rules -----
+const LINES = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]];
+/** The marks on the board, the oldest first: { at, side }, 1 for the player who began to play here, -1 for the other. */
+let marks = [], turn = 1, mode = 'menu', against = 'computer', level = 0, kind = 0, points = 0, row = 0;
+let waitFor = 0, endFor = 0, won = null, cursor = -1, seat = 0, names = [], coming = [], ages = {};
+const sideAt = (list, at) => list.find((m) => m.at === at)?.side || 0;
+const lineOf = (list) => LINES.find((l) => sideAt(list, l[0]) && l.every((i) => sideAt(list, i) === sideAt(list, l[0])));
+function after(list, at, side) {
+  const own = list.filter((m) => m.side === side);
+  return [...list.filter((m) => kind || own.length < 3 || m !== own[0]), { at, side }];
+}
+const open = (list) => [0, 1, 2, 3, 4, 5, 6, 7, 8].filter((i) => !sideAt(list, i));
+
+// ----- The computer: looks a few moves ahead, sooner is better -----
+function worth(list, side, deep) {
+  if (lineOf(list)) return -10 - deep;
+  const all = open(list);
+  if (!deep || !all.length) return 0;
+  return Math.max(...all.map((at) => -worth(after(list, at, side), -side, deep - 1)));
+}
+function choose() {
+  const all = open(marks), close = Math.random() < SETTINGS.levels[level][1];
+  return all.map((at) => ({ at, n: (close ? -worth(after(marks, at, turn), -turn, kind ? Math.min(6, 8 - marks.length) : 5) : 0) + Math.random() * 0.9 })).sort((a, b) => b.n - a.n)[0].at;
+}
+
+// ----- The match -----
+const mayMove = () => mode === 'play' && !endFor && (against === 'here' || turn === 1);
+function begin(first) {
+  marks = [];
+  ages = {};
+  turn = first;
+  mode = 'play';
+  won = null;
+  endFor = 0;
+  find('menu').hidden = true;
+  waitFor = against === 'computer' && turn < 0 ? SETTINGS.think : 0;
+}
+function press(at) {
+  if (!mayMove() || at < 0) return;
+  if (sideAt(marks, at)) return beep(170, 130, 0.08);
+  if (against === 'friend') live.send({ at });
+  play(at);
+}
+function play(at) {
+  marks = after(marks, at, turn);
+  ages[at] = 0;
+  won = lineOf(marks);
+  beep(turn > 0 ? 420 : 320, turn > 0 ? 620 : 460, 0.12);
+  if (won || !open(marks).length) endFor = 1.3;
+  turn = -turn;
+  if (against === 'computer' && turn < 0 && !endFor) waitFor = SETTINGS.think;
+}
+function over() {
+  const mine = won && -turn; // the side that moved last has won
+  if (against === 'computer') {
+    row = mine === 1 ? row + 1 : 0;
+    points = mine === 1 ? points + SETTINGS.points * (level + 1) + (row - 1) * 20 : mine ? 0 : points;
+    window.NexoraCartridge?.reportScore(points);
+  }
+  beep(500, mine === -1 && against !== 'here' ? 200 : 1000, 0.5);
+  show(!won ? 'A draw' : RESULT[Number(against === 'here')][Number(mine < 0)], against === 'computer' && points ? `Score ${points}` : '');
+}
+
+// ----- A friend on another device -----
+const live = window.NexoraCartridge?.live;
+if (live) {
+  live.on('start', (match) => {
+    against = 'friend';
+    kind = 0;
+    names = match.names;
+    seat = match.player;
+    coming = [];
+    begin(match.seed % 2 === seat ? 1 : -1);
+  });
+  live.on('message', ({ at }) => { coming.push(at); });
+  live.on('end', () => { against = 'computer'; show(SETTINGS.name, 'Your friend is gone.'); });
+}
+
+// ----- Sound -----
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ----- The menu, fingers and keys -----
+function show(title, words) {
+  const friend = against === 'friend';
+  mode = 'menu';
+  endFor = 0;
+  find('menu').hidden = false;
+  find('title').textContent = title;
+  find('words').textContent = words;
+  find('one').textContent = friend ? 'Play again' : 'Play the computer';
+  find('level').textContent = SETTINGS.levels[level][0];
+  find('kind').textContent = SETTINGS.kinds[kind];
+  find('two').textContent = friend ? 'Leave' : 'Play a friend online';
+  find('level').hidden = find('kind').hidden = find('here').hidden = friend;
+  find('two').hidden = !live;
+  find('one').focus({ preventScroll: true });
+}
+function local(how) {
+  against = how;
+  begin(1);
+}
+find('one').onclick = () => (against === 'friend' ? live.rematch() : local('computer'));
+find('here').onclick = () => local('here');
+find('two').onclick = () => (against === 'friend' ? live.leave() : live.invite());
+find('level').onclick = () => { level = (level + 1) % 3; title(); };
+find('kind').onclick = () => { kind = 1 - kind; title(); };
+const title = () => show(SETTINGS.name, kind ? SETTINGS.hint : SETTINGS.hint3);
+function at(e) {
+  const x = Math.floor((e.clientX - left) / size), y = Math.floor((e.clientY - top0) / size);
+  return x < 0 || y < 0 || x > 2 || y > 2 ? -1 : y * 3 + x;
+}
+canvas.addEventListener('pointerdown', (e) => press(at(e)));
+canvas.addEventListener('pointermove', (e) => { cursor = at(e); });
+addEventListener('keydown', (e) => {
+  const step = mode === 'play' && { ArrowLeft: 8, ArrowRight: 1, ArrowUp: 6, ArrowDown: 3 }[e.code];
+  if (step) cursor = cursor < 0 ? 4 : (cursor + step) % 9;
+  else if (mode === 'play' && /Enter|Space/.test(e.code)) press(cursor);
+  else return;
+  e.preventDefault();
+});
+
+// ----- Drawing -----
+let W = 0, H = 0, size = 0, left = 0, top0 = 0;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  size = Math.min(W - 40, H - 90, 540) / 3;
+  left = (W - size * 3) / 2;
+  top0 = 56 + (H - 70 - size * 3) / 2;
+}
+const middle = (i) => [left + (i % 3 + 0.5) * size, top0 + (Math.floor(i / 3) + 0.5) * size];
+/** A mark draws itself: `t` goes from 0 to 1. */
+function mark(i, x, t, faint) {
+  const [cx, cy] = middle(i), r = size * 0.27;
+  g.globalAlpha = faint ? 0.35 : 1;
+  g.strokeStyle = g.shadowColor = x ? COLORS.x : COLORS.o;
+  g.shadowBlur = 14;
+  g.lineWidth = size * 0.1;
+  g.beginPath();
+  if (x) {
+    const a = Math.min(1, t * 2), b = Math.max(0, t * 2 - 1);
+    g.moveTo(cx - r, cy - r); g.lineTo(cx - r + 2 * r * a, cy - r + 2 * r * a);
+    if (b) { g.moveTo(cx + r, cy - r); g.lineTo(cx + r - 2 * r * b, cy - r + 2 * r * b); }
+  } else g.arc(cx, cy, r * 1.08, -1.6, -1.6 + Math.PI * 2 * t);
+  g.stroke();
+  g.shadowBlur = 0;
+  g.globalAlpha = 1;
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.lineCap = 'round';
+  g.strokeStyle = COLORS.line;
+  g.lineWidth = Math.max(4, size * 0.045);
+  g.beginPath();
+  for (const k of [1, 2]) {
+    g.moveTo(left + 8, top0 + k * size); g.lineTo(left + size * 3 - 8, top0 + k * size);
+    g.moveTo(left + k * size, top0 + 8); g.lineTo(left + k * size, top0 + size * 3 - 8);
+  }
+  g.stroke();
+  if (cursor >= 0 && mayMove()) { g.fillStyle = '#ffffff12'; g.fillRect(left + cursor % 3 * size + 8, top0 + Math.floor(cursor / 3) * size + 8, size - 16, size - 16); }
+  const next = !kind && !won && marks.filter((m) => m.side === turn).length > 2 && marks.find((m) => m.side === turn); // it goes with the next move
+  for (const m of marks) mark(m.at, (m.side > 0) === (against !== 'friend' || seat === 0), ages[m.at], m === next);
+  if (!won) return;
+  const [a, b] = [middle(won[0]), middle(won[2])], t = Math.min(1, (1.3 - endFor) * 3);
+  g.strokeStyle = COLORS.glow;
+  g.lineWidth = size * 0.07;
+  g.beginPath();
+  g.moveTo(...a);
+  g.lineTo(a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t);
+  g.stroke();
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  if (mode === 'play') {
+    if (waitFor > 0 && (waitFor -= dt) <= 0) play(choose());
+    if (against === 'friend' && turn < 0 && !endFor && coming.length) play(coming.shift());
+    if (endFor > 0 && (endFor -= dt) <= 0) over();
+  }
+  for (const k in ages) ages[k] = Math.min(1, ages[k] + dt * 4);
+  const mine = against === 'friend' ? names[seat] : 'X', theirs = against === 'friend' ? names[1 - seat] : 'O';
+  find('say').textContent = mode !== 'play' ? '' : endFor ? ' ' : turn > 0 ? `▸ ${mine}   ${theirs}` : `${mine}   ${theirs} ◂`;
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+title();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

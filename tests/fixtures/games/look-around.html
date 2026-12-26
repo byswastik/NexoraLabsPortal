@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Look Around</title>
+<style>body { margin: 0; overflow: hidden; background: #000; } canvas { display: block; }</style>
+</head>
+<body>
+<canvas id="view"></canvas>
+<script>
+const v = document.getElementById('view'), g = v.getContext('2d');
+let yaw = 0, shots = 0, x = 0, looking = false;
+const size = () => { v.width = innerWidth; v.height = innerHeight; };
+addEventListener('resize', size); size();
+v.addEventListener('click', () => { if (!looking) v.requestPointerLock(); });
+document.addEventListener('pointerlockchange', () => { looking = document.pointerLockElement === v; });
+document.addEventListener('mousemove', (e) => { if (looking) yaw += e.movementX * 0.003; });
+document.addEventListener('mousedown', () => { if (looking) shots++; });
+document.addEventListener('keydown', (e) => { if (e.code === 'KeyA') x--; if (e.code === 'KeyD') x++; });
+(function loop() {
+  g.fillStyle = '#87a8d0'; g.fillRect(0, 0, v.width, v.height / 2);
+  g.fillStyle = '#4c5b3c'; g.fillRect(0, v.height / 2, v.width, v.height / 2);
+  g.fillStyle = '#c94f4f';
+  for (let i = -8; i < 9; i++) g.fillRect(v.width / 2 + (i * 0.7 - yaw) * 300 - x * 8, v.height / 2 - 70, 60, 110);
+  g.fillStyle = '#fff'; g.fillRect(v.width / 2 - 8, v.height / 2 - 1, 16, 2); g.fillRect(v.width / 2 - 1, v.height / 2 - 8, 2, 16);
+  document.title = `${looking} ${yaw.toFixed(2)} ${shots} ${x}`;
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

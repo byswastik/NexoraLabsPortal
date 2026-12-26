@@ -10,10 +10,55 @@
  * - Retains active focus on dynamic quest claim re-renders
  */
 
-import { QuestManager } from '../utils/questManager.js';
+import { QuestManager, questText } from '../utils/questManager.js';
 import { XPManager } from '../utils/xpManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { FocusTrap, announcer, FOCUSABLE_SELECTOR } from '../utils/a11y.js';
+import { i18n } from '../utils/i18n.js';
+import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { StarRoad } from '../utils/starRoad.js';
+import { todaysGame } from '../utils/todayGame.js';
+
+/** Where an open quest is done: the genre it asks for, or one game that fits this player today. */
+export function questDoor(q, place = 0) {
+  if (q.type === 'play_genre') {
+    const genre = q.genres?.[0] || q.genre || 'puzzle';
+    return { href: `/category/${genre}`, label: i18n.t(`common.categories.${genre}`) };
+  }
+  if (q.type === 'beat_build') {
+    const of = ['rooms', 'words', 'puzzles', 'traps', 'laps', ''][Math.floor(Date.now() / 86400000) % 6]; // another kind each day
+    return { href: `/builds${of ? `?of=${of}` : ''}`, label: i18n.t('builds.title') };
+  }
+  let recent = [];
+  try { recent = JSON.parse(localStorage.getItem('nexora_recent_games') || '[]'); } catch (_) { /* damaged or blocked storage */ }
+  recent = (Array.isArray(recent) ? recent : []).map((id) => GAMES_DATABASE.find((g) => g.id === id)).filter(Boolean);
+  const start = (Math.floor(Date.now() / 86400000) + place * 3) % GAMES_DATABASE.length; // a newcomer's quests open different games
+  const today = [...GAMES_DATABASE.slice(start), ...GAMES_DATABASE.slice(0, start)];
+  const starsLeft = (g) => { const r = StarRoad.forGame(g.id); return r.max === 0 || r.stars < r.max; };
+  let game;
+  if (q.type === 'play_games') {
+    const fresh = today.filter((g) => !(q.history || []).includes(g.id));
+    game = fresh.find((g) => !recent.includes(g)) || fresh[0]; // one they have not tried yet
+  } else if (q.type === 'earn_star') {
+    game = recent.find(starsLeft) || today.find(starsLeft);
+  } else if (q.type === 'play_time') {
+    game = todaysGame();
+  } else {
+    game = recent[0];
+  }
+  game = game || today[0];
+  return { href: `/game/${game.id}`, label: game.title };
+}
+
+/** "5 hours", or minutes in the last hour before the new quests at midnight UTC. */
+function timeToNewQuests() {
+  const min = Math.max(1, Math.ceil((86400000 - (Date.now() % 86400000)) / 60000));
+  const [n, unit] = min >= 60 ? [Math.round(min / 60), 'hour'] : [min, 'minute'];
+  return i18n.formatNumber(n, { style: 'unit', unit, unitDisplay: 'long' });
+}
+
+const CHEVRON = '<svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>';
+const qm = (key, params) => i18n.t(`quests_modal.${key}`, params);
 
 export class DailyQuestsModal {
   constructor() {
@@ -58,29 +103,32 @@ export class DailyQuestsModal {
     const hadModalFocus = activeEl && this.element.contains(activeEl);
     const targetClaimId = claimedQuestId || (activeEl?.dataset?.id) || null;
 
-    const questHtml = quests.map(q => {
+    const today = todaysGame();
+    const door = (q, i) => {
+      const { href, label } = questDoor(q, i);
+      return `<a href="${escapeAttribute(href)}" data-link class="quest-go">${escapeHtml(label)}${CHEVRON}</a>`;
+    };
+    const questHtml = quests.map((q, i) => {
       const isComplete = q.progress >= q.target;
       const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
-      const safeTitleAttr = escapeAttribute(q.title);
+      const qTitle = questText(q);
+      const reward = XPManager.withStreak(q.reward);
 
       return `
-        <div class="quest-card ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem">
-          <div class="quest-info">
-            <h4>${escapeHtml(q.title)}</h4>
-            <p>${escapeHtml(q.desc || '')}</p>
-            <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${safeTitleAttr} progress">
-              <div class="progress-bar" style="--quest-pct: ${pct}%"></div>
-            </div>
-            <span class="quest-count-text">
-              ${q.progress} / ${q.target}
-            </span>
+        <div class="quest-card quest-card--full ${q.claimed ? 'claimed' : ''} ${isComplete && !q.claimed ? 'completed' : ''}" role="listitem">
+          <div class="quest-head">
+            <h3 class="quest-title">${escapeHtml(qTitle)}</h3>
+            <span class="quest-status-pill">${escapeHtml(q.claimed ? qm('claimed') : qm('reward', { reward }))}</span>
           </div>
-          <div class="quest-action">
-            ${q.claimed 
-              ? '<span class="status quest-status-pill">Claimed ✓</span>' 
-              : (isComplete 
-                  ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="Claim +${q.reward} XP for ${safeTitleAttr}">Claim +${q.reward} XP</button>` 
-                  : `<span class="status quest-status-pill">+${q.reward} XP</span>`)}
+          <p class="quest-desc">${escapeHtml(questText(q, 'desc'))}</p>
+          <div class="quest-foot">
+            <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeAttribute(qm('progress_aria', { title: qTitle }))}">
+              <div class="progress-bar" data-pct="${pct}"></div>
+            </div>
+            <span class="quest-count-text">${q.progress} / ${q.target}</span>
+            ${q.claimed ? '' : (isComplete
+              ? `<button type="button" class="claim-btn" data-id="${escapeAttribute(String(q.id))}" aria-label="${escapeAttribute(qm('claim_aria', { reward, title: qTitle }))}">${escapeHtml(qm('claim_reward', { reward }))}</button>`
+              : door(q, i))}
           </div>
         </div>
       `;
@@ -89,27 +137,38 @@ export class DailyQuestsModal {
     this.element.innerHTML = `
       <div class="quests-modal">
         <div class="quests-header">
-          <h2 id="quests-modal-title">Daily Quests</h2>
-          <button type="button" class="close-btn" aria-label="Close quests dialog">&times;</button>
+          <h2 id="quests-modal-title">${escapeHtml(qm('title'))}</h2>
+          <button type="button" class="close-btn" aria-label="${escapeAttribute(qm('close_aria'))}">&times;</button>
         </div>
+        <a class="quest-today" href="/game/${escapeAttribute(today.id)}" data-link>
+          <img src="${escapeAttribute(today.thumbnail)}" alt="" width="400" height="300" loading="lazy" decoding="async">
+          <span class="quest-today-copy"><span class="quest-today-kicker">${escapeHtml(i18n.t('today.kicker'))}</span><span class="quest-today-title">${escapeHtml(today.title)}</span></span>
+          ${CHEVRON}
+        </a>
         <div class="quests-list" role="list">
           ${questHtml}
         </div>
+        <p class="quests-reset">${escapeHtml(qm('reset_in', { time: timeToNewQuests() }))}</p>
         <div class="streak-panel">
           <div class="streak-panel-head">
-            <h3>${currentStreak}-Day Active Login Streak</h3>
-            <span class="streak-freeze-badge" title="Streak Shields protect your login streak from resetting if you miss a day">
-              🛡️ ${streakFreezes} Shield${streakFreezes === 1 ? '' : 's'}
+            <h3>${escapeHtml(qm('active_streak', { count: currentStreak }))}</h3>
+            <span class="streak-freeze-badge" title="${escapeAttribute(qm('shields_hint'))}">
+              ${escapeHtml(qm('shields', { count: streakFreezes }))}
             </span>
           </div>
-          <div class="streak-days">
+          <ol class="streak-days">
             ${[1, 2, 3, 4, 5, 6, 7].map(d => `
-              <div class="streak-day ${d <= currentStreak ? 'active' : ''}">Day ${d}</div>
+              <li class="streak-day ${d <= currentStreak ? 'active' : ''}" title="${escapeAttribute(qm('day', { day: d }))}"><span class="sr-only">${escapeHtml(qm('day', { day: d }))}</span><span aria-hidden="true">${d}</span></li>
             `).join('')}
-          </div>
+          </ol>
+          <p class="streak-note">${escapeHtml(qm('streak_bonus'))} ${escapeHtml(qm('shields_hint'))}.</p>
         </div>
       </div>
     `;
+
+    this.element.querySelectorAll('.progress-bar[data-pct]').forEach(bar => {
+      bar.style.setProperty('--quest-pct', `${bar.dataset.pct}%`);
+    });
 
     // A11Y-05: Preserve focus on re-render to prevent focus leaking to document.body
     if (this.isOpen()) {
@@ -146,7 +205,7 @@ export class DailyQuestsModal {
 
   bindEvents() {
     this.element.addEventListener('click', (e) => {
-      if (e.target === this.element || e.target.closest('.close-btn')) {
+      if (e.target === this.element || e.target.closest('.close-btn') || e.target.closest('.quest-go, .quest-today')) {
         this.close();
         return;
       }
@@ -224,7 +283,7 @@ export class DailyQuestsModal {
     this.element.classList.remove('hidden');
     this._syncTriggerExpanded(true);
 
-    announcer.announce('Daily Quests modal opened.', 'polite');
+    announcer.announce(qm('opened'), 'polite');
 
     if (this.focusTrap) {
       this.focusTrap.deactivate({ restoreFocus: false });

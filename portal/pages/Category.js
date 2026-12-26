@@ -3,24 +3,17 @@
  * Renders filtered grids based on primary categories.
  */
 
-import { GAMES_DATABASE, getCategoryDetails } from '../metadata/games-db.js';
+import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { CATEGORY_IDS, categoryLabel, listingOf, listingSchema } from '../metadata/listing.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
-import { SITE_CONFIG } from '../../site.config.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
+import { renderLiveBand, renderNightBand } from '../components/nightBand.js';
+import { smallRow } from '../creator/starters.js';
+import { SHOWCASE_LIMIT, renderShowcase } from '../components/GameShowcase.js';
 
-function filterGamesForCategory(categoryId) {
-  const catLower = String(categoryId || '').toLowerCase();
-  if (catLower === '2-player') {
-    return GAMES_DATABASE.filter(game =>
-      String(game.category || '').toLowerCase() === '2-player' ||
-      (Array.isArray(game.tags) && game.tags.some(t => t.toLowerCase() === '2-player')) ||
-      Number(game.players) >= 2
-    );
-  }
-  return GAMES_DATABASE.filter(game => String(game.category || '').toLowerCase() === catLower);
-}
+const MORE_GAMES_LIMIT = 6;
 
 export class CategoryView {
   constructor(params, router) {
@@ -38,20 +31,27 @@ export class CategoryView {
     this.visibleCount = restored >= 24 ? restored : 24;
   }
 
-  async render() {
-    const details = getCategoryDetails(this.categoryId);
-    const catKey = String(this.categoryId || '').toLowerCase();
-    const localizedCat = (catKey === '2-player'
-      ? i18n.t('navigation.two_player')
-      : i18n.t(`common.categories.${catKey}`)) || details.title;
-    const categoryGames = filterGamesForCategory(this.categoryId);
-    const filteredGames = categoryGames;
-    const visibleGames = filteredGames.slice(0, this.visibleCount);
+  /** True when the card's genre is this page's genre, so its genre pill would say nothing new. */
+  _isOwnGenre(game) {
+    return String(game?.category || '').toLowerCase() === String(this.categoryId || '').toLowerCase();
+  }
 
-    // Dynamic Game Cards List
+  async render() {
+    const listing = listingOf('category', this.categoryId);
+    const catKey = listing.id;
+    const localizedCat = listing.name;
+    const filteredGames = listing.games;
+    const visibleGames = filteredGames.slice(0, this.visibleCount);
+    const inCategory = new Set(filteredGames.map(g => g.id));
+    // A short category should not end the page after two cards: the rest of
+    // the catalogue follows under its own heading, so there is always a next game.
+    const moreGames = GAMES_DATABASE.filter(g => !inCategory.has(g.id)).slice(0, MORE_GAMES_LIMIT);
+
+    const showcase = filteredGames.length > 0 && filteredGames.length <= SHOWCASE_LIMIT;
+
     let cardsMarkup = '';
     if (filteredGames.length > 0) {
-      cardsMarkup = visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('');
+      cardsMarkup = showcase ? visibleGames.map(renderShowcase).join('') : visibleGames.map((game, i) => renderGameCard(game, { staggerIndex: i, hideGenre: this._isOwnGenre(game) })).join('');
     } else {
       cardsMarkup = `
         <div class="glass-panel empty-state-panel">
@@ -62,21 +62,26 @@ export class CategoryView {
       `;
     }
 
+    const chips = CATEGORY_IDS.map(id => {
+      const current = id === catKey;
+      return `<a href="/category/${id}" data-link class="category-chip${current ? ' is-current' : ''}"${current ? ' aria-current="page"' : ''}>${escapeHtml(categoryLabel(id))}</a>`;
+    }).join('');
+
     const showLoadMore = filteredGames.length > this.visibleCount;
 
     return `
-      <div class="page-container">
-        <div class="glass-panel category-hero-card">
-          <h1>${escapeHtml(i18n.t('pages.category_title', { cat: localizedCat }))}</h1>
-          <p>${escapeHtml(i18n.getLocale() === 'en' ? details.description : i18n.t('pages.category_subtitle', { cat: localizedCat }))}</p>
-        </div>
+      <div class="page-container category-page">
+        <header class="category-head">
+          <h1>${escapeHtml(listing.title)}</h1>
+          <p>${escapeHtml(listing.about)}</p>
+          <span class="category-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
+        </header>
 
-        <div class="section-title">
-          <span>${escapeHtml(i18n.t('pages.category_title', { cat: localizedCat }))}</span>
-          <span class="section-meta-count">${escapeHtml(i18n.t('pages.games_count', { count: filteredGames.length }))}</span>
-        </div>
+        <nav class="category-chips" aria-label="${escapeHtml(i18n.t('pages.category_browse'))}">${chips}</nav>
 
-        <div class="game-grid">
+        ${catKey === '2-player' ? renderNightBand() + renderLiveBand() : ''}
+
+        <div class="${showcase ? 'genre-shows' : 'game-grid'}" id="category-grid">
           ${cardsMarkup}
         </div>
 
@@ -84,6 +89,17 @@ export class CategoryView {
           <div class="load-more-wrapper">
             <button type="button" id="load-more-btn" class="btn-cyber-3d">${escapeHtml(i18n.t('home.load_more'))}</button>
           </div>
+        ` : ''}
+
+        ${smallRow(catKey)}
+
+        ${moreGames.length ? `
+          <section class="category-more" aria-labelledby="category-more-title">
+            <h2 id="category-more-title" class="category-more-title">${escapeHtml(i18n.t('pages.category_more'))}</h2>
+            <div class="game-grid" id="category-more-grid">
+              ${moreGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')}
+            </div>
+          </section>
         ` : ''}
       </div>
     `;
@@ -97,7 +113,9 @@ export class CategoryView {
     }
 
     // Initialize shared GameCard animations (stagger + 3D tilt)
-    initGameCards(document.querySelector('.game-grid'));
+    initGameCards(document.getElementById('category-grid'));
+    const moreGrid = document.getElementById('category-more-grid');
+    if (moreGrid) initGameCards(moreGrid);
 
     // Bind load-more button
     const loadMoreBtn = document.getElementById('load-more-btn');
@@ -106,50 +124,12 @@ export class CategoryView {
       loadMoreBtn.addEventListener('click', this._onLoadMore);
     }
 
-    const details = getCategoryDetails(this.categoryId);
-    const categoryGames = filterGamesForCategory(this.categoryId);
-    const canonical = `${SITE_CONFIG.url}/category/${this.categoryId}`;
-    updatePageSEO(
-      `Free ${details.title} Games Online (Instant Play) | NexoraPlay`,
-      `Explore the best collection of ${details.title} games on NexoraPlay. ${details.description} High performance, instant loading, and no downloads required.`,
-      categoryGames[0]?.thumbnail || null,
-      {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "CollectionPage",
-            "@id": `${canonical}#category`,
-            "name": `Free ${details.title} Games Online`,
-            "description": `Explore the best collection of ${details.title} games on NexoraPlay.`,
-            "url": canonical,
-            "numberOfItems": categoryGames.length
-          },
-          {
-            "@type": "ItemList",
-            "@id": `${canonical}#itemlist`,
-            "name": `${details.title} Games List`,
-            "itemListElement": categoryGames.slice(0, 24).map((g, idx) => ({
-              "@type": "ListItem",
-              "position": idx + 1,
-              "name": g.title,
-              "url": `${SITE_CONFIG.url}/game/${g.id}`
-            }))
-          },
-          {
-            "@type": "BreadcrumbList",
-            "@id": `${canonical}#breadcrumb`,
-            "itemListElement": [
-              { "@type": "ListItem", "position": 1, "name": "Home", "item": `${SITE_CONFIG.url}/` },
-              { "@type": "ListItem", "position": 2, "name": `${details.title} Games`, "item": canonical }
-            ]
-          }
-        ]
-      }
-    );
+    const listing = listingOf('category', this.categoryId);
+    updatePageSEO(listing.seoTitle, listing.seoDesc, listing.games[0]?.thumbnail || null, listingSchema(listing));
   }
 
   _loadMore() {
-    const categoryGames = filterGamesForCategory(this.categoryId);
+    const categoryGames = listingOf('category', this.categoryId).games;
     const prevCount = this.visibleCount;
     this.visibleCount = Math.min(this.visibleCount + 24, categoryGames.length);
 
@@ -164,10 +144,10 @@ export class CategoryView {
     } catch (_) {}
 
     const newGames = categoryGames.slice(prevCount, this.visibleCount);
-    const grid = document.querySelector('.game-grid');
+    const grid = document.getElementById('category-grid');
     if (grid && newGames.length) {
       const fragment = document.createRange().createContextualFragment(
-        newGames.map((game, i) => renderGameCard(game, { staggerIndex: i })).join('')
+        newGames.map((game, i) => renderGameCard(game, { staggerIndex: i, hideGenre: this._isOwnGenre(game) })).join('')
       );
       grid.appendChild(fragment);
       initGameCards(grid);

@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Five Dice</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #7a1f3d; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Five Dice',
+  hint: 'Three rolls a turn. Keep dice, then fill a row.',
+  rows: ['Three alike', 'Four alike', 'Full house', 'Four in a row', 'Five in a row', 'Five alike', 'Any'],
+  rolls: 3,
+  bonus: 35            // for 63 points or more in the first six rows
+};
+const COLORS = { table: '#7a1f3d', dark: '#5f152d', line: '#94385a', text: '#ffffff', gold: '#ffd24a', eye: '#1b2a3a' };
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0;
+function fit() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+}
+function words(text, y, size, fill = '#ffffff', x = W / 2) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.62))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.13;
+  g.strokeStyle = '#3d0c1d';
+  g.strokeText(text, x, y);
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+/** The first page and the last one, over the game */
+function cover() {
+  g.fillStyle = 'rgba(12, 18, 32, 0.55)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 70 : 96, '#ffd24a');
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 46, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to play again', H * 0.4 + 112, 30, '#ffd24a');
+}
+
+// ---------- Points and sound ----------
+let state = 'start', score = 0, best = 0, overAt = 0, audio = null;
+try { best = Number(localStorage.getItem('fiveDiceBest')) || 0; } catch (e) { /* no storage */ }
+function add(points) { score += points; window.NexoraCartridge?.reportScore(score); }
+function over() {
+  state = 'over';
+  overAt = performance.now();
+  if (score <= best) return;
+  best = score;
+  try { localStorage.setItem('fiveDiceBest', best); } catch (e) { /* no storage */ }
+}
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+/** A press where nothing is played: starts it, and is used up by that */
+function press() {
+  if (state === 'play') return false;
+  if (state === 'start' || performance.now() - overAt > 600) { score = 0; begin(); state = 'play'; }
+  return true;
+}
+
+// ---------- What the dice are worth in each row: 0 to 5 are ones to sixes ----------
+const sum = (d) => d.reduce((a, b) => a + b, 0), most = (d) => Math.max(...d.map((v) => d.filter((w) => w === v).length));
+const inRow = (d) => { let long = 0; for (let v = 1, n = 0; v < 7; v += 1) { n = d.includes(v) ? n + 1 : 0; long = Math.max(long, n); } return long; };
+function worth(row, d) {
+  if (row < 6) return sum(d.filter((v) => v === row + 1));
+  if (row < 8) return most(d) >= row - 3 ? sum(d) : 0;
+  if (row === 8) return most(d) === 5 || (most(d) === 3 && new Set(d).size === 2) ? 25 : 0;
+  if (row === 9) return inRow(d) > 3 ? 30 : 0;
+  if (row === 10) return inRow(d) > 4 ? 40 : 0;
+  return row === 11 ? (most(d) === 5 ? 50 : 0) : sum(d);
+}
+
+// ---------- The round ----------
+const ROLL = 18;
+let dice = [], kept = [], taken = [], rolls = 0, rolling = 0, cursor = -1, bonus = false, flash = null, said = '', saidFor = 0;
+let box = {}, rowH = 40, colW = 160, size = 50, dieY = 0, button = {};
+function resize() {
+  fit();
+  const w = Math.min(W - 16, 620), x = (W - w) / 2, room = H - 62;
+  size = Math.min(w / 6.2, room * 0.17, 74);
+  rowH = Math.min(46, (room - size * 2.75) / 7);
+  colW = w / 2 - 5;
+  box = { x, y: 56, w };
+  dieY = 56 + rowH * 7 + size * 0.85;
+  button = { x: W / 2 - 100, y: dieY + size * 0.75, w: 200, h: size * 0.9 };
+}
+function begin() {
+  dice = [1, 2, 3, 4, 5];
+  kept = [false, false, false, false, false];
+  taken = Array(13).fill(null);
+  rolls = rolling = 0;
+  cursor = -1;
+  bonus = false;
+}
+const rolled = () => rolls > 0 && rolling <= 0;
+function roll() {
+  if (rolls >= SETTINGS.rolls || rolling > 0 || kept.every(Boolean)) return;
+  rolls += 1;
+  rolling = 0.6;
+  beep(180, 420, 0.25, 'square');
+}
+function keep(n) { if (rolled() && rolls < SETTINGS.rolls) { kept[n] = !kept[n]; beep(kept[n] ? 600 : 400, kept[n] ? 700 : 340, 0.05); } }
+function fill(row) {
+  if (!rolled() || taken[row] !== null) return;
+  const points = worth(row, dice);
+  taken[row] = points;
+  add(points);
+  flash = { row, t: 1 };
+  beep(points ? 520 : 240, points ? 780 : 160, 0.16);
+  if (!bonus && sum(taken.slice(0, 6)) >= 63) { bonus = true; add(SETTINGS.bonus); said = `+${SETTINGS.bonus}`; saidFor = 1.4; [523, 659, 784].forEach((f, n) => setTimeout(beep, n * 100, f, f, 0.2)); }
+  if (points === 50) { said = '+50'; saidFor = 1.4; }
+  rolls = 0;
+  kept = kept.map(() => false);
+  if (taken.every((v) => v !== null)) over();
+}
+function update(dt) {
+  saidFor -= dt;
+  if (flash && (flash.t -= dt * 2) <= 0) flash = null;
+  if (rolling <= 0) return;
+  rolling -= dt;
+  dice = dice.map((v, n) => (kept[n] ? v : 1 + Math.floor(Math.random() * 6)));
+}
+
+// ---------- Fingers and keys ----------
+const dieX = (n) => W / 2 + (n - 2) * size * 1.2;
+const rowAt = (x, y) => { const col = x < W / 2 ? 0 : 1, n = Math.floor((y - box.y) / rowH); return x < box.x || x > box.x + box.w || n < 0 || n > (col ? 6 : 5) ? -1 : col * 6 + n; };
+addEventListener('pointerdown', (e) => {
+  if (press()) return;
+  const { clientX: x, clientY: y } = e, n = dice.findIndex((_, k) => Math.abs(x - dieX(k)) < size * 0.6 && Math.abs(y - dieY) < size * 0.6);
+  cursor = -1;
+  if (n >= 0) keep(n);
+  else if (rowAt(x, y) >= 0) fill(rowAt(x, y));
+  else if (y > button.y - 8 && Math.abs(x - W / 2) < button.w / 2 + 20) roll();
+});
+addEventListener('pointermove', () => {});
+addEventListener('keydown', (e) => {
+  const step = /^Arrow(Up|Down|Left|Right)$/.exec(e.code)?.[1], digit = /^Digit([1-5])$/.exec(e.code);
+  if (!step && !digit && !/Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  if (e.repeat && !step || press()) return;
+  if (digit) keep(digit[1] - 1);
+  else if (step) move(step);
+  else if (cursor < 0 || cursor === ROLL) roll();
+  else if (cursor < 13) fill(cursor); else keep(cursor - 13);
+});
+/** The arrows go through the rows, 0 to 12, then the dice, 13 to 17, then the button */
+function move(way) {
+  const c = cursor, dice1 = c > 12 && c < ROLL;
+  if (c < 0) cursor = 15;
+  else if (c === ROLL) cursor = way === 'Up' ? 15 : ROLL;
+  else if (dice1) cursor = way === 'Up' ? (c < 15 ? 5 : 12) : way === 'Down' ? ROLL : Math.max(13, Math.min(17, c + (way === 'Left' ? -1 : 1)));
+  else if (way === 'Down') cursor = c === 5 ? 13 : c === 12 ? 16 : c + 1;
+  else if (way === 'Up') cursor = c % 6 && c < 12 ? c - 1 : c === 12 ? 11 : c;
+  else cursor = way === 'Left' ? (c > 5 ? Math.min(5, c - 6) : c) : c < 6 ? c + 6 : c;
+}
+
+// ---------- Drawing ----------
+function die(x, y, s, v, on, turned = 0) {
+  g.save();
+  g.translate(x, y);
+  g.rotate(turned);
+  const r = s / 2, k = s * 0.2;
+  g.beginPath(); g.moveTo(-r + k, -r); g.arcTo(r, -r, r, r, k); g.arcTo(r, r, -r, r, k); g.arcTo(-r, r, -r, -r, k); g.arcTo(-r, -r, r, -r, k); g.closePath();
+  g.fillStyle = on ? COLORS.gold : '#ffffff';
+  g.fill();
+  for (const [a, b, there] of [[0, 0, v % 2], [-1, -1, v > 1], [1, 1, v > 1], [1, -1, v > 3], [-1, 1, v > 3], [-1, 0, v > 5], [1, 0, v > 5]]) if (there) dot(a * s * 0.27, b * s * 0.27, s * 0.095, COLORS.eye);
+  g.restore();
+}
+function label(text, x, y, px, fill, align, wide) { g.font = `700 ${Math.min(px, wide / (text.length * 0.56))}px system-ui, sans-serif`; g.textAlign = align; g.fillStyle = fill; g.fillText(text, x, y); }
+function draw() {
+  g.fillStyle = COLORS.table;
+  g.fillRect(0, 0, W, H);
+  for (let row = 0; row < 13; row += 1) {
+    const col = row > 5 ? 1 : 0, x = box.x + col * (colW + 10), y = box.y + (row - col * 6) * rowH, now = taken[row], could = rolled() && now === null ? worth(row, dice) : null;
+    g.fillStyle = flash?.row === row ? COLORS.line : COLORS.dark;
+    g.fillRect(x, y, colW, rowH - 4);
+    if (row === cursor) { g.strokeStyle = COLORS.gold; g.lineWidth = 2.5; g.strokeRect(x + 1, y + 1, colW - 2, rowH - 6); }
+    if (row < 6) die(x + rowH * 0.5, y + rowH / 2 - 2, rowH * 0.62, row + 1, false);
+    else label(SETTINGS.rows[row - 6], x + 10, y + rowH * 0.6, 16, COLORS.text, 'left', colW - 56);
+    const text = now !== null ? String(now) : could !== null ? String(could) : '';
+    label(text, x + colW - 12, y + rowH * 0.62, 20, now !== null ? COLORS.text : could ? COLORS.gold : '#ffffff60', 'right', 60);
+  }
+  // Under the six: how far it is to the bonus
+  const y = box.y + 6 * rowH, first = sum(taken.slice(0, 6));
+  g.fillStyle = COLORS.dark;
+  g.fillRect(box.x, y, colW, rowH - 4);
+  g.fillStyle = COLORS.line;
+  g.fillRect(box.x, y, colW * Math.min(1, first / 63), rowH - 4);
+  label(`${first} / 63`, box.x + 10, y + rowH * 0.6, 15, COLORS.text, 'left', colW - 60);
+  label(`+${SETTINGS.bonus}`, box.x + colW - 12, y + rowH * 0.62, 17, bonus ? COLORS.gold : '#ffffff60', 'right', 60);
+  dice.forEach((v, n) => die(dieX(n), dieY - (rolling > 0 && !kept[n] ? Math.abs(Math.sin(last / 60 + n)) * size * 0.3 : 0), size, v, kept[n] && rolls > 0, rolling > 0 && !kept[n] ? last / 80 + n : 0));
+  g.strokeStyle = COLORS.gold;
+  g.lineWidth = 4;
+  if (cursor > 12 && cursor < ROLL) g.strokeRect(dieX(cursor - 13) - size * 0.58, dieY - size * 0.58, size * 1.16, size * 1.16);
+  if (cursor === ROLL) g.strokeRect(button.x - 6, button.y - 6, button.w + 12, button.h + 12);
+  const can = rolls < SETTINGS.rolls && rolling <= 0 && !kept.every(Boolean);
+  g.globalAlpha = can ? 1 : 0.35;
+  g.fillStyle = COLORS.gold;
+  g.fillRect(button.x, button.y, button.w, button.h);
+  label('Roll', W / 2, button.y + button.h * 0.55, 24, COLORS.eye, 'center', 150);
+  for (let n = 0; n < SETTINGS.rolls; n += 1) dot(W / 2 + (n - 1) * 18, button.y + button.h * 0.8, 4.5, n < SETTINGS.rolls - rolls ? COLORS.eye : '#1b2a3a40');
+  g.globalAlpha = 1;
+  if (state !== 'play') return;
+  words(String(score), 42, 34, COLORS.gold);
+  if (saidFor > 0) words(said, H * 0.4 + saidFor * 20, 60, COLORS.gold);
+}
+
+// ---------- Every picture ----------
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  update(dt);
+  draw();
+  if (state !== 'play') cover();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+begin();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

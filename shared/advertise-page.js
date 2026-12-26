@@ -29,10 +29,10 @@ export const ADVERTISE_PAGE = Object.freeze({
       ]
     },
     {
-      heading: 'Sponsor an AI game jam',
+      heading: 'Sponsor a weekly theme',
       points: [
-        'Put your name on a themed jam, like "a game in one prompt" or "made with your tool".',
-        'Your name and link sit on the jam page and on every entry, and the winners go on the home page.'
+        'Every week makers get one theme, like "one button" or "in the dark", with its own page that stays up afterwards.',
+        'Your banner sits on the theme page for the week you book, marked Sponsored. Entries are ranked by real player likes, never by sponsors.'
       ]
     },
     {
@@ -64,8 +64,9 @@ export function formatStat(n) {
  * The page's body as HTML. `stats` is { bannerViews, bannerClicks, days } or null;
  * `contactHtml` is trusted markup for the contact line (already escaped by the caller).
  */
-export function renderAdvertiseArticle({ stats = null, contactHtml = '' } = {}) {
+export function renderAdvertiseArticle({ stats = null, contactHtml = '', ctaHref = '/contact', ctaSpa = false } = {}) {
   const p = ADVERTISE_PAGE;
+  const cta = `<a class="btn-cyber advertise-cta" href="${esc(ctaHref)}"${ctaSpa ? ' data-link' : ''}>Book a spot</a>`;
   const numbers = stats && Number(stats.bannerViews) > 0
     ? `<p class="advertise-stats" id="advertise-stats">In the last ${esc(stats.days || 30)} days, banners here were seen ${esc(formatStat(stats.bannerViews))} times and clicked ${esc(formatStat(stats.bannerClicks))} times.</p>`
     : '<p class="advertise-stats" id="advertise-stats" hidden></p>';
@@ -73,6 +74,7 @@ export function renderAdvertiseArticle({ stats = null, contactHtml = '' } = {}) 
     <article class="advertise-page">
       <h1 class="advertise-title">${esc(p.heading)}</h1>
       <p class="advertise-intro">${esc(p.intro)}</p>
+      ${cta}
       ${numbers}
       ${p.sections.map(s => `
       <section class="advertise-section">
@@ -82,6 +84,7 @@ export function renderAdvertiseArticle({ stats = null, contactHtml = '' } = {}) 
       <section class="advertise-section advertise-contact">
         <h2 class="advertise-section-title">Book a spot</h2>
         <p>${contactHtml || 'Write to us from the <a href="/contact">Contact page</a> with your brand, the spot you want and the dates. We answer within two days.'}</p>
+        ${cta}
       </section>
     </article>`;
 }

@@ -6,11 +6,14 @@
  */
 
 import { showToast } from '../components/Toast.js';
+import { badgeText } from './badgeText.js';
+import { rankLabel } from './rankLabel.js';
+import { i18n } from './i18n.js';
 import { LevelUpModal } from '../components/LevelUpModal.js';
 import {
-  getCumulativeXpForLevel,
   getLevelFromCumulativeXp,
   getRankForLevel,
+  RANK_TIERS,
   clampGameXp,
   gameEventRateLimiter,
   ECONOMY_CONFIG
@@ -284,6 +287,11 @@ export class XPManager {
     return +(1.0 + Math.min(Math.max(0, streak - 1), 5) * 0.1).toFixed(2);
   }
 
+  /** What an award really pays today, streak bonus included: the number to show the player. */
+  static withStreak(amount) {
+    return Math.round(Math.floor(amount) * this.getStreakMultiplier());
+  }
+
   static getLevel() {
     const xp = this.getXP();
     return getLevelFromCumulativeXp(xp);
@@ -385,7 +393,7 @@ export class XPManager {
     const newLevel = getLevelFromCumulativeXp(ledger.xp);
     if (newLevel > oldLevel) {
       const newRank = getRankForLevel(newLevel);
-      this.triggerLevelUpCelebration(newRank);
+      this.triggerLevelUpCelebration(newRank, oldLevel);
     }
 
     return effectiveXP;
@@ -405,6 +413,7 @@ export class XPManager {
     }
 
     let protectedByFreeze = false;
+    let shieldEarned = false;
 
     if (delta === 1) {
       // Consecutive day login
@@ -412,7 +421,7 @@ export class XPManager {
       // Auto-refill 1 freeze every 7 consecutive days (max 2)
       if (ledger.streak % 7 === 0 && ledger.streakFreezes < 2) {
         ledger.streakFreezes += 1;
-        showToast('🛡️ STREAK SHIELD EARNED! +1 Streak Freeze added to inventory.');
+        shieldEarned = true;
       }
     } else if (delta === 2 && ledger.streak > 1) {
       // Missed exactly 1 day - test freeze protection
@@ -437,12 +446,15 @@ export class XPManager {
     this.checkStreakBadges(ledger.streak);
 
     // Award bonus XP via streak pathway
-    this.addXP(bonusXP, true);
+    const paid = this.addXP(bonusXP, true);
 
     if (protectedByFreeze) {
-      showToast(`❄️ STREAK SHIELD ACTIVATED! Your ${ledger.streak}-day streak was protected.`);
-    } else {
-      showToast(`🔥 DAY ${ledger.streak} LOGIN STREAK! (+${bonusXP} XP)`);
+      showToast(i18n.t('notices.shield_used', { days: ledger.streak }), { icon: 'shield' });
+    } else if (shieldEarned) {
+      showToast(i18n.t('notices.shield_earned', { days: ledger.streak }), { icon: 'shield' });
+    } else if (ledger.streak > 1) {
+      // Day one is every first visit: nothing to celebrate yet, and a new player has enough to look at.
+      showToast(i18n.t('notices.streak', { days: ledger.streak, xp: paid }), { icon: 'flame' });
     }
 
     return ledger.streak;
@@ -456,7 +468,7 @@ export class XPManager {
     }
   }
 
-  static unlockBadge(badgeId, badgeName) {
+  static unlockBadge(badgeId, badgeName, { quiet = false } = {}) {
     const badges = this.getBadges();
     if (!badges.includes(badgeId)) {
       badges.push(badgeId);
@@ -466,7 +478,7 @@ export class XPManager {
         const ledger = this.getLedger();
         this.saveLedger(ledger);
       } catch (e) {}
-      showToast(`🏆 BADGE UNLOCKED: ${badgeName || badgeId}!`);
+      if (!quiet) showToast(i18n.t('notices.badge', { name: badgeText(badgeId, badgeName).title }), { icon: 'medal' });
       window.dispatchEvent(new CustomEvent('nexora_badge_unlocked', { detail: { badgeId, badgeName } }));
       return true;
     }
@@ -480,17 +492,23 @@ export class XPManager {
     if (streak >= 30) this.unlockBadge('STREAK_30', '30-Day Grandmaster Streak');
   }
 
-  static triggerLevelUpCelebration(newRank) {
-    this.unlockBadge(`RANK_${newRank.level}`, `${newRank.title} (Level ${newRank.level})`);
-    showToast(`✨ LEVEL UP! You are now a Level ${newRank.level} ${newRank.title}! ✨`);
+  static triggerLevelUpCelebration(newRank, oldLevel = newRank.level - 1) {
+    // A new rank gets the full window. The levels between are a short note, so play is not interrupted.
+    // One badge per rank, under the level it starts at: a badge for every level would fill the wall with copies.
+    const reached = RANK_TIERS.filter(t => t.minLevel > oldLevel && t.minLevel <= newRank.level);
+    const newTier = reached.length > 0;
+    if (newTier) newRank = { ...newRank, newRank: true };
+    reached.forEach(t => this.unlockBadge(`RANK_${t.minLevel}`, `${t.title} (Level ${t.minLevel})`, { quiet: true }));
 
     // Never disrupt an active in-game session with a modal takeover; queue it for GAME_OVER / exit
-    const activeGameFrame = typeof document !== 'undefined' ? document.getElementById('nexora-game-frame') : null;
-    if (!activeGameFrame) {
+    const activeGameFrame = typeof document !== 'undefined'
+      ? document.getElementById('nexora-game-frame') || document.getElementById('nexora-cartridge-frame') : null;
+    if (newTier && !activeGameFrame) {
       this._pendingLevelUpRank = null;
       LevelUpModal.show(newRank);
     } else {
-      this._pendingLevelUpRank = newRank;
+      if (newTier) this._pendingLevelUpRank = newRank;
+      showToast(i18n.t('notices.level', { level: newRank.level, rank: rankLabel(newRank.title) }), { icon: 'star' });
     }
   }
 

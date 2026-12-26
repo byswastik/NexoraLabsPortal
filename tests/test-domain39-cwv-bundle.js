@@ -181,6 +181,14 @@ await runCheck('DEF-39-03: dist/assets/ chunk graph isolates view-player and vie
     const code = fs.readFileSync(path.join(assetsDir, nonHomeFile), 'utf8');
     assert.ok(!code.includes(viewHomeFile), `${nonHomeFile} must NOT import or reference ${viewHomeFile}`);
   }
+
+  // A page that shares one small file with another page must not fetch that whole page with it.
+  const borrowed = [];
+  for (const file of jsFiles) {
+    const code = fs.readFileSync(path.join(assetsDir, file), 'utf8');
+    for (const [, page] of code.matchAll(/(?:from|import)\s*["']\.\/((?:view-|comp-palette|comp-quests|CartridgePlay|Explore|Jam)[^"']*)["']/g)) borrowed.push(`${file} -> ${page}`);
+  }
+  assert.deepEqual(borrowed, [], 'Pages that fetch another page with their own code');
 });
 
 // 3. DEF-39-01, DEF-39-03, DEF-39-05, DEF-39-06 & DEF-39-07: Live Playwright Chromium CWV, bundle network isolation & SPA boot
@@ -302,6 +310,38 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
       const page = await ctx.newPage();
       await page.addInitScript(cwvInitScript);
+      // In the game's frame, note what the boot spends its time on
+      await page.addInitScript(() => {
+        if (window === window.top) return;
+        const marks = window.__marks = [];
+        const mark = (what) => { if (marks.length < 40) marks.push([Math.round(performance.now()), what]); };
+        mark('start');
+        // Reading a size makes the browser lay out the page there and then: note the slow ones
+        const timed = (proto, name) => {
+          const d = Object.getOwnPropertyDescriptor(proto, name);
+          if (!d) return;
+          const wrap = (fn) => function (...a) {
+            const t = performance.now();
+            const out = fn.apply(this, a);
+            const took = performance.now() - t;
+            if (took > 1) mark(`${name} took ${Math.round(took)}`);
+            return out;
+          };
+          Object.defineProperty(proto, name, d.get ? { ...d, get: wrap(d.get) } : { ...d, value: wrap(d.value) });
+        };
+        timed(window, 'innerWidth');
+        timed(window, 'innerHeight');
+        timed(window, 'getComputedStyle');
+        timed(window, 'matchMedia');
+        for (const n of ['clientWidth', 'clientHeight', 'getBoundingClientRect']) timed(Element.prototype, n);
+        for (const n of ['offsetWidth', 'offsetHeight', 'focus']) timed(HTMLElement.prototype, n);
+        timed(HTMLCanvasElement.prototype, 'getContext');
+        for (const n of ['fillText', 'measureText', 'drawImage']) timed(CanvasRenderingContext2D.prototype, n);
+        const getContext = HTMLCanvasElement.prototype.getContext;
+        HTMLCanvasElement.prototype.getContext = function (...a) { mark('canvas ' + a[0]); return getContext.apply(this, a); };
+        const raf = window.requestAnimationFrame;
+        window.requestAnimationFrame = (fn) => raf((t) => { mark('frame'); fn(t); mark('frame end'); });
+      });
       await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
 
       // 1. Cold first-click SPA route mount (click -> #nexora-game-frame DOM mount, verifying startViewTransition bypass)
@@ -332,7 +372,40 @@ await runCheck('DEF-39-01..07: Live Chromium cold-visit CLS <= 0.02 on / and /ga
       const readyAt = await page.evaluate(() => window.__cwvTest.readyAt);
       const bootMs = readyAt - t0;
 
+      console.log(`  SPA route iframe mount ${mountMs.toFixed(1)} ms; Aegis Rampart boot ${bootMs.toFixed(1)} ms (limit 150)`);
+      // Where the boot time goes, measured on the parent's clock: when the frame started
+      // loading, when its HTML arrived, when its scripts finished, and when it said ready.
+      const split = await page.evaluate((t0) => {
+        const f = document.getElementById('nexora-game-frame');
+        let nav = null;
+        try { nav = f && f.contentWindow.performance.getEntriesByType('navigation')[0]; } catch (_) {}
+        if (!nav) return null;
+        const offset = f.contentWindow.performance.timeOrigin - performance.timeOrigin;
+        const at = (v) => (v ? Math.round(offset + v - t0) : null);
+        const marks = (f.contentWindow.__marks || []).map(([t, what]) => `${at(t)} ${what}`);
+        return { marks, frameStart: at(1), htmlEnd: at(nav.responseEnd), domInteractive: at(nav.domInteractive), domContentLoaded: at(nav.domContentLoadedEventEnd), ready: Math.round(window.__cwvTest.readyAt - t0),
+          files: f.contentWindow.performance.getEntriesByType('resource').slice(0, 12).map((r) => `${r.name.split('/').pop()} ${at(r.startTime)}-${at(r.responseEnd)}`) };
+      }, t0).catch(() => null);
+      if (split) console.log(`  Aegis Rampart boot split (ms after click): ${JSON.stringify(split)}`);
       assert.ok(bootMs <= 150, `SPA game boot time (${bootMs.toFixed(1)} ms) must be <= 150 ms (GEMINI.md Rule 11)`);
+
+      // The other fifteen, for the record: click to ready, in ms (the first one again at the end, warm)
+      const times = [];
+      const others = fs.readdirSync('games/active').filter((d) => d !== 'neon-knight');
+      for (const id of [...others, others[0]]) {
+        await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
+        const ms = await page.evaluate(async (game) => {
+          const card = document.querySelector(`a[href="/game/${game}"]`);
+          if (!card) return null;
+          window.__cwvTest.readyAt = null;
+          const from = performance.now();
+          card.click();
+          while (!window.__cwvTest.readyAt && performance.now() - from < 4000) await new Promise((r) => setTimeout(r, 5));
+          return window.__cwvTest.readyAt ? Math.round(window.__cwvTest.readyAt - from) : -1;
+        }, id);
+        times.push(`${id} ${ms}`);
+      }
+      console.log(`  Click to ready, all games (ms): ${times.join(', ')}`);
       await ctx.close();
     }
   } finally {

@@ -230,14 +230,14 @@ global.CustomEvent = class CustomEvent {
   const notFound = new NotFoundView({ attemptedPath: '/game/non-existent-drift-game' });
   assert.strictEqual(notFound.attemptedPath, '/game/non-existent-drift-game', 'attemptedPath captured');
   
-  const suggestions = notFound._getSuggestedGames();
+  const suggestions = await notFound._getSuggestedGames();
   assert(Array.isArray(suggestions), 'Suggestions returned as array');
   assert(suggestions.length > 0 && suggestions.length <= 4, 'Suggestions clamped to max 4');
   
   const html = await notFound.render();
   assert(html.includes('404'), 'HTML includes 404');
-  assert(html.includes('Page Not Found'), 'HTML includes human error title');
-  assert(html.includes('Recommended Arcade Hits'), 'HTML includes recommendations');
+  assert(html.includes('Page not found'), 'HTML includes human error title');
+  assert(html.includes('Games to try'), 'HTML includes recommendations');
 
   // Test init & unmount
   notFound.init();
@@ -374,6 +374,40 @@ global.CustomEvent = class CustomEvent {
   console.log('✔ [PASS] DEF-02-11: Full query parameters preservation verified');
 
   router.destroy();
+}
+
+// 12. A tab left open over a release: the code of a page is gone. Load the page again, once.
+{
+  const kept = new Map();
+  const before = globalThis.sessionStorage;
+  globalThis.sessionStorage = { getItem: (k) => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, v) };
+  let reloads = 0;
+  const locationBefore = window.location.reload;
+  window.location.reload = () => { reloads += 1; };
+  const mountNode = { innerHTML: '' };
+  const router = new Router([{ path: '/gone', loader: () => Promise.reject(new TypeError('Failed to fetch dynamically imported module: /assets/view-gone.js')) }], mountNode);
+  await router.navigateTo('/gone');
+  assert.strictEqual(reloads, 1, 'missing code loads the page again');
+  assert.strictEqual(mountNode.innerHTML, '', 'without an error card in between');
+  await router.navigateTo('/gone', { replace: true });
+  assert.strictEqual(reloads, 1, 'but only once');
+  assert.ok(mountNode.innerHTML.includes('btn-cyber'), 'after that the error card shows');
+  // Safari and Firefox drop the code of a page the visitor is just leaving: no reload, no error card.
+  kept.clear();
+  mountNode.innerHTML = '';
+  const listen = window.addEventListener;
+  window.addEventListener = (type, fn) => { if (type === 'beforeunload') fn(); };
+  const realTimeout = globalThis.setTimeout;
+  globalThis.setTimeout = () => 0;
+  await router.navigateTo('/gone?again=1');
+  globalThis.setTimeout = realTimeout;
+  window.addEventListener = listen;
+  assert.strictEqual(reloads, 1, 'someone on the way out is not pulled back');
+  assert.strictEqual(mountNode.innerHTML, '', 'and sees no error card');
+  window.location.reload = locationBefore;
+  globalThis.sessionStorage = before;
+  router.destroy();
+  console.log('✔ [PASS] A page whose code is gone after a release loads itself again, once');
 }
 
 console.log('\n--- ALL DOMAIN 2 VERIFICATION CHECKS PASSED CLEANLY ---');

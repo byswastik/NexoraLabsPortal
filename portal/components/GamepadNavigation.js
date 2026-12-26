@@ -5,6 +5,10 @@
  * (Domain 27: DEF-27-01, DEF-27-06, DEF-27-12, DEF-27-13)
  */
 
+import { showToast } from './Toast.js';
+import { i18n } from '../utils/i18n.js';
+import { padWords } from '../utils/padNames.js';
+
 export class GamepadNavigation {
   constructor(router) {
     this.router = router;
@@ -19,7 +23,12 @@ export class GamepadNavigation {
     this._hasRepeated = false;
     this.deadzone = 0.18; // Radial console-standard deadzone
     this.lastButtonState = {};
+    // The marker shows only while the controller is what the player uses, not merely plugged in
+    this.shown = true;
+    this._told = false;
+    this._lastLook = 0;
 
+    this._onOtherInput = this._onOtherInput.bind(this);
     this._onGamepadConnected = this._onGamepadConnected.bind(this);
     this._onGamepadDisconnected = this._onGamepadDisconnected.bind(this);
     this._onRouteChange = this._onRouteChange.bind(this);
@@ -31,7 +40,7 @@ export class GamepadNavigation {
     const p = pathOverride !== null
       ? String(pathOverride)
       : (typeof window !== 'undefined' && window.location ? String(window.location.pathname || '') : '');
-    return /^\/(?:[a-z]{2}\/)?game(?:\/|$)/i.test(p);
+    return /^\/(?:(?:pt-br|[a-z]{2})\/)?game(?:\/|$)/i.test(p);
   }
 
   _hasConnectedGamepad() {
@@ -54,11 +63,35 @@ export class GamepadNavigation {
     if (typeof document !== 'undefined') {
       document.addEventListener('visibilitychange', this._onVisibilityChange);
     }
+    this.shown = false;
+    for (const type of ['pointermove', 'pointerdown', 'keydown']) window.addEventListener?.(type, this._onOtherInput, { passive: true });
 
     // Check if a gamepad is already plugged in at boot on a non-game discovery view
     if (!this._isGameRoute() && this._hasConnectedGamepad()) {
       this.start();
     }
+  }
+
+  /** A hand on the mouse or the keyboard: the marker leaves until the controller is pressed again. */
+  _onOtherInput(e) {
+    if (!this.shown || e.isTrusted === false) return;
+    this.shown = false;
+    if (this.isActive) document.body?.classList.remove('gamepad-mode-active');
+    delete document.getElementById?.('nexora-cartridge-frame')?.dataset.pad;
+  }
+
+  /** True when the marker was already on the page; a first press only brings it, so nothing opens by surprise. */
+  _show() {
+    if (this.shown) return true;
+    this.shown = true;
+    document.body?.classList.add('gamepad-mode-active');
+    this.ensureFocus();
+    if (this.currentFocusedElement) this.setFocus(this.currentFocusedElement);
+    if (!this._told) {
+      this._told = true;
+      showToast(i18n.t('player.pad_site', padWords()));
+    }
+    return false;
   }
 
   _onRouteChange(e) {
@@ -109,9 +142,7 @@ export class GamepadNavigation {
     if (typeof document !== 'undefined' && document.hidden) return;
 
     this.isActive = true;
-    if (typeof document !== 'undefined' && document.body) {
-      document.body.classList.add('gamepad-mode-active');
-    }
+    if (this.shown) document.body?.classList.add('gamepad-mode-active');
     this.ensureFocus();
     this.rafId = requestAnimationFrame(this._tick);
   }
@@ -151,11 +182,62 @@ export class GamepadNavigation {
       return;
     }
 
-    this._processGamepad(gp);
+    if (this._pageHolds(gp)) {
+      this._processGamepad(gp);
+      // A new page or a window that opened or closed: the marker goes there without a press
+      const now = performance.now();
+      if (this.shown && this.isActive && now - this._lastLook > 200) {
+        this._lastLook = now;
+        this.ensureFocus();
+      }
+    }
 
     if (this.isActive) {
       this.rafId = requestAnimationFrame(this._tick);
     }
+  }
+
+  /**
+   * On the page of a made game the controller is the game's. Both shoulder buttons (or Select and Start)
+   * together hand it to the page, for its buttons and the way out; the same or B hands it back.
+   */
+  _pageHolds(gp) {
+    const frame = document.getElementById?.('nexora-cartridge-frame');
+    if (!frame) return true;
+    const down = (n) => Boolean(gp.buttons?.[n]?.pressed);
+    const both = down(16) || (down(4) && down(5)) || (down(8) && down(9));
+    const pressed = both && !this._both;
+    this._both = both;
+    if (pressed) {
+      if (frame.dataset.pad === 'page') {
+        this._giveBack(frame);
+      } else {
+        frame.dataset.pad = 'page';
+        this.shown = true;
+        document.body.classList.add('gamepad-mode-active');
+        this.setFocus(document.getElementById('cartridge-fullscreen-btn') || this.getFocusableElements()[0]);
+        showToast(i18n.t('player.pad_menu', padWords()));
+      }
+    } else if (frame.dataset.pad === 'page' && document.activeElement === frame) {
+      this._giveBack(frame); // the player went back into it with the mouse
+    } else if (!this._toldGame && frame.dataset.pad !== 'page' && gp.buttons?.some((b) => b?.pressed)) {
+      this._toldGame = true;
+      showToast(i18n.t('player.pad_game'));
+    }
+    if (both || frame.dataset.pad !== 'page') {
+      // What is held now is no fresh press for the page later
+      ['btnA', 'btnB', 'btnLB', 'btnRB', 'btnStart'].forEach((name) => { this.lastButtonState[name] = true; });
+      return false;
+    }
+    return true;
+  }
+
+  _giveBack(frame) {
+    delete frame.dataset.pad;
+    this.clearVisualFocus();
+    this.shown = false;
+    document.body.classList.remove('gamepad-mode-active');
+    frame.focus({ preventScroll: true });
   }
 
   _processGamepad(gp) {
@@ -182,7 +264,7 @@ export class GamepadNavigation {
       this._heldDirection = null;
       this._hasRepeated = false;
     } else if (dir !== this._heldDirection) {
-      if (now - this.lastNavTime > 40) {
+      if (now - this.lastNavTime > 40 && this._show()) {
         this.navigate(dir);
         this.lastNavTime = now;
       }
@@ -199,7 +281,7 @@ export class GamepadNavigation {
 
     // 2. Button A: Activate / Click
     const btnA = !!buttons[0]?.pressed;
-    if (btnA && !this.lastButtonState.btnA) {
+    if (btnA && !this.lastButtonState.btnA && this._show()) {
       this.activateCurrent();
     }
     this.lastButtonState.btnA = btnA;
@@ -343,10 +425,14 @@ export class GamepadNavigation {
       this.clearVisualFocus();
     }
 
+    // Where the page put the focus (the button of a window that closed), else the page's own first
+    // choice, not the logo above it
     const focusables = this.getFocusableElements();
-    if (focusables.length > 0) {
-      this.setFocus(focusables[0]);
-    }
+    const page = document.getElementById?.('app-viewport-mount');
+    const target = focusables.find((el) => el === document.activeElement)
+      || (!activeModal && page && focusables.find((el) => page.contains(el)))
+      || focusables[0];
+    if (target) this.setFocus(target);
   }
 
   setFocus(el) {
@@ -356,8 +442,16 @@ export class GamepadNavigation {
     this.currentFocusedElement = el || null;
     if (el) {
       el.classList.add('gamepad-focused');
+      if (!this.shown) return; // only noted: a controller lying on the table moves neither page nor focus
       try { el.scrollIntoView({ behavior: 'smooth', block: 'nearest', inline: 'nearest' }); } catch (_) {}
       try { el.focus({ preventScroll: true }); } catch (_) {}
+      // A shelf that fills in while the page glides can push the marker off the screen: bring it back
+      clearTimeout(this._settle);
+      this._settle = setTimeout(() => {
+        if (this.currentFocusedElement !== el || !this.shown || !el.isConnected) return;
+        const r = el.getBoundingClientRect?.();
+        if (r && (r.bottom <= 0 || r.top >= window.innerHeight)) { try { el.scrollIntoView({ behavior: 'auto', block: 'center', inline: 'nearest' }); } catch (_) {} }
+      }, 700);
     }
   }
 
@@ -379,6 +473,12 @@ export class GamepadNavigation {
     const entries = allEntries.filter(entry => entry.el !== this.currentFocusedElement);
     let bestNode = null;
     let bestScore = Infinity;
+
+    // On a made game's page the frame parts the bar from the way back above it: up leads there from every button
+    if (direction === 'up' && this.currentFocusedElement.closest?.('.control-btn')) {
+      const back = document.querySelector('.cartridge-top-bar .player-back-link');
+      if (back && entries.some((entry) => entry.el === back)) { this.setFocus(back); return; }
+    }
 
     for (const { el: node, rect: cand } of entries) {
       let primaryDist = 0;
@@ -428,7 +528,11 @@ export class GamepadNavigation {
   activateCurrent() {
     this.ensureFocus();
     if (!this.currentFocusedElement) return;
-    this.currentFocusedElement.click();
+    const pressed = this.currentFocusedElement;
+    pressed.click();
+    // Full screen and Restart are about the game: it gets the controller back
+    const frame = document.getElementById?.('nexora-cartridge-frame');
+    if (frame && /^cartridge-(?:fullscreen|restart)-btn$/.test(pressed.id)) this._giveBack(frame);
     if (typeof navigator !== 'undefined' && navigator.vibrate) {
       try { navigator.vibrate(12); } catch (_) {}
     }
@@ -457,12 +561,18 @@ export class GamepadNavigation {
       return;
     }
 
+    const frame = document.getElementById?.('nexora-cartridge-frame');
+    if (frame?.dataset.pad === 'page') {
+      this._giveBack(frame);
+      return;
+    }
+
     // 3. Return to home if on secondary view (exclude root '/' and localized home '/<locale>/')
     if (typeof window !== 'undefined' && window.location) {
       const rawPath = String(window.location.pathname || '/');
       const cleanPath = (this.router && typeof this.router._decomposeLocalePath === 'function')
         ? (this.router._decomposeLocalePath(rawPath)?.cleanPath || '/')
-        : (rawPath.replace(/^\/(?:en|es|pt-br|de|fr|tr|ar|ja)(?=\/|$)/i, '') || '/');
+        : (rawPath.replace(/^\/(?:en|es|pt-br|de|fr|tr|ar|ja|hi)(?=\/|$)/i, '') || '/');
       const normalizedClean = cleanPath.replace(/\/+$/, '') || '/';
       if (normalizedClean !== '/') {
         if (this.router && typeof this.router.navigateTo === 'function') {
@@ -479,18 +589,21 @@ export class GamepadNavigation {
 
   cycleCategory(offset) {
     if (typeof document === 'undefined') return;
-    const categoryLinks = Array.from(document.querySelectorAll('.nav-menu a[data-link], .filter-pills a, .category-pill'));
-    if (categoryLinks.length === 0) return;
-    const activeIdx = categoryLinks.findIndex(l => l.classList.contains('active'));
-    const baseIdx = activeIdx === -1 ? 0 : activeIdx;
-    const nextIdx = (baseIdx + offset + categoryLinks.length) % categoryLinks.length;
-    categoryLinks[nextIdx].click();
-    this.setFocus(categoryLinks[nextIdx]);
+    const kinds = ['.filter-pills .category-pill-tab[data-cat]', '.category-chip', '.header-nav-pill[data-link]'];
+    const row = kinds.map((sel) => [...document.querySelectorAll(sel)].filter((el) => this._isNodeVisible(el) && el.getClientRects().length)).find((list) => list.length > 1);
+    if (!row) return;
+    this._show();
+    const at = row.findIndex((el) => el.classList.contains('active') || el.getAttribute('aria-current') === 'page');
+    const next = row[(Math.max(at, 0) + offset + row.length) % row.length];
+    next.click();
+    if (next.isConnected) this.setFocus(next);
   }
 
   destroy() {
+    clearTimeout(this._settle);
     this.stop();
     if (typeof window !== 'undefined') {
+      for (const type of ['pointermove', 'pointerdown', 'keydown']) window.removeEventListener?.(type, this._onOtherInput);
       window.removeEventListener('gamepadconnected', this._onGamepadConnected);
       window.removeEventListener('gamepaddisconnected', this._onGamepadDisconnected);
       window.removeEventListener('nexora:route', this._onRouteChange);

@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sea Battle</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0d3350; color: #fff; font: 700 17px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #say { position: absolute; top: 12px; width: 100%; text-align: center; font-size: 20px; }
+  #mix { position: absolute; bottom: 10px; left: 50%; transform: translateX(-50%); }
+  @media (min-aspect-ratio: 1/1) { #mix { left: 75%; } }
+  #menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; background: #08233acc; }
+  #menu[hidden], button[hidden] { display: none; }
+  h1 { margin: 0; font-size: 42px; }
+  p { max-width: 310px; margin: 0; line-height: 1.4; }
+  button { min-width: 230px; min-height: 46px; border: 0; border-radius: 12px; background: #1f5c86; color: #fff; font: inherit; cursor: pointer; }
+  #one { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="say" aria-live="polite"></div>
+<button id="mix">Move my ships</button>
+<div id="menu"><h1 id="title"></h1><p id="words"></p><button id="one"></button><button id="level"></button><button id="two"></button></div>
+<script>
+// ----- Change these first -----
+const SETTINGS = {
+  name: 'Sea Battle',
+  hint: 'Find the ships of the other side before yours are found. A hit gives you another shot.',
+  ships: [5, 4, 3, 3, 2],
+  levels: ['Easy', 'Medium', 'Hard'],
+  points: 200, // for a win, times 1 to 3 for the level, and 5 for each square still afloat
+  think: 0.7 // seconds before the computer shoots
+};
+const COLORS = { sea: '#17638f', line: '#2b7fae', ship: '#c9d6df', deck: '#8ba3b3', hit: '#ff5d5d', miss: '#d6efff', mark: '#ffd24a' };
+const N = 10;
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+
+// ----- The fleets -----
+/** Ships at random, never touching. A ship is the list of its squares. */
+function fleet() {
+  const ships = [];
+  for (const n of SETTINGS.ships) for (let t = 0; ; t += 1) {
+    if (t > 300) return fleet();
+    const down = Math.random() < 0.5, x = Math.floor(Math.random() * (down ? N : N - n + 1)), y = Math.floor(Math.random() * (down ? N - n + 1 : N));
+    const ship = Array.from({ length: n }, (_, k) => y * N + x + k * (down ? N : 1));
+    if (ships.flat().some((a) => around(a).some((b) => ship.includes(b)))) continue;
+    ships.push(ship);
+    break;
+  }
+  return ships;
+}
+/** What is known of a sea: 0 nothing, 1 water, 2 a hit, 3 a ship that went down */
+const calm = () => Array(N * N).fill(0);
+const beside = (i) => [i % N ? i - 1 : -1, i % N < N - 1 ? i + 1 : -1, i - N, i + N].filter((j) => j >= 0 && j < N * N);
+const around = (i) => calm().map((_, j) => j).filter((j) => Math.abs(j % N - i % N) < 2 && Math.abs(Math.floor(j / N) - Math.floor(i / N)) < 2);
+
+// ----- The match -----
+let mode = 'menu', against = 'computer', turn = 1, level = 0, points = 0, seat = 0, names = [], coming = [];
+let mine = fleet(), theirs = [], my = calm(), their = calm(), sunk = 0, waitFor = 0, endFor = 0, asked = false, cursor = -1, splashes = [];
+
+function begin(first) {
+  mode = 'play';
+  turn = first;
+  my = calm();
+  their = calm();
+  theirs = against === 'friend' ? [] : fleet();
+  sunk = 0;
+  endFor = 0;
+  asked = false;
+  waitFor = SETTINGS.think;
+  find('menu').hidden = true;
+}
+function shoot(ships, sea, at) {
+  const ship = ships.find((s) => s.includes(at));
+  if (!ship) return { at, hit: false };
+  const down = ship.every((i) => i === at || sea[i] > 1);
+  return { at, hit: true, ship: down ? ship : null, over: down && ships.every((s) => s === ship || s.every((i) => sea[i] > 1)) };
+}
+function note(sea, { at, hit, ship }, left) {
+  sea[at] = hit ? 2 : 1;
+  if (ship) for (const i of ship) { sea[i] = 3; for (const j of around(i)) if (!sea[j]) sea[j] = 1; }
+  splashes.push({ at, left, t: 0, hit });
+  beep(hit ? 200 : 500, hit ? 70 : 380, ship ? 0.6 : 0.2);
+}
+function press(at) {
+  if (mode !== 'play' || turn < 0 || endFor || asked || at < 0 || their[at]) return;
+  if (against !== 'friend') return fire(shoot(theirs, their, at));
+  asked = true;
+  live.send({ shot: at });
+}
+function fire(said) {
+  asked = false;
+  note(their, said, true);
+  if (said.ship) { sunk += 1; if (against === 'friend') theirs.push(said.ship); }
+  if (said.over) endFor = 1.5;
+  else if (!said.hit) { turn = -1; waitFor = SETTINGS.think; }
+}
+function suffer(at) {
+  const said = shoot(mine, my, at);
+  note(my, said, false);
+  if (said.over) endFor = 1.5;
+  else if (said.hit) waitFor = SETTINGS.think;
+  else turn = 1;
+  return said;
+}
+/** Goes on around a hit; on hard it counts where ships could still lie. */
+function choose() {
+  const free = my.map((v, i) => i).filter((i) => !my[i]), hits = my.map((v, i) => i).filter((i) => my[i] === 2);
+  const step = hits.length > 1 ? Math.abs(hits[0] - hits[1]) : 0;
+  const near = hits.flatMap((h) => beside(h).filter((j) => !my[j] && (!step || Math.abs(j - h) === step)));
+  if (near.length && (level || Math.random() < 0.6)) return near[Math.floor(Math.random() * near.length)];
+  const worth = my.map(() => Math.random() * 0.9);
+  if (level === 2) for (const s of mine.filter((ship) => my[ship[0]] !== 3)) for (const d of [1, N]) for (let i = 0; i + d * (s.length - 1) < N * N; i += 1) {
+    if (d === 1 && i % N + s.length > N) continue;
+    const cells = s.map((_, k) => i + d * k);
+    if (cells.every((c) => !my[c])) for (const c of cells) worth[c] += 1;
+  }
+  else if (level) for (const i of free) worth[i] += (i % N + Math.floor(i / N)) % 2;
+  return free.sort((a, b) => worth[b] - worth[a])[0];
+}
+function over() {
+  const win = their.filter((v) => v === 3).length === SETTINGS.ships.reduce((a, b) => a + b), afloat = mine.flat().filter((i) => !my[i]).length;
+  if (against === 'computer') window.NexoraCartridge?.reportScore(points = win ? points + SETTINGS.points * (level + 1) + afloat * 5 : 0);
+  beep(500, win ? 1000 : 200, 0.5);
+  show(win ? 'You win!' : 'You lose', against === 'computer' && points ? `Score ${points}` : '');
+}
+
+// ----- A friend on another device -----
+const live = window.NexoraCartridge?.live;
+if (live) {
+  live.on('start', (match) => {
+    against = 'friend';
+    names = match.names;
+    seat = match.player;
+    coming = [];
+    mine = fleet();
+    begin(match.seed % 2 === seat ? 1 : -1);
+  });
+  live.on('message', (m) => { if (m.said) fire(m.said); else coming.push(m.shot); });
+  live.on('end', () => { against = 'computer'; show(SETTINGS.name, 'Your friend is gone.'); });
+}
+
+// ----- Sound -----
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ----- The menu, fingers and keys -----
+function show(title, words) {
+  const friend = against === 'friend';
+  mode = 'menu';
+  endFor = 0;
+  find('menu').hidden = false;
+  find('title').textContent = title;
+  find('words').textContent = words;
+  find('one').textContent = friend ? 'Play again' : 'Play the computer';
+  find('level').textContent = SETTINGS.levels[level];
+  find('two').textContent = friend ? 'Leave' : 'Play a friend online';
+  find('level').hidden = friend;
+  find('two').hidden = !live;
+  find('one').focus({ preventScroll: true });
+}
+find('one').onclick = () => (against === 'friend' ? live.rematch() : begin(1));
+find('two').onclick = () => (against === 'friend' ? live.leave() : live.invite());
+find('level').onclick = () => { level = (level + 1) % 3; title(); };
+const title = () => show(SETTINGS.name, SETTINGS.hint);
+find('mix').onclick = () => { mine = fleet(); beep(400, 600, 0.08); };
+function at(e) {
+  const x = Math.floor((e.clientX - big.x) / big.size), y = Math.floor((e.clientY - big.y) / big.size);
+  return x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x;
+}
+canvas.addEventListener('pointerdown', (e) => press(at(e)));
+canvas.addEventListener('pointermove', (e) => { cursor = at(e); });
+addEventListener('keydown', (e) => {
+  const step = mode === 'play' && { ArrowLeft: 99, ArrowRight: 1, ArrowUp: 90, ArrowDown: 10 }[e.code];
+  if (step) cursor = cursor < 0 ? 44 : (cursor + step) % 100;
+  else if (mode === 'play' && e.target === document.body && /Enter|Space/.test(e.code)) press(cursor);
+  else return;
+  document.activeElement.blur();
+  e.preventDefault();
+});
+
+// ----- Drawing -----
+let W = 0, H = 0, big = {}, small = {};
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  if (W > H) {
+    const size = Math.min((H - 64) / N, (W - 40) / (N * 1.8)), x = (W - size * N * 1.75) / 2;
+    big = { x, y: 50, size };
+    small = { x: x + size * (N + 0.6), y: 50, size: size * 0.69 };
+  } else {
+    const size = Math.min((W - 16) / N, (H - 118) / (N * 1.7));
+    big = { x: (W - size * N) / 2, y: 50, size };
+    small = { x: (W - size * N * 0.68) / 2, y: 58 + size * N, size: size * 0.68 };
+  }
+}
+const middle = ({ x, y, size }, i) => [x + (i % N + 0.5) * size, y + (Math.floor(i / N) + 0.5) * size];
+function sea(box, known, ships, aims) {
+  const { x, y, size } = box;
+  g.fillStyle = COLORS.sea;
+  g.fillRect(x, y, size * N, size * N);
+  g.strokeStyle = COLORS.line;
+  g.lineWidth = 1;
+  known.forEach((_, i) => g.strokeRect(x + i % N * size, y + Math.floor(i / N) * size, size, size));
+  for (const ship of ships) {
+    g.lineCap = 'round';
+    for (const [w, color] of [[0.72, COLORS.deck], [0.52, COLORS.ship]]) { g.strokeStyle = color; g.lineWidth = size * w; g.beginPath(); g.moveTo(...middle(box, ship[0])); g.lineTo(...middle(box, ship[ship.length - 1])); g.stroke(); }
+  }
+  known.forEach((v, i) => {
+    if (!v) return;
+    g.fillStyle = v > 1 ? COLORS.hit : COLORS.miss;
+    g.globalAlpha = v > 1 ? 1 : 0.55;
+    g.beginPath(); g.arc(...middle(box, i), size * (v > 1 ? 0.24 : 0.11), 0, 7); g.fill();
+    g.globalAlpha = 1;
+  });
+  if (aims && cursor >= 0) { g.strokeStyle = COLORS.mark; g.lineWidth = 3; g.strokeRect(x + cursor % N * size + 1, y + Math.floor(cursor / N) * size + 1, size - 2, size - 2); }
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.globalAlpha = mode === 'play' && turn < 0 ? 0.75 : 1;
+  sea(big, their, endFor || mode === 'menu' ? theirs : theirs.filter((s) => their[s[0]] === 3), mode === 'play' && turn > 0 && !endFor);
+  g.globalAlpha = 1;
+  sea(small, my, mine, false);
+  for (const s of splashes) {
+    const b = s.left ? big : small;
+    g.strokeStyle = s.hit ? COLORS.mark : '#ffffff';
+    g.globalAlpha = 1 - s.t;
+    g.lineWidth = 3;
+    g.beginPath(); g.arc(...middle(b, s.at), b.size * (0.3 + s.t * 1.2), 0, 7); g.stroke();
+    g.globalAlpha = 1;
+  }
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  if (mode === 'play') {
+    if (turn < 0 && !endFor && against === 'computer' && (waitFor -= dt) <= 0) suffer(choose());
+    if (against === 'friend' && coming.length) live.send({ said: suffer(coming.shift()) });
+    if (endFor > 0 && (endFor -= dt) <= 0) over();
+  }
+  for (const s of splashes) s.t += dt * 2;
+  splashes = splashes.filter((s) => s.t < 1);
+  find('mix').hidden = mode !== 'play' || [...my, ...their].some(Boolean);
+  const left = `${sunk} / ${SETTINGS.ships.length}`;
+  find('say').textContent = mode !== 'play' ? '' : endFor ? left : `${turn > 0 ? 'Your turn' : against === 'friend' ? names[1 - seat] : 'Wait'} · ${left}`;
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+title();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -47,7 +47,7 @@ function createStorageMock() {
  * Evaluates a Service Worker file in an isolated mock ServiceWorkerGlobalScope
  * with Map-backed CacheStorage, cloneable Response, QuotaExceededError injection, and fast timers.
  */
-function createServiceWorkerHarness(swPath) {
+function createServiceWorkerHarness(swPath, { connection } = {}) {
   const swSource = fs.readFileSync(swPath, 'utf8');
   const cacheMap = new Map();
   const listeners = new Map();
@@ -62,13 +62,14 @@ function createServiceWorkerHarness(swPath) {
   class MockHeaders {
     constructor(init = {}) {
       this._map = new Map();
-      for (const [k, v] of Object.entries(init || {})) {
+      for (const [k, v] of init instanceof MockHeaders ? init._map : Object.entries(init || {})) {
         this._map.set(k.toLowerCase(), String(v));
       }
     }
     get(k) { return this._map.get(String(k).toLowerCase()) ?? null; }
     has(k) { return this._map.has(String(k).toLowerCase()); }
     set(k, v) { this._map.set(String(k).toLowerCase(), String(v)); }
+    delete(k) { this._map.delete(String(k).toLowerCase()); }
   }
 
   class MockResponse {
@@ -88,6 +89,7 @@ function createServiceWorkerHarness(swPath) {
     async json() {
       return JSON.parse(await this.text());
     }
+    async blob() { return this.body; }
   }
 
   function normalizeKey(reqOrUrl, ignoreSearch = false) {
@@ -191,6 +193,7 @@ function createServiceWorkerHarness(swPath) {
       listeners.get(type).push(fn);
     }
   };
+  if (connection) swScope.navigator = { connection };
   swScope.self = swScope;
 
   const ctx = vm.createContext(swScope);
@@ -242,34 +245,61 @@ function createServiceWorkerHarness(swPath) {
   };
 }
 
+// 0. A first visit stores the site and nothing else: games come when they are played or asked for.
+for (const connection of [{ saveData: true, effectiveType: '4g' }, { saveData: false, effectiveType: '2g' }, { saveData: false, effectiveType: '4g' }]) {
+  const first = createServiceWorkerHarness('sw.js', { connection });
+  await first.dispatchLifecycle('install');
+  assert.ok(first.cacheMap.get('nexora-shell-v2.3.0'), `install caches the shell (${JSON.stringify(connection)})`);
+  for (const name of ['nexora-shared-v2', 'nexora-games-v1', 'nexora-thumbs-v1']) {
+    const bucket = first.cacheMap.get(name);
+    assert.strictEqual(bucket ? (await bucket.keys()).length : 0, 0, `install must not download ${name} (${JSON.stringify(connection)})`);
+  }
+  assert.strictEqual(first.getFlags().skipWaitingCalled, true, 'install activates at once');
+}
+console.log('✔ A first visit caches only the shell');
+
+// 0b. A new release renews every saved game before it takes over, all of them or none.
+{
+  const next = createServiceWorkerHarness('sw.js');
+  const saved = { 'nexora-shared-v2': '/games/shared/nexora-sdk.js', 'nexora-games-v1': '/games/active/neon-chess/index.html' };
+  const fill = async () => {
+    for (const [name, url] of Object.entries(saved)) await (await next.ctx.caches.open(name)).put(url, new next.MockResponse('old', { status: 200 }));
+  };
+  const read = async () => Promise.all(Object.entries(saved).map(async ([name, url]) => (await (await next.ctx.caches.open(name)).match(url)).text()));
+  await fill();
+  next.setFetchResponder(async (req) => {
+    if (String(req.url || req).includes('neon-chess')) throw new Error('line lost');
+    return new next.MockResponse('new', { status: 200 });
+  });
+  await next.dispatchLifecycle('install');
+  assert.deepStrictEqual(await read(), ['old', 'old'], 'one file missing: both stay on the old release');
+  assert.strictEqual(next.getFlags().skipWaitingCalled, true, 'and the new site still takes over');
+  next.setFetchResponder(async () => new next.MockResponse('new', { status: 200 }));
+  await next.dispatchLifecycle('install');
+  assert.deepStrictEqual(await read(), ['new', 'new'], 'a saved game and the files it shares belong to one release');
+  console.log('✔ A release never mixes old and new game files');
+}
+
 // 1. Live ServiceWorkerGlobalScope execution for single sw.js (public/sw.js removed)
 assert.strictEqual(fs.existsSync('public/sw.js'), false, 'Duplicate public/sw.js must be deleted');
 for (const swPath of ['sw.js']) {
   const sw = createServiceWorkerHarness(swPath);
 
-  // 1a. Install caches lean shell & active shared engines (no og-image, 512px icons, manifest.json, rapier3d, or dead shared modules)
+  // 1a. Install caches a lean shell (no og-image, 512px icons or manifest.json)
   await sw.dispatchLifecycle('install');
   assert.strictEqual(sw.getFlags().skipWaitingCalled, true, `${swPath}: install must call self.skipWaiting()`);
   const shellInstallBucket = sw.cacheMap.get('nexora-shell-v2.3.0');
   assert(shellInstallBucket, `${swPath}: must populate SHELL_CACHE (nexora-shell-v2.3.0)`);
   const shellInstallKeys = await shellInstallBucket.keys();
-  for (const excludedShell of ['og-image.png', 'icon-512.png', 'icon-maskable-512.png', 'manifest.json']) {
+  for (const excludedShell of ['og-image.jpg', 'icon-512.png', 'icon-maskable-512.png', 'manifest.json']) {
     assert(!shellInstallKeys.some(k => k.includes(excludedShell)), `${swPath}: install must NOT precache ${excludedShell}`);
-  }
-  const sharedBucket = sw.cacheMap.get('nexora-shared-v2');
-  assert(sharedBucket, `${swPath}: must populate SHARED_CACHE (nexora-shared-v2)`);
-  const sharedKeys = await sharedBucket.keys();
-  for (const required of ['matter.min.js', 'nexora-sdk.js', 'nexora-engine.js', 'protocol.js', 'nexora-game-ui.css']) {
-    assert(sharedKeys.some(k => k.includes(required)), `${swPath}: install must precache ${required}`);
-  }
-  for (const excludedShared of ['nexora-audio.js', 'nexora-juice.js', 'nexora-touch.js', 'rapier3d-compat.mjs']) {
-    assert(!sharedKeys.some(k => k.includes(excludedShared)), `${swPath}: install must NOT precache dead/unused ${excludedShared}`);
   }
 
   // 1b. Activate preserves N-1 shell cache while live tabs are open, then prunes all old shells once tabs close
   await sw.ctx.caches.open('nexora-shell-v1.0.0');
   await sw.ctx.caches.open('nexora-shell-v2.2.0');
   await sw.ctx.caches.open('nexora-games-v1');
+  await sw.ctx.caches.open('nexora-shared-v2');
   await sw.ctx.caches.open('nexora-thumbs-v1');
   sw.activeClients.push({ id: 'live-tab-1' });
   await sw.dispatchLifecycle('activate');
@@ -387,12 +417,12 @@ for (const swPath of ['sw.js']) {
 }
 console.log('✔ sw.js runtime ServiceWorker execution verified (single SW pipeline)');
 
-// 2. Verify offline.html & public/offline.html DOM anchors & embedded script syntax
-for (const filePath of ['offline.html', 'public/offline.html']) {
+// 2. Verify public/offline.html DOM anchors & embedded script syntax
+for (const filePath of ['public/offline.html']) {
   const offlineHtml = fs.readFileSync(filePath, 'utf8');
   assert(!/LOCAL OFFLINE PROTOCOL ENGAGED|Matrix Offline Mode|REBOOT MATRIX/i.test(offlineHtml),
     `${filePath} must be free of AI sci-fi jargon`);
-  assert(offlineHtml.includes('OFFLINE ARCADE MODE'), `${filePath} must display human arcade heading`);
+  assert(offlineHtml.includes("You're offline"), `${filePath} must display a plain offline heading`);
 
   const homeAnchors = [...offlineHtml.matchAll(/<a\b[^>]*href=["']\/["'][^>]*>/gi)].map(m => m[0]);
   assert(homeAnchors.length > 0 && homeAnchors.every(a => /target=["']_top["']/i.test(a)),
@@ -413,7 +443,7 @@ for (const filePath of ['offline.html', 'public/offline.html']) {
   assert(scriptBodies.some(c => c.includes('AudioContext')),
     `${filePath} script must synthesize procedural Web Audio`);
 }
-console.log('✔ offline.html and public/offline.html DOM & script verification passed');
+console.log('✔ public/offline.html DOM & script verification passed');
 
 // 3. Runtime execution of portal/components/PwaPrompt.js
 {
@@ -563,6 +593,9 @@ console.log('✔ offline.html and public/offline.html DOM & script verification 
     assert.strictEqual(pwa.isIosSafari(), true, 'isIosSafari must match iOS WebKit Safari');
     userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1';
     assert.strictEqual(pwa.isIosSafari(), false, 'isIosSafari must exclude Chrome on iOS (CriOS)');
+    userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/22B83 Instagram 350.0.0.20.94 (iPhone14,5; iOS 18_1)';
+    assert.strictEqual(pwa.isIosSafari(), false, 'the browser inside another app cannot add to the home screen');
+    userAgent = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 CriOS/120.0 Mobile/15E148 Safari/604.1';
 
     // Legacy permanent dismissal migration to 7-day snooze
     ls.setItem('nexora_pwa_dismissed', 'true');
@@ -623,50 +656,7 @@ console.log('✔ offline.html and public/offline.html DOM & script verification 
 }
 console.log('✔ portal/components/PwaPrompt.js runtime behavior verified');
 
-// 4. Runtime execution of portal/utils/prefetcher.js
-{
-  const postedSwMsgs = [];
-  const swController = { postMessage: (msg) => postedSwMsgs.push(msg) };
-  let saveDataFlag = false;
-  const mockNav = {
-    serviceWorker: {
-      controller: swController,
-      ready: Promise.resolve({ active: swController })
-    },
-    connection: { get saveData() { return saveDataFlag; }, effectiveType: '4g' }
-  };
-
-  const restore = saveAndInstallGlobals({
-    window: globalThis,
-    navigator: mockNav
-  });
-
-  try {
-    const { Prefetcher } = await import(`../portal/utils/prefetcher.js?t=${Date.now()}`);
-    const { GAMES_DATABASE } = await import('../portal/metadata/games-db.js');
-
-    Prefetcher._vaultSyncStarted = false;
-    saveDataFlag = true;
-    Prefetcher.syncAllGames(GAMES_DATABASE, { force: true });
-    assert.strictEqual(postedSwMsgs.length, 0, 'Prefetcher.syncAllGames must respect navigator.connection.saveData');
-
-    saveDataFlag = false;
-    Prefetcher._vaultSyncStarted = false;
-    Prefetcher.syncAllGames(GAMES_DATABASE, { force: true });
-    assert.strictEqual(postedSwMsgs.length, 1, 'Prefetcher.syncAllGames must post PRECACHE_ALL_GAMES once');
-    const msg = postedSwMsgs[0];
-    assert.strictEqual(msg.type, 'PRECACHE_ALL_GAMES');
-    assert(Array.isArray(msg.urls) && msg.urls.length >= GAMES_DATABASE.length + 7);
-    assert.strictEqual(new Set(msg.urls).size, msg.urls.length, 'syncAllGames payload URLs must be deduplicated');
-    assert(msg.urls.includes('/games/shared/vendor/matter.min.js'), 'syncAllGames must include matter.min.js');
-    assert(msg.urls.includes('/games/shared/nexora-sdk.js'), 'syncAllGames must include nexora-sdk.js');
-    assert(!msg.urls.some(u => /rapier3d-compat\.mjs|nexora-(?:audio|juice|touch)\.js/.test(u)),
-      'syncAllGames must NOT download unused rapier3d-compat.mjs or deprecated shared audio/juice/touch modules');
-  } finally {
-    restore();
-  }
-}
-console.log('✔ portal/utils/prefetcher.js runtime syncAllGames verified');
+// 4. Which files make a game whole, and when they are fetched: tests/test-offline-games.js
 
 // 5. Verify single manifest.webmanifest (public/manifest.json deleted)
 assert.strictEqual(fs.existsSync('public/manifest.json'), false, 'Duplicate public/manifest.json must be deleted');
@@ -801,7 +791,7 @@ console.log('✔ public/manifest.webmanifest verified (single manifest)');
     // When zero games are cached, offline pill must show syncing notice cleanly
     ls.removeItem('nexora_cached_neon-drift-3d');
     pillOffline.click();
-    assert(homeGridEl.innerHTML.includes('Syncing Offline Vault'),
+    assert(homeGridEl.innerHTML.includes('No games saved for offline yet'),
       'Offline vault filter with 0 cached titles must show syncing notice');
 
     home.unmount();
@@ -823,7 +813,6 @@ console.log('✔ portal/pages/Home.js runtime offline filter and ?filter=offline
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nexora-vite-sw-test-'));
   try {
     fs.copyFileSync(path.join(origCwd, 'sw.js'), path.join(tempRoot, 'sw.js'));
-    fs.copyFileSync(path.join(origCwd, 'offline.html'), path.join(tempRoot, 'offline.html'));
     const assetsDir = path.join(tempRoot, 'dist', 'assets');
     fs.mkdirSync(assetsDir, { recursive: true });
     fs.writeFileSync(path.join(assetsDir, 'main.abc123.js'), 'console.log("main");');
@@ -845,7 +834,6 @@ console.log('✔ portal/pages/Home.js runtime offline filter and ?filter=offline
     assert(!distSw.includes("'/portal/main.js'"), 'dist/sw.js must strip dev-only /portal/ paths');
     assert(/const SHELL_VERSION = 'v2\.3\.0-[a-z0-9]+';/.test(distSw),
       'dist/sw.js must stamp unique SHELL_VERSION build hash');
-    assert(fs.existsSync(path.join(tempRoot, 'dist', 'offline.html')), 'closeBundle() must copy offline.html to dist/');
   } finally {
     process.chdir(origCwd);
     fs.rmSync(tempRoot, { recursive: true, force: true });

@@ -93,12 +93,8 @@ export const synthDrone = {
   lfoGain: null,
   filter: null,
   gainNode: null,
-  analyser: null,
-  dataArray: null,
-  animationId: null,
   arpInterval: null,
   _stopCleanupTimer: null,
-  _boundDrawVisualizer: null,
   isPlaying: false,
   isSuspended: false,
 
@@ -112,9 +108,13 @@ export const synthDrone = {
       const ctx = getPortalHostAudioContext();
       if (!ctx) return;
       this.audioCtx = ctx;
+      // On from the press itself: a second press while the sound still wakes up is a stop, not a second start
+      this.isPlaying = true;
+      this.isSuspended = false;
 
-      if (this.audioCtx.state === 'suspended') {
+      if (/^(?:suspended|interrupted)$/.test(this.audioCtx.state)) {
         await this.audioCtx.resume();
+        if (!this.isPlaying || this.gainNode) return;
       }
       const now = this.audioCtx.currentTime;
 
@@ -146,19 +146,12 @@ export const synthDrone = {
       this.lfo.connect(this.lfoGain);
       this.lfoGain.connect(this.filter.frequency);
 
-      this.analyser = this.audioCtx.createAnalyser();
-      this.analyser.fftSize = 64;
-      this.analyser.smoothingTimeConstant = 0.75;
-      const bufferLength = this.analyser.frequencyBinCount;
-      this.dataArray = new Uint8Array(bufferLength);
-
       const masterDest = getPortalHostMasterDestination(this.audioCtx) || this.audioCtx.destination;
 
-      // Connect filter -> analyser -> gainNode -> master compressor bus
+      // Connect filter -> gainNode -> master compressor bus
       this.osc1.connect(this.filter);
       this.osc2.connect(this.filter);
-      this.filter.connect(this.analyser);
-      this.analyser.connect(this.gainNode);
+      this.filter.connect(this.gainNode);
       this.gainNode.connect(masterDest);
 
       this.osc1.start(now);
@@ -196,17 +189,12 @@ export const synthDrone = {
         }
       }, 2400);
 
-      this.isPlaying = true;
-      this.isSuspended = false;
       try {
         localStorage.setItem('nexora_ambient_on', 'true');
       } catch (_) {}
 
-      if (!this._boundDrawVisualizer) {
-        this._boundDrawVisualizer = this.drawVisualizer.bind(this);
-      }
-      this.drawVisualizer();
     } catch (e) {
+      this.isPlaying = false;
       console.warn('Synth drone activation blocked by user gesture requirements:', e);
     }
   },
@@ -252,50 +240,14 @@ export const synthDrone = {
     }
   },
 
-  drawVisualizer: function() {
-    if (!this.isPlaying || !this.analyser) return;
-
-    if (!this._boundDrawVisualizer) {
-      this._boundDrawVisualizer = this.drawVisualizer.bind(this);
-    }
-
-    const canvas = document.getElementById('synth-canvas');
-    if (!canvas || !canvas.isConnected) {
-      this.animationId = requestAnimationFrame(this._boundDrawVisualizer);
-      return;
-    }
-    this.animationId = requestAnimationFrame(this._boundDrawVisualizer);
-
-    const ctx = canvas.getContext('2d');
-    const width = canvas.width;
-    const height = canvas.height;
-
-    this.analyser.getByteFrequencyData(this.dataArray);
-    ctx.clearRect(0, 0, width, height);
-
-    const barWidth = (width / 5);
-    let x = 0;
-
-    for (let i = 0; i < 5; i++) {
-      const value = this.dataArray[i + 1] || 0;
-      const percent = Math.max(0.15, value / 255);
-      const barHeight = height * percent;
-
-      ctx.fillStyle = 'hsl(185, 100%, 50%)';
-      ctx.fillRect(x, height - barHeight, barWidth - 2, barHeight);
-      x += barWidth;
-    }
-  },
-
   stop: function() {
     if (!this.isPlaying) return;
     try {
       if (this.arpInterval) { clearInterval(this.arpInterval); this.arpInterval = null; }
-      if (this.animationId) { cancelAnimationFrame(this.animationId); this.animationId = null; }
       if (this._stopCleanupTimer) { clearTimeout(this._stopCleanupTimer); this._stopCleanupTimer = null; }
 
       const ctx = this.audioCtx;
-      const nodes = [this.osc1, this.osc2, this.lfo, this.lfoGain, this.filter, this.analyser, this.gainNode];
+      const nodes = [this.osc1, this.osc2, this.lfo, this.lfoGain, this.filter, this.gainNode];
       const oscs = [this.osc1, this.osc2, this.lfo];
       const gainNode = this.gainNode;
 
@@ -305,7 +257,6 @@ export const synthDrone = {
       this.lfoGain = null;
       this.filter = null;
       this.gainNode = null;
-      this.analyser = null;
 
       this.isPlaying = false;
       this.isSuspended = false;
@@ -360,11 +311,6 @@ export const synthDrone = {
         disconnectAll();
       }
 
-      const canvas = document.getElementById('synth-canvas');
-      if (canvas) {
-        const c2d = canvas.getContext('2d');
-        if (c2d) c2d.clearRect(0, 0, canvas.width, canvas.height);
-      }
     } catch (e) {}
   }
 };
@@ -385,7 +331,7 @@ export function playConsoleBeep(type = 'click') {
   try {
     const ctx = getPortalHostAudioContext();
     if (!ctx) return;
-    if (ctx.state === 'suspended') {
+    if (/^(?:suspended|interrupted)$/.test(ctx.state)) {
       ctx.resume().catch(() => {});
     }
 

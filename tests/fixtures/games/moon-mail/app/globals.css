@@ -1,0 +1,5 @@
+@import "tailwindcss";
+@theme inline { --font-pixel: var(--font-pixel); }
+:root { --sky: #0b1026; }
+body { background: var(--sky); color: #f4f1de; }
+.title { font-family: var(--font-pixel); }

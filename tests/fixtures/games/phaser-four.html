@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four Stars</title>
+<script src="https://cdn.jsdelivr.net/npm/phaser@4.0.0/dist/phaser.min.js"></script>
+<style>body { margin: 0; background: #0c1022; }</style>
+</head>
+<body>
+<script>
+class Sky extends Phaser.Scene {
+  create() {
+    const g = this.make.graphics({ add: false });
+    g.fillStyle(0xffd23f).fillCircle(16, 16, 16).generateTexture('star', 32, 32);
+    this.score = 0;
+    this.words = this.add.text(16, 12, 'Stars 0', { fontSize: '28px', color: '#ffffff' });
+    for (let i = 0; i < 4; i += 1) {
+      const star = this.physics.add.image(90 + i * 180, 200, 'star').setScale(1.6).setInteractive();
+      star.setVelocity(60, 40).setBounce(1).setCollideWorldBounds(true);
+      star.on('pointerdown', () => { star.destroy(); this.score += 1; this.words.setText(`Stars ${this.score}`); });
+    }
+    document.body.dataset.version = Phaser.VERSION;
+  }
+  update() { document.body.dataset.frames = String(Number(document.body.dataset.frames || 0) + 1); }
+}
+new Phaser.Game({ type: Phaser.AUTO, width: 720, height: 420, backgroundColor: '#1a2350', physics: { default: 'arcade' }, scene: Sky });
+</script>
+</body>
+</html>

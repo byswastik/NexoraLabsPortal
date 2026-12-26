@@ -12,6 +12,7 @@
  */
 
 import { base64UrlToBytes, bytesToBase64Url, sha256Base64Url, stripControlAndMarkup, containsBlockedName, hmacSha256Base64Url, verifyHmacSha256Base64Url } from './edge-security.js';
+import { cutLine } from './plain-line.js';
 
 export const MAX_GAME_HTML_BYTES = 512 * 1024;
 /** Raw (uncompressed) HTML the server will compress itself. Bigger games must be sent compressed. */
@@ -36,6 +37,17 @@ export const GAME_TOOLS = Object.freeze([
   'antigravity',
   'grok',
   'copilot',
+  'lovable',
+  'bolt',
+  'v0',
+  'replit',
+  'base44',
+  'rork',
+  'manus',
+  'deepseek',
+  'kimi',
+  'qwen',
+  'websim',
   'other'
 ]);
 
@@ -46,6 +58,9 @@ export const MAX_REPORTS_PER_HOUR = 15;
 export const MAX_LIKES_PER_HOUR = 60;
 export const REPORT_DELIST_THRESHOLD = 3;
 export const MAX_GAMES_TOTAL = 40000;
+/** The free plan's database ends at 500 MB. New games stop before that, so scores and likes keep working. */
+export const DATABASE_LIMIT_BYTES = 500 * 1024 * 1024;
+export const DATABASE_KEEP_FREE_BYTES = 50 * 1024 * 1024;
 export const MAX_GAMES_PER_CREATOR = 200;
 export const MAX_GAME_SCORE = 1_000_000_000;
 
@@ -91,6 +106,10 @@ export const EXACT_PLAY_COUNT_LIMIT = 1000;
 export const PLAY_SAMPLE_RATE = 10;
 
 export const GALLERY_CACHE_SECONDS = 60;
+// These two read every listed game, and the free database answers 5 million rows a day: with many
+// games the answers are kept longer, with few a new game shows up at once.
+export const rankingCacheSeconds = (tools) => (tools.reduce((n, t) => n + (Number(t.games) || 0), 0) < 500 ? GALLERY_CACHE_SECONDS : 900);
+export const searchCacheSeconds = (found) => (found ? 300 : GALLERY_CACHE_SECONDS);
 export const GAME_META_CACHE_SECONDS = 60;
 export const GAME_PAYLOAD_CACHE_SECONDS = 86400;
 export const BOARD_CACHE_SECONDS = 20;
@@ -115,8 +134,28 @@ const MAGIC_NXZ1 = [0x4e, 0x58, 0x5a, 0x31];
 
 export function cleanText(raw, maxLen, fallback = '') {
   if (typeof raw !== 'string') return fallback;
-  const cleaned = stripControlAndMarkup(raw).replace(/\s+/g, ' ').trim().slice(0, maxLen);
+  const cleaned = cutLine(stripControlAndMarkup(raw), maxLen);
   return cleaned || fallback;
+}
+
+export const PROMPT_MAX = 4000;
+
+/** Why a moderator picked a game: one plain line. */
+export const PICK_NOTE_MAX = 140;
+
+/**
+ * The prompt a maker shares: multi-line plain text. Control characters go, line breaks stay,
+ * and it is cut at PROMPT_MAX. Markup is kept as text (prompts often say "use a <canvas>") and is
+ * always shown escaped, never parsed.
+ */
+export function cleanPrompt(raw) {
+  if (typeof raw !== 'string') return '';
+  return cutLine(raw
+    .replace(/\r\n?/g, '\n')
+    .replace(/[\u0000-\u0008\u000B-\u001F\u007F\u200B-\u200F\u202A-\u202E\u2066-\u2069]/g, '')
+    .replace(/[ \t]+\n/g, '\n')
+    .replace(/\n{3,}/g, '\n\n')
+    .trim(), PROMPT_MAX);
 }
 
 export function cleanName(raw, fallback = 'Anonymous') {
@@ -148,6 +187,10 @@ export async function deriveCreatorIdentity(rawKey) {
   const creatorId = (await sha256Base64Url(`nexora-creator-id:${rawKey}`, CREATOR_ID_LENGTH));
   return { keyHash, creatorId };
 }
+
+/** Rows of `meta_counters` a moderator's decisions leave: a maker who may not publish, a file that may not return. */
+export const blockedMakerKey = (creatorId) => `blocked:${creatorId}`;
+export const goneFileKey = (buildHash) => `gone:${buildHash}`;
 
 /** Constant-time string compare for secrets of known format. */
 export function safeEqual(a, b) {
@@ -272,6 +315,12 @@ export function coverUrlFor(row) {
   return v > 0 ? `/api/games/${encodeURIComponent(row.id)}/cover?v=${v}` : null;
 }
 
+/** What a shared link shows: the game's picture, or the card drawn from its name. */
+export function previewUrlFor(row) {
+  const v = Number(row?.cover_version) || 0;
+  return v ? `/api/games/${encodeURIComponent(row.id)}/cover?v=${v}` : null;
+}
+
 export function publicGame(row) {
   if (!row) return null;
   return {
@@ -284,6 +333,7 @@ export function publicGame(row) {
     byteSize: Number(row.byte_size) || 0,
     build: row.build_hash,
     hasScores: Number(row.has_scores) === 1,
+    live: Number(row.live) === 1,
     visibility: row.visibility,
     plays: Number(row.plays) || 0,
     likes: Number(row.likes) || 0,
@@ -292,31 +342,75 @@ export function publicGame(row) {
     updatedAt: Number(row.updated_at) || 0,
     listedAt: row.listed_at ? Number(row.listed_at) : null,
     cover: coverUrlFor(row),
+    jam: row.jam || null,
+    // Only the single-game reads select the prompt; lists leave it out to stay small.
+    ...(row.prompt !== undefined ? { prompt: row.prompt || '' } : {}),
+    hasPrompt: row.has_prompt !== undefined ? Number(row.has_prompt) === 1 : Boolean(row.prompt),
+    pickedAt: row.picked_at ? Number(row.picked_at) : null,
+    pickNote: row.picked_at ? (row.pick_note || '') : '',
+    remixable: Number(row.remixable) === 1,
     url: `/g/${row.id}`
   };
 }
 
 export const PUBLIC_GAME_COLUMNS =
-  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version';
+  'id, title, author, tool, description, creator_id, byte_size, build_hash, has_scores, live, visibility, status, plays, likes, version, created_at, updated_at, listed_at, cover_version, jam, picked_at, pick_note, remixable, '
+  + "(COALESCE(prompt, '') <> '') AS has_prompt";
+
+/** Columns for reading one game: the public ones plus the maker's shared prompt. */
+export const SINGLE_GAME_COLUMNS = `${PUBLIC_GAME_COLUMNS}, prompt, remix_of`;
+
+/**
+ * Where a game came from and what came of it. Only gallery games are named: a game that just its
+ * link opens stays between the people who have the link.
+ */
+export async function family(db, row) {
+  const seen = "visibility = 'listed' AND status = 'active'";
+  const from = row.remix_of
+    ? await db.prepare(`SELECT id, title, author FROM games WHERE id = ? AND ${seen}`).bind(row.remix_of).first()
+    : null;
+  const made = await db.prepare(`SELECT ${PUBLIC_GAME_COLUMNS} FROM games WHERE remix_of = ? AND ${seen} ORDER BY likes DESC, listed_at DESC LIMIT 6`).bind(row.id).all();
+  return {
+    isRemix: Boolean(row.remix_of),
+    remixOf: from ? { id: from.id, title: from.title, author: from.author } : null,
+    remixes: (made?.results || []).map(publicGame)
+  };
+}
+
+/** The ten best of a day in one made game. */
+export async function dayBoard(db, id, day) {
+  const res = await db
+    .prepare('SELECT player_name, score, achieved_at FROM best_daily_scores WHERE game_id = ? AND seed = ? ORDER BY score DESC, achieved_at ASC LIMIT 10')
+    .bind(`u:${id}`, day)
+    .all();
+  return (res?.results || []).map((r, i) => ({ rank: i + 1, name: r.player_name, score: Number(r.score) }));
+}
 
 export function gameCacheUrls(origin, id) {
   const e = encodeURIComponent(id);
   return {
     meta: `${origin}/api/games/${e}`,
-    board: `${origin}/api/games/${e}/board`
+    board: `${origin}/api/games/${e}/board`,
+    page: `${origin}/g/${e}`
   };
 }
 
-export function galleryCacheUrls(origin) {
-  const urls = [];
-  for (const sort of ['new', 'popular']) {
-    for (const tool of ['', ...GAME_TOOLS]) {
-      urls.push(`${origin}/api/games?sort=${sort}${tool ? `&tool=${tool}` : ''}`);
-    }
-  }
-  return urls;
+/** The game file and picture the edge keeps for a day: they must go when a game is taken away. */
+export function gameFileCacheUrls(origin, row) {
+  const e = encodeURIComponent(row.id);
+  return [
+    `${origin}/api/games/${e}/payload?b=${encodeURIComponent(row.build_hash)}`,
+    `${origin}/api/games/${e}/cover?v=${encodeURIComponent(row.cover_version)}`
+  ];
 }
 
-export function payloadCacheUrl(origin, id, build) {
-  return `${origin}/api/games/${encodeURIComponent(id)}/payload?b=${encodeURIComponent(build)}`;
+/**
+ * The gallery lists a game of these tools can stand in: the ones of all tools and of its own. Every tool's
+ * lists at once would be more calls to the cache than the free plan allows one request (50).
+ */
+export function galleryCacheUrls(origin, tools) {
+  return [...new Set(['', ...tools.filter((t) => GAME_TOOLS.includes(t))])].flatMap((tool) => {
+    const of = tool ? `&tool=${tool}` : '';
+    return [`${origin}/api/games?sort=new${of}`, `${origin}/api/games?sort=popular${of}`, `${origin}/api/games?sort=new${of}&picked=1`];
+  });
 }

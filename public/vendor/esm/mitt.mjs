@@ -1,0 +1,1 @@
+function r(e){return{all:e=e||new Map,on:function(i,f){var t=e.get(i);t?t.push(f):e.set(i,[f])},off:function(i,f){var t=e.get(i);t&&(f?t.splice(t.indexOf(f)>>>0,1):e.set(i,[]))},emit:function(i,f){var t=e.get(i);t&&t.slice().map(function(o){o(f)}),(t=e.get("*"))&&t.slice().map(function(o){o(i,f)})}}}export{r as default};

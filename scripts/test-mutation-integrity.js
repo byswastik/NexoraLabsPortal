@@ -67,7 +67,7 @@ const MUTATION_SPECS = [
   {
     name: 'MUT-07: NexoraSDK HiDPI DPR Clamp Enforcement',
     file: 'games/shared/nexora-sdk.js',
-    original: 'const dpr = Math.max(1, Math.min(rawDpr, maxDpr));',
+    original: 'const dpr = Math.max(1, Math.min(rawDpr, maxDpr, this._dprCap || 9));',
     mutated: 'const dpr = rawDpr;',
     testCmd: ['scripts/test-domain07-hidpi.js']
   },
@@ -97,7 +97,7 @@ const MUTATION_SPECS = [
 function createIsolatedWorkspace() {
   const tempRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'nexora-mut-'));
   const copyDirs = ['portal', 'shared', 'games', 'scripts', 'tests', 'public', 'docs'];
-  const copyFiles = ['package.json', 'index.html', 'offline.html', 'site.config.js', 'sw.js', 'vite.config.js'];
+  const copyFiles = ['package.json', 'index.html', 'site.config.js', 'sw.js', 'vite.config.js'];
 
   for (const d of copyDirs) {
     const src = path.join(rootDir, d);

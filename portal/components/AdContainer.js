@@ -10,7 +10,9 @@
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { showToast } from './Toast.js';
-import { mountSponsorSlot } from './SponsorSlot.js';
+import { i18n } from '../utils/i18n.js';
+import { mountSponsorSlot, hasLiveBanner } from './SponsorSlot.js';
+import { liveNetworkUnit, renderNetworkBanner } from './NetworkBanner.js';
 
 export { MONETIZATION_CONFIG };
 
@@ -152,18 +154,20 @@ export function renderPartnerSlotMarkup(isMobile = false, gameId = 'portal') {
 }
 
 /**
- * Renders the theme-native NexoraPlay Gold Supporter / Bookmark slot (zero inline style attributes).
+ * Renders the house slot that asks players to bookmark NexoraPlay (zero inline style attributes).
  */
+const bm = (key) => i18n.t(`bookmark.${key}`);
+
 export function renderSupporterMarkup(isMobile = false) {
   const supporter = MONETIZATION_CONFIG.supporter || {};
   const checkoutUrl = String(supporter.checkoutUrl || '').trim();
-  const label = escapeHtml(supporter.label || 'NexoraPlay Gold Supporter • Keep the Arcade 100% Pop-Up Free');
-  const subtext = escapeHtml(supporter.subtext || 'Unlock the Gold Cabinet BYOG frame offline via Ed25519 Supporter Key or bookmark NexoraPlay.');
+  const label = escapeHtml(bm('title'));
+  const subtext = escapeHtml(bm('sub'));
 
   if (/^https:\/\//i.test(checkoutUrl)) {
     const cta = escapeHtml(isMobile ? 'GOLD KEY' : (supporter.ctaText || 'Unlock Gold Key'));
     return `
-      <a href="${escapeAttribute(checkoutUrl)}" target="_blank" rel="noopener noreferrer" class="nexora-supporter-banner" id="nexora-supporter-btn" aria-label="NexoraPlay Gold Supporter">
+      <a href="${escapeAttribute(checkoutUrl)}" target="_blank" rel="noopener noreferrer" class="nexora-supporter-banner" id="nexora-supporter-btn" aria-label="${escapeAttribute(bm('title'))}">
         <div class="nexora-slot-main">
           <div class="nexora-slot-icon">
             ${getBookmarkIconSvg(isMobile ? 16 : 20)}
@@ -179,7 +183,7 @@ export function renderSupporterMarkup(isMobile = false) {
   }
 
   return `
-    <div class="nexora-supporter-banner" id="nexora-supporter-btn" role="button" aria-label="Bookmark NexoraPlay" tabindex="0">
+    <div class="nexora-supporter-banner" id="nexora-supporter-btn" role="button" aria-label="${escapeAttribute(bm('aria'))}" tabindex="0">
       <div class="nexora-slot-main">
         <div class="nexora-slot-icon">
           ${getBookmarkIconSvg(isMobile ? 16 : 20)}
@@ -189,7 +193,7 @@ export function renderSupporterMarkup(isMobile = false) {
           <span class="nexora-slot-subtext">${subtext}</span>
         </div>
       </div>
-      <span class="nexora-slot-cta">${isMobile ? 'BOOKMARK' : 'BOOKMARK (Ctrl+D)'}</span>
+      <span class="nexora-slot-cta">${escapeHtml(isMobile ? bm('cta_short') : bm('cta'))}</span>
     </div>
   `;
 }
@@ -207,12 +211,12 @@ export function bindSupporterEvents(container) {
     try {
       if (typeof navigator !== 'undefined' && navigator.clipboard && navigator.clipboard.writeText) {
         await navigator.clipboard.writeText(window.location.origin);
-        showToast('Portal link copied! Press Ctrl+D to bookmark!');
+        showToast(bm('toast_copied'));
       } else {
-        showToast('Press Ctrl+D (Cmd+D on Mac) to bookmark NexoraPlay!');
+        showToast(bm('toast_press'));
       }
     } catch (_) {
-      showToast('Press Ctrl+D to bookmark NexoraPlay!');
+      showToast(bm('toast_press'));
     }
   };
 
@@ -223,6 +227,25 @@ export function bindSupporterEvents(container) {
       copyAction();
     }
   });
+}
+
+/**
+ * True when the slot under a game has something real to show: a direct partner or a booked
+ * sponsor or affiliate. With nothing booked the page leaves the slot out entirely.
+ */
+export function hasBannerToShow() {
+  const slot = MONETIZATION_CONFIG.partnerSlot || {};
+  if (MONETIZATION_CONFIG.enabled && slot.enabled && /^https:\/\//i.test(String(slot.url || '').trim())) return true;
+  return hasLiveBanner('game-below') || Boolean(networkUnitFor(isMobileWidth()));
+}
+
+function isMobileWidth() {
+  return typeof window !== 'undefined' ? window.innerWidth < 768 : false;
+}
+
+/** The ad network's banner for the slot under a game: the phone size on narrow screens. */
+function networkUnitFor(isMobile) {
+  return liveNetworkUnit(isMobile ? 'mobile' : 'leaderboard');
 }
 
 /**
@@ -246,8 +269,14 @@ export async function mountBannerAd(target, options = {}) {
     return container;
   }
 
-  // No direct partner configured: show the sponsor banner (a paid sponsor, an affiliate, or the
-  // house banner that sells the slot), never a third-party ad script.
+  // A booked sponsor or affiliate comes first. Then the ad network's banner, in its sandboxed
+  // frame, once the player has allowed advertising. Otherwise the sponsor slot (the house banner
+  // that sells the slot), never a third-party script outside that frame.
+  const unit = hasLiveBanner('game-below') ? null : networkUnitFor(isMobile);
+  if (unit) {
+    container.innerHTML = renderNetworkBanner(unit);
+    return container;
+  }
   mountSponsorSlot(container, 'game-below', { isMobile });
   return container;
 }

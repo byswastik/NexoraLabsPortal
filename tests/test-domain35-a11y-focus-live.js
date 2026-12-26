@@ -50,6 +50,7 @@ try {
 
     // Confirm no auto-popped #nexora-consent-banner blocks homepage, open modal via footer button -> Escape restores opener
     assert.strictEqual(await page.locator('#nexora-consent-banner').count(), 0, 'Homepage must not auto-pop #nexora-consent-banner');
+    await page.evaluate(() => { window.__NEXORA_TELEMETRY_URL__ = `${location.origin}/api/none`; }); // something to choose
     await page.focus('button[data-action="open-consent"]');
     await page.keyboard.press('Enter');
     await page.waitForSelector('#nexora-consent-modal');
@@ -77,7 +78,7 @@ try {
       liveText: document.getElementById('nexora-live-polite')?.textContent || ''
     }));
     assert.strictEqual(afterSave.isBody, false, `Saving ConsentModal must not drop focus to BODY (got ${afterSave.tag})`);
-    assert.ok(afterSave.liveText.includes('Privacy preferences saved'), `Expected live announcement on save (got "${afterSave.liveText}")`);
+    assert.ok(afterSave.liveText.includes('Privacy choices saved'), `Expected live announcement on save (got "${afterSave.liveText}")`);
     await ctx.close();
   });
 
@@ -112,7 +113,7 @@ try {
       assert.strictEqual(outlines[t].style, 'solid', `Theme ${t} focus ring style must be solid`);
     }
     assert.strictEqual(outlines.sunlit.color, 'rgb(15, 23, 42)', 'Sunlit focus ring uses #0f172a');
-    assert.strictEqual(outlines.oled.color, 'rgb(96, 165, 250)', 'Midnight OLED focus ring uses #60a5fa');
+    assert.strictEqual(outlines.oled.color, 'rgb(255, 197, 61)', 'Night theme focus ring uses gold #ffc53d (high contrast on the dark background)');
     assert.notStrictEqual(outlines.sunlit.color, outlines.oled.color, 'Sunlit and OLED focus rings use distinct high-contrast colors');
 
     // Language dropdown Tab closes menu & updates aria-expanded
@@ -184,7 +185,7 @@ try {
   });
 
   // ── 3. ARIA Live Coverage, Deduplication & Emoji Stripping ──────────────────
-  await runTest('DEF-35-11 & DEF-35-12: Header search, /search, CommandPalette tabs, toggleGlobalMute announce cleanly with deduplicated quest claim & 0 emojis', async () => {
+  await runTest('DEF-35-11 & DEF-35-12: Header search, /search, CommandPalette tabs announce cleanly with deduplicated quest claim & 0 emojis', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
     await page.addInitScript(() => {
@@ -215,7 +216,7 @@ try {
     await page.fill('#global-search-input', 'drift');
     await page.waitForTimeout(450);
     const headerFeed = await page.evaluate(() => window.__a11yFeed.splice(0));
-    assert(headerFeed.some(t => /suggestion/i.test(t)), `Header search must announce suggestion count (got ${JSON.stringify(headerFeed)})`);
+    assert(headerFeed.some(t => /\d+ (games? found|suggestions?)/i.test(t)), `Header search must announce how many games it found (got ${JSON.stringify(headerFeed)})`);
 
     // B) CommandPalette category tab switch with empty query announces category count
     await page.keyboard.press('Escape');
@@ -240,12 +241,6 @@ try {
     assert.strictEqual(claimFeed.length, 1, `Quest claim must emit exactly 1 announcement (got ${JSON.stringify(claimFeed)})`);
     assert(!/[\u{1F300}-\u{1FAFF}]/u.test(claimFeed[0]), `Live announcement must strip decorative emojis (got "${claimFeed[0]}")`);
     await page.keyboard.press('Escape');
-
-    // D) window.toggleGlobalMute announces state
-    await page.evaluate(() => { window.__a11yFeed.length = 0; window.toggleGlobalMute(); });
-    await page.waitForTimeout(250);
-    const muteFeed = await page.evaluate(() => window.__a11yFeed.splice(0));
-    assert(muteFeed.some(t => /Audio (Silenced|Restored)/i.test(t)), `toggleGlobalMute must announce mute state (got ${JSON.stringify(muteFeed)})`);
 
     // E) /search page live filter announces result count
     await page.goto(`${baseUrl}/search?q=drift`, { waitUntil: 'domcontentloaded' });
@@ -279,7 +274,7 @@ try {
     await ctx.close();
   });
 
-  // ── 4. GamePlayer: Sentinels, aria-pressed, Modal Shortcut Isolation, NextGameDrawer Escape & ShareCard Focus ─
+  // ── 4. GamePlayer: Sentinels, aria-pressed, Modal Shortcut Isolation & ShareCard Focus ─
   await runTest('DEF-35-02, DEF-35-03, DEF-35-04, DEF-35-06 & DEF-35-07: GamePlayer sentinels, aria-pressed, modal guards, drawer Escape & ShareCard focus restore', async () => {
     const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 } });
     const page = await ctx.newPage();
@@ -301,12 +296,12 @@ try {
     assert.strictEqual(sentinelAttrs.afterHidden, null, '#iframe-sentinel-after must not have aria-hidden="true"');
     assert.ok(sentinelAttrs.beforeLabel && sentinelAttrs.afterLabel, 'Sentinels expose descriptive aria-label');
 
-    // All 8 toggle buttons expose aria-pressed and update dynamically
+    // All 7 toggle buttons expose aria-pressed and update dynamically
     const initialPressed = await page.evaluate(() => {
-      const ids = ['ctrl-mute-btn', 'ctrl-speedrun-btn', 'ctrl-fs-btn', 'ctrl-theater-btn', 'ctrl-cinema-btn', 'ctrl-favorite-btn', 'ctrl-like-btn', 'ctrl-dislike-btn'];
+      const ids = ['ctrl-mute-btn', 'ctrl-fs-btn', 'ctrl-theater-btn', 'ctrl-cinema-btn', 'ctrl-favorite-btn', 'ctrl-like-btn', 'ctrl-dislike-btn'];
       return ids.every(id => ['true', 'false'].includes(document.getElementById(id)?.getAttribute('aria-pressed')));
     });
-    assert.strictEqual(initialPressed, true, 'All 8 GamePlayer toggle buttons expose aria-pressed');
+    assert.strictEqual(initialPressed, true, 'All 7 GamePlayer toggle buttons expose aria-pressed');
 
     await page.click('#ctrl-mute-btn');
     assert.strictEqual(await page.getAttribute('#ctrl-mute-btn', 'aria-pressed'), 'true', 'Mute toggle updates aria-pressed="true"');
@@ -323,13 +318,9 @@ try {
     await page.waitForTimeout(100);
     assert.strictEqual(await page.evaluate(() => document.activeElement?.id), 'ctrl-share-btn', 'ShareCardModal Escape restores focus to #ctrl-share-btn');
 
-    // Modal Escape & Shift+M isolation against NextGameDrawer + GamePlayer
+    // Modal Escape & Shift+M isolation against GamePlayer
     const preMuteState = await page.getAttribute('#ctrl-mute-btn', 'aria-pressed');
-    await page.evaluate(async () => {
-      const { NextGameDrawer } = await import('/portal/components/NextGameDrawer.js');
-      window.__d35Drawer = NextGameDrawer.show({ currentGameId: 'neon-knight' });
-      window.commandPalette.open();
-    });
+    await page.evaluate(() => window.commandPalette.open());
     await page.waitForSelector('#command-palette-modal:not(.hidden)');
     await page.focus('#cp-close');
     await page.keyboard.press('Shift+M');
@@ -338,16 +329,7 @@ try {
 
     await page.keyboard.press('Escape');
     await page.waitForTimeout(100);
-    const afterFirstEsc = await page.evaluate(() => ({
-      cpOpen: window.commandPalette.isOpen(),
-      drawerCanceled: window.__d35Drawer.isCanceled
-    }));
-    assert.strictEqual(afterFirstEsc.cpOpen, false, 'First Escape closes active modal');
-    assert.strictEqual(afterFirstEsc.drawerCanceled, false, 'First Escape must NOT cancel NextGameDrawer underneath open modal');
-
-    await page.keyboard.press('Escape');
-    await page.waitForTimeout(100);
-    assert.strictEqual(await page.evaluate(() => window.__d35Drawer.isCanceled), true, 'Second Escape dismisses NextGameDrawer cleanly');
+    assert.strictEqual(await page.evaluate(() => window.commandPalette.isOpen()), false, 'Escape closes active modal');
 
     await ctx.close();
   });

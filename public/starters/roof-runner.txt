@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Roof Runner</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #ff9e6d; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Roof Runner',
+  hint: 'Press to jump, press again in the air to jump twice',
+  jumps: 2,              // jumps before you must land again
+  jumpPower: 760,
+  gravity: 2100,
+  startSpeed: 330,       // how fast you run
+  speedUp: 7,            // how much faster every second
+  topSpeed: 760,
+  smallestGap: 90,       // the gaps between two roofs
+  biggestGap: 230
+};
+// The day goes on as you run, one of these every 150 points: sky above, sky below, sun or moon, houses far and near
+const HOURS = [
+  ['#5b3f8c', '#ff9e6d', '#ffe29a', '#7c4d8f', '#583a78'],
+  ['#0d1330', '#34407e', '#f1f3ff', '#2a3468', '#1d2550'],
+  ['#3d5a99', '#ee9aa6', '#fff0c4', '#7878b0', '#565c96'],
+  ['#2f8fd6', '#7fc4ee', '#fff6b0', '#5a9fd0', '#3672a5']
+];
+const COLORS = { roof: '#2b1f47', edge: '#ffd166', window: '#ffc56b', runner: '#ffffff', scarf: '#ff4d6d', coin: '#ffe066', spike: '#ff4d6d', text: '#ffffff' };
+
+// ---------- The screen: 600 high and as wide as the window; on a narrow one there is more above and below ----------
+const canvas = document.getElementById('game');
+const g = canvas.getContext('2d');
+const H = 600;
+let W = 900, scale = 1, above = 0;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(innerWidth * sharp);
+  canvas.height = Math.round(innerHeight * sharp);
+  scale = Math.min(canvas.height / H, canvas.width / 640);
+  W = canvas.width / scale;
+  above = (canvas.height / scale - H) / 2;
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, seconds, volume = 0.12, type = 'triangle') {
+  if (!audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  v.gain.setValueAtTime(volume, t);
+  v.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + seconds);
+}
+
+// ---------- The run ----------
+const HERO_X = 150;
+let state = 'start', best = 0, hero, roofs, coins, spikes, dust, way, time, score, picked, overAt = 0;
+try { best = Number(localStorage.getItem('roofRunnerBest')) || 0; } catch (e) { /* no storage */ }
+
+function reset() {
+  hero = { y: 380, speed: 0, jumps: 0, ground: true, step: 0 };
+  roofs = [{ x: -100, w: 1100, y: 420, seed: 3 }];
+  coins = [];
+  spikes = [];
+  dust = [];
+  way = 0;
+  time = 0;
+  score = 0;
+  picked = 0;
+  while (lastRoof().x < W + 600) addRoof();
+}
+const lastRoof = () => roofs[roofs.length - 1];
+const speed = () => Math.min(SETTINGS.topSpeed, SETTINGS.startSpeed + time * SETTINGS.speedUp);
+const between = (a, b) => a + Math.random() * (b - a);
+
+/** The next house. Higher ones stand closer, so every jump can be made. */
+function addRoof() {
+  const before = lastRoof(), hard = Math.min(1, time / 60);
+  const y = Math.max(290, Math.min(500, before.y + between(-90, 110)));
+  const climb = Math.max(0, before.y - y);
+  const gap = between(SETTINGS.smallestGap, SETTINGS.smallestGap + (SETTINGS.biggestGap - SETTINGS.smallestGap) * (0.4 + hard * 0.6)) * (speed() / 420) - climb * 0.5;
+  const roof = { x: before.x + before.w + Math.max(70, gap), w: between(420, 820), y, seed: Math.floor(Math.random() * 99) };
+  roofs.push(roof);
+  const middle = roof.x + roof.w * between(0.45, 0.65);
+  if (Math.random() < 0.35 + hard * 0.4) spikes.push({ x: middle, y });
+  const high = Math.random() < 0.5 ? 110 : 40;
+  for (let i = 0; i < 5; i += 1) coins.push({ x: middle - 130 + i * 65, y: y - high - Math.sin(i / 4 * Math.PI) * 60, taken: false });
+}
+
+function setScore(n) {
+  score = n;
+  if (window.NexoraCartridge) window.NexoraCartridge.reportScore(score);
+}
+
+// ---------- Input: mouse, finger or any of these keys ----------
+function press() {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+  if (state === 'start' || (state === 'over' && performance.now() - overAt > 500)) { reset(); state = 'play'; return; }
+  if (state !== 'play' || hero.jumps >= SETTINGS.jumps) return;
+  hero.speed = -SETTINGS.jumpPower * (hero.jumps ? 0.88 : 1);
+  hero.jumps += 1;
+  hero.ground = false;
+  puff(6);
+  beep(hero.jumps > 1 ? 420 : 300, hero.jumps > 1 ? 820 : 620, 0.16);
+}
+/** A short press makes a small jump. */
+function release() { if (state === 'play' && hero.speed < -300) hero.speed = -300; }
+addEventListener('pointerdown', press);
+addEventListener('pointerup', release);
+addEventListener('keydown', (e) => {
+  if (!['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code)) return;
+  e.preventDefault();
+  if (!e.repeat) press();
+});
+addEventListener('keyup', release);
+
+function puff(n) {
+  for (let i = 0; i < n; i += 1) dust.push({ x: way + HERO_X - 6, y: hero.y, vx: between(-90, 20), vy: between(-60, 0), life: 0.4 });
+}
+
+// ---------- One step ----------
+function update(dt) {
+  time += dt;
+  way += speed() * dt;
+  hero.step += speed() * dt / 34;
+  const feet = hero.y;
+  hero.speed += SETTINGS.gravity * dt;
+  hero.y += hero.speed * dt;
+  const x = way + HERO_X;
+  const under = roofs.find((r) => x + 12 > r.x && x - 12 < r.x + r.w);
+  const landed = hero.ground;
+  hero.ground = false;
+  if (under && feet <= under.y + 12 && hero.y >= under.y && hero.speed >= 0) {
+    hero.y = under.y;
+    hero.speed = 0;
+    hero.jumps = 0;
+    hero.ground = true;
+    if (!landed) { puff(8); beep(160, 90, 0.08, 0.08); }
+  } else if (landed) hero.jumps = Math.max(1, hero.jumps); // walked off the edge: one jump is gone
+
+  for (const c of coins) {
+    if (!c.taken && Math.abs(c.x - x) < 26 && Math.abs(c.y - (hero.y - 30)) < 42) {
+      c.taken = true;
+      picked += 1;
+      beep(880, 1320, 0.12);
+    }
+  }
+  const meters = Math.floor(way / 60) + picked * 5;
+  if (meters !== score) setScore(meters);
+
+  const wall = under && hero.y > under.y + 14;
+  const stung = spikes.some((s) => Math.abs(s.x - x) < 24 && hero.y > s.y - 26 && hero.y <= s.y + 4);
+  if (wall || stung || hero.y > H + 80 + above) {
+    state = 'over';
+    overAt = performance.now();
+    beep(300, 60, 0.45, 0.2, 'sawtooth');
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('roofRunnerBest', best); } catch (e) { /* no storage */ }
+    }
+  }
+  roofs = roofs.filter((r) => r.x + r.w > way - 200);
+  coins = coins.filter((c) => c.x > way - 100);
+  spikes = spikes.filter((s) => s.x > way - 100);
+  while (lastRoof().x < way + W + 400) addRoof();
+}
+
+// ---------- Drawing ----------
+/** A color between two others: 0 is the first, 1 the second. */
+const mix = (a, b, t) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t))})`;
+function skyline(color, speedPart, base, tall) {
+  g.fillStyle = color;
+  const step = 90, first = Math.floor(way * speedPart / step) - 1;
+  for (let i = first; i < first + W / step + 3; i += 1) {
+    const h = base + Math.abs(Math.sin(i * 12.9) * tall);
+    g.fillRect(i * step - way * speedPart, H - h, step - 8, h + above);
+  }
+}
+function draw() {
+  g.setTransform(scale, 0, 0, scale, 0, above * scale);
+  // Colors of this hour, sliding into the next one over the last 40 points
+  const hour = Math.floor(score / 150), part = Math.max(0, (score % 150 - 110) / 40), dark = (k) => (k % 4 === 1 ? 1 : 0);
+  const [top, low, sun, far, near] = HOURS[hour % 4].map((c, i) => mix(c, HOURS[(hour + 1) % 4][i], part));
+  const sky = g.createLinearGradient(0, -above, 0, H + above);
+  sky.addColorStop(0, top);
+  sky.addColorStop(0.75, low);
+  g.fillStyle = sky;
+  g.fillRect(0, -above, W, H + above * 2);
+  g.fillStyle = '#ffffff';
+  g.globalAlpha = dark(hour) * (1 - part) + dark(hour + 1) * part;
+  for (let i = 0; i < 50; i += 1) g.fillRect(i * 173 % W, i * i * 37 % (300 + above) - above, 3, 3);
+  g.globalAlpha = 1;
+  g.fillStyle = sun;
+  g.beginPath(); g.arc(W * 0.72, 300 - 130 * Math.sin((score % 150) / 150 * Math.PI), 70, 0, 7); g.fill();
+  skyline(far, 0.15, 150, 190);
+  skyline(near, 0.35, 90, 150);
+
+  for (const r of roofs) {
+    const x = r.x - way;
+    if (x > W || x + r.w < 0) continue;
+    g.fillStyle = COLORS.roof;
+    g.fillRect(x, r.y, r.w, H + above - r.y);
+    g.fillStyle = COLORS.edge;
+    g.fillRect(x - 6, r.y, r.w + 12, 9);
+    g.fillStyle = COLORS.window;
+    for (let c = 0; c * 58 + 60 < r.w; c += 1) for (let row = 0; row < 5 + above / 48; row += 1) {
+      if ((c * 7 + row * 5 + r.seed) % 3 === 0) g.fillRect(x + 30 + c * 58, r.y + 38 + row * 48, 24, 28);
+    }
+  }
+  g.fillStyle = COLORS.spike;
+  for (const s of spikes) for (const d of [-16, 0, 16]) {
+    g.beginPath(); g.moveTo(s.x - way + d - 9, s.y + 1); g.lineTo(s.x - way + d, s.y - 26); g.lineTo(s.x - way + d + 9, s.y + 1); g.fill();
+  }
+  for (const c of coins) {
+    if (c.taken) continue;
+    g.fillStyle = COLORS.coin;
+    g.beginPath(); g.ellipse(c.x - way, c.y, 11 * Math.abs(Math.cos(performance.now() / 260 + c.x)) + 2, 12, 0, 0, 7); g.fill();
+  }
+  g.fillStyle = 'rgba(255,255,255,0.7)';
+  for (const p of dust) { g.beginPath(); g.arc(p.x - way, p.y, 12 * p.life, 0, 7); g.fill(); }
+  drawHero();
+  drawWords();
+}
+
+function limb(x1, y1, x2, y2, x3, y3) { g.beginPath(); g.moveTo(x1, y1); g.lineTo(x2, y2); g.lineTo(x3, y3); g.stroke(); }
+function drawHero() {
+  const swing = hero.ground ? Math.sin(hero.step) : 0.7;
+  g.save();
+  g.translate(HERO_X, hero.y);
+  g.lineWidth = 8;
+  g.lineCap = 'round';
+  g.lineJoin = 'round';
+  g.strokeStyle = COLORS.runner;
+  g.fillStyle = COLORS.runner;
+  limb(0, -26, swing * 12, -14, swing * 18 - 6, -3);
+  limb(0, -26, -swing * 12, -14, -swing * 18 - 6, -3);
+  limb(0, -26, 3, -44, 5, -46);
+  limb(4, -42, -swing * 13, -32, -swing * 16 + 8, -26);
+  g.beginPath(); g.arc(8, -60, 11, 0, 7); g.fill();
+  g.strokeStyle = COLORS.scarf;
+  g.lineWidth = 6;
+  g.beginPath(); g.moveTo(4, -49); g.quadraticCurveTo(-14, -52 + Math.sin(hero.step * 2) * 5, -32, -46 + Math.cos(hero.step * 2) * 6); g.stroke();
+  g.restore();
+}
+
+function words(text, y, size, color = COLORS.text) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.56))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.fillStyle = color;
+  g.fillText(text, W / 2, y);
+}
+function drawWords() {
+  if (state === 'play') { words(String(score), 74, 46); return; }
+  g.fillStyle = 'rgba(30, 16, 54, 0.6)';
+  g.fillRect(0, -above, W, H + above * 2);
+  if (state === 'start') {
+    words(SETTINGS.name, 240, 84, COLORS.edge);
+    words(SETTINGS.hint, 298, 24);
+    words('Press to start', 370, 32, COLORS.edge);
+  } else {
+    words(String(score), 250, 110, COLORS.edge);
+    words(score >= best ? 'New best!' : `Best ${best}`, 304, 30);
+    words('Press to run again', 370, 32, COLORS.edge);
+  }
+}
+
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.034, (now - last) / 1000);
+  last = now;
+  if (state === 'play') update(dt);
+  else if (state === 'start') { way = (way + 120 * dt) % 600; hero.step += dt * 7; hero.y = roofs[0].y; }
+  for (const p of dust) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  dust = dust.filter((p) => p.life > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

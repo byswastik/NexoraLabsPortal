@@ -7,7 +7,7 @@
  */
 
 import { GALLERY_CACHE_SECONDS, coverUrlFor } from '../../shared/games-core.js';
-import { escapeHtmlAttr, notFoundShell, serveShell } from '../../shared/page-shell.js';
+import { countOf, escapeHtmlAttr, keptPage, notFoundShell, serveShell } from '../../shared/page-shell.js';
 import { TOOL_PAGES, toolPage, toolPageHeading, toolPageTitle } from '../../shared/tool-pages.js';
 
 const LIST_SIZE = 30;
@@ -32,6 +32,8 @@ export async function serveGalleryPage(context, id) {
   const page = id ? toolPage(id) : ALL_TOOLS_PAGE;
   const origin = new URL(context.request.url).origin;
   const pageUrl = id ? `${origin}/made-with/${id}` : `${origin}/explore`;
+  const kept = await keptPage(context, pageUrl);
+  if (kept) return kept;
   let games = [];
   const db = context?.env?.DB;
   if (db) {
@@ -45,13 +47,31 @@ export async function serveGalleryPage(context, id) {
       games = [];
     }
   }
+  // The all-tools gallery leads with Picks: games a person played and chose, with the reason.
+  let picks = [];
+  if (db && !id) {
+    try {
+      const res = await db
+        .prepare("SELECT id, title, author, pick_note, cover_version FROM games WHERE visibility = 'listed' AND status = 'active' AND picked_at IS NOT NULL ORDER BY picked_at DESC LIMIT ?")
+        .bind(LIST_SIZE)
+        .all();
+      picks = res?.results || [];
+    } catch (_) {
+      picks = [];
+    }
+  }
+  const PICKS_HEADING = 'AI games worth your five minutes';
+  const PICKS_INTRO = 'Picks are games made with AI that a person played on a phone and chose, each with a line on why.';
 
-  const heading = id ? toolPageHeading(id) : 'Games people made with AI';
+  const heading = id ? toolPageHeading(id) : (picks.length ? PICKS_HEADING : 'Games people made with AI');
   const description = games.length
     ? `${page.intro} ${games.length >= LIST_SIZE ? `${LIST_SIZE}+` : games.length} game${games.length === 1 ? '' : 's'} so far.`
     : page.intro;
-  const firstCover = games.map(coverUrlFor).find(Boolean);
+  const firstCover = [...picks, ...games].map(coverUrlFor).find(Boolean);
 
+  // The list for search engines follows the page: picks first, then the most played games.
+  const pickIds = new Set(picks.map(g => g.id));
+  const listed = [...picks, ...games.filter(g => !pickIds.has(g.id))];
   const jsonLd = {
     '@context': 'https://schema.org',
     '@type': 'CollectionPage',
@@ -61,8 +81,8 @@ export async function serveGalleryPage(context, id) {
     isPartOf: { '@type': 'WebSite', name: 'NexoraPlay', url: origin },
     mainEntity: {
       '@type': 'ItemList',
-      numberOfItems: games.length,
-      itemListElement: games.map((g, i) => ({
+      numberOfItems: listed.length,
+      itemListElement: listed.map((g, i) => ({
         '@type': 'ListItem',
         position: i + 1,
         url: `${origin}/g/${g.id}`,
@@ -77,9 +97,13 @@ export async function serveGalleryPage(context, id) {
   const prerender = `
     <article class="prerender-page">
       <h1>${e(heading)}</h1>
+      ${picks.length ? `
+        <p>${e(PICKS_INTRO)}</p>
+        <ol>${picks.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)}: ${e(g.pick_note || '')}</li>`).join('')}</ol>
+        <h2>Most played games made with AI</h2>` : ''}
       <p>${e(page.intro)}</p>
       ${games.length
-        ? `<ol>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)} · ${Number(g.plays) || 0} plays</li>`).join('')}</ol>`
+        ? `<ol>${games.map(g => `<li><a href="/g/${e(g.id)}">${e(g.title)}</a> by ${e(g.author)} · ${countOf(g.plays, 'play')}</li>`).join('')}</ol>`
         : `<p>No games ${id ? `from ${e(page.name)} ` : ''}in the gallery yet. <a href="/">Add yours</a>.</p>`}
       <h2>${e(othersHeading)}</h2>
       <ul>${others.map(t => `<li><a href="/made-with/${e(t)}">${e(toolPageHeading(t))}</a></li>`).join('')}</ul>
@@ -89,12 +113,15 @@ export async function serveGalleryPage(context, id) {
   return serveShell(context, {
     cacheKey: pageUrl,
     cacheControl: `public, max-age=${GALLERY_CACHE_SECONDS}, s-maxage=${GALLERY_CACHE_SECONDS}`,
-    title: id ? toolPageTitle(id) : 'Games made with AI: play free browser games by creators | NexoraPlay',
-    description,
+    title: id
+      ? toolPageTitle(id)
+      : (picks.length ? 'AI games worth your five minutes: hand-picked games made with AI | NexoraPlay' : 'Games made with AI: play free browser games by creators | NexoraPlay'),
+    description: picks.length ? `${PICKS_INTRO} ${page.intro}` : description,
     robots: games.length || !id ? 'index, follow, max-image-preview:large' : 'noindex, follow',
     image: firstCover ? `${origin}${firstCover}` : undefined,
     ogType: 'website',
     jsonLd,
-    prerender
+    prerender,
+    page: 'list'
   });
 }

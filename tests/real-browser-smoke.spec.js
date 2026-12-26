@@ -79,7 +79,7 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
     }
   });
 
-  test('Consent Preferences modal opens from footer and saves granular settings', async ({ page }) => {
+  test('Consent Preferences modal opens from the footer, says there is nothing to switch off, and closes', async ({ page }) => {
     await page.goto('/', { waitUntil: 'domcontentloaded' });
     
     // Open consent preferences via footer button
@@ -89,9 +89,9 @@ test.describe('Portal Real-Browser Smoke Tests', () => {
     const modal = page.locator('#nexora-consent-modal');
     await expect(modal).toBeVisible();
 
-    // Toggle analytics and save
-    const saveBtn = page.locator('#modal-btn-save');
-    await saveBtn.click();
+    // Without ads or a collector there is nothing to choose, only a window that says so
+    await expect(modal.locator('.consent-switch')).toHaveCount(0);
+    await page.locator('#modal-btn-done').click();
     await expect(modal).not.toBeVisible();
   });
 

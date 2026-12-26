@@ -20,7 +20,8 @@ export class AdvertiseView {
     const contactHtml = address
       ? `Write to <a href="${escapeAttribute(`mailto:${address}?subject=${encodeURIComponent('Sponsor banner on NexoraPlay')}`)}">${escapeHtml(address)}</a> with your brand, the spot you want and the dates. We answer within two days.`
       : 'Write to us from the <a href="/contact" data-link>Contact page</a> with your brand, the spot you want and the dates. We answer within two days.';
-    return `<div class="page-container advertise-container">${renderAdvertiseArticle({ contactHtml })}</div>`;
+    const ctaHref = address ? `mailto:${address}?subject=${encodeURIComponent('Sponsor banner on NexoraPlay')}` : '/contact';
+    return `<div class="page-container advertise-container">${renderAdvertiseArticle({ contactHtml, ctaHref, ctaSpa: !address })}</div>`;
   }
 
   init() {

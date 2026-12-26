@@ -1,0 +1,50 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Marble Stairs</title>
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<script src="https://cdn.babylonjs.com/havok/HavokPhysics_umd.js"></script>
+<style>html,body,canvas{margin:0;width:100%;height:100%;overflow:hidden;display:block}#hud{position:fixed;left:16px;top:12px;font:700 22px system-ui;color:#fff;text-shadow:0 2px 6px #0008}</style>
+</head>
+<body>
+<canvas id="game"></canvas><div id="hud">Marbles 0</div>
+<script>
+const canvas = document.getElementById('game');
+const engine = new BABYLON.Engine(canvas, true);
+let marbles = [];
+const createScene = async () => {
+  const scene = new BABYLON.Scene(engine);
+  scene.clearColor = new BABYLON.Color4(0.09, 0.1, 0.2, 1);
+  const camera = new BABYLON.ArcRotateCamera('cam', -Math.PI / 3, 1.05, 22, new BABYLON.Vector3(0, 2, 0), scene);
+  new BABYLON.HemisphericLight('sky', new BABYLON.Vector3(0.4, 1, 0.2), scene);
+  const havok = await HavokPhysics();
+  scene.enablePhysics(new BABYLON.Vector3(0, -9.81, 0), new BABYLON.HavokPlugin(true, havok));
+  const paint = (hex) => { const m = new BABYLON.StandardMaterial(hex, scene); m.diffuseColor = BABYLON.Color3.FromHexString(hex); return m; };
+  for (let i = 0; i < 7; i += 1) {
+    const step = BABYLON.MeshBuilder.CreateBox('step', { width: 3, height: 1, depth: 6 }, scene);
+    step.position.set(i * 2.4 - 7, 6 - i, 0);
+    step.material = paint(['#ff6b6b', '#ffd166', '#06d6a0', '#4cc9f0', '#7c5cff', '#ff9f43', '#ef476f'][i]);
+    new BABYLON.PhysicsAggregate(step, BABYLON.PhysicsShapeType.BOX, { mass: 0, restitution: 0.5 }, scene);
+  }
+  const drop = () => {
+    const ball = BABYLON.MeshBuilder.CreateSphere('marble', { diameter: 1 }, scene);
+    ball.position.set(-7, 9, (marbles.length % 5) - 2);
+    ball.material = paint('#f8f9ff');
+    const body = new BABYLON.PhysicsAggregate(ball, BABYLON.PhysicsShapeType.SPHERE, { mass: 1, restitution: 0.6 }, scene);
+    body.body.setLinearVelocity(new BABYLON.Vector3(3, 0, 0));
+    marbles.push(ball);
+    document.getElementById('hud').textContent = 'Marbles ' + marbles.length;
+  };
+  canvas.addEventListener('pointerdown', drop);
+  drop();
+  return scene;
+};
+createScene().then((scene) => {
+  let frames = 0;
+  engine.runRenderLoop(() => { scene.render(); document.body.dataset.frames = ++frames; document.body.dataset.low = Math.min(...marbles.map((m) => m.position.y)).toFixed(2); });
+  addEventListener('resize', () => engine.resize());
+});
+</script>
+</body>
+</html>

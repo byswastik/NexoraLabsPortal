@@ -1,20 +1,13 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 100 100">
-      <defs>
-        <linearGradient id="cobaltGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-          <stop offset="0%" stop-color="#3b82f6" />
-          <stop offset="55%" stop-color="#2563eb" />
-          <stop offset="100%" stop-color="#1d4ed8" />
-        </linearGradient>
-        <radialGradient id="topSheen" cx="30%" cy="20%" r="70%">
-          <stop offset="0%" stop-color="#ffffff" stop-opacity="0.24" />
-          <stop offset="100%" stop-color="#ffffff" stop-opacity="0" />
-        </radialGradient>
-      </defs>
-      <rect width="100" height="100" rx="22" fill="url(#cobaltGrad)" />
-      <rect width="100" height="100" rx="22" fill="url(#topSheen)" />
-      <g transform="translate(3, 3) scale(0.94)">
-        <rect x="8" y="8" width="84" height="84" rx="20" fill="rgba(11, 13, 18, 0.16)" stroke="rgba(255,255,255,0.22)" stroke-width="2.5" />
-        <path d="M29 69 V31 L58 63 V31" fill="none" stroke="#ffffff" stroke-width="9.5" stroke-linecap="round" stroke-linejoin="round" />
-        <path d="M68 38 L81 50 L68 62 Z" fill="#f59e0b" stroke="#ffffff" stroke-width="2" stroke-linejoin="round" />
-      </g>
-    </svg>
+  <defs>
+    <linearGradient id="nx" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#3f7bff"/>
+      <stop offset="1" stop-color="#6a35ee"/>
+    </linearGradient>
+  </defs>
+  <rect width="100" height="100" rx="24" fill="url(#nx)"/>
+  <g transform="translate(0, 0) scale(1)">
+    <path d="M29 74 V32 L70 74 V42" fill="none" stroke="#ffffff" stroke-width="14" stroke-linecap="round" stroke-linejoin="round"/>
+    <circle cx="70" cy="28" r="11.5" fill="#ffc53d"/>
+  </g>
+</svg>

@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Rock Storm</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #0b0f24; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ----- Change these first -----
+const SETTINGS = {
+  name: 'Rock Storm',
+  hint: 'Drag to fly, or use the arrow keys. The ship shoots by itself.',
+  lives: 3,
+  rocks: 3,            // in the first wave, one more in each that follows
+  rockSpeed: 60,
+  thrust: 620,
+  turn: 4.6,           // how fast the ship turns
+  shotsEvery: 0.2,     // seconds
+  shotSpeed: 640,
+  gifts: 0.09          // one rock in eleven holds something
+};
+const COLORS = { ship: '#e9f1ff', wing: '#5ac8fa', flame: '#ffb347', shot: '#ffe066', text: '#ffffff', gold: '#ffd24a' };
+const ROCKS = [['#8d7bd8', '#5d4ca6'], ['#e08a5b', '#a75530'], ['#4fb39a', '#2b7a67'], ['#d86a8f', '#963c5e'], ['#7fa0d8', '#4b6aa3']]; // light and shadow, wave by wave
+
+// ----- The screen -----
+const luck = Math.random, canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, scale = 1;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = innerWidth * sharp;
+  canvas.height = innerHeight * sharp;
+  scale = Math.sqrt(canvas.width * canvas.height / 620000);
+  W = canvas.width / scale;
+  H = canvas.height / scale;
+}
+
+// ----- Sound -----
+let audio = null;
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ----- The storm -----
+let state = 'start', best = 0, score, lives, wave, ship, rocks, shots, dust, gifts, triple = 0, shield = 0, reload = 0, calm = 0, shake = 0, overAt = 0, goal = null;
+try { best = Number(localStorage.getItem('rockStormBest')) || 0; } catch (e) { /* no storage */ }
+function reset() {
+  score = wave = 0;
+  lives = SETTINGS.lives;
+  rocks = [];
+  shots = [];
+  dust = [];
+  gifts = [];
+  triple = 0;
+  newShip();
+  newWave();
+}
+function newShip() { ship = { x: W / 2, y: H / 2, vx: 0, vy: 0, turn: -Math.PI / 2 }; shield = 2.5; goal = null; }
+const SIZES = [0, 17, 30, 50]; // small, middle and large
+function addRock(size, x, y, way) {
+  const speed = SETTINGS.rockSpeed * (1 + wave * 0.07) * (1.7 - size * 0.25);
+  rocks.push({ size, x, y, r: SIZES[size], vx: Math.cos(way) * speed, vy: Math.sin(way) * speed, turn: 0, spin: (luck() - 0.5) * 2, flash: 0, shape: Array.from({ length: 11 }, () => 0.78 + luck() * 0.3) });
+}
+function newWave() {
+  wave += 1;
+  calm = 0;
+  for (let i = 0; i < SETTINGS.rocks + wave - 1 && i < 11; i += 1) { // they come in from the edge
+    const side = luck() < 0.5;
+    addRock(3, side ? 0 : luck() * W, side ? luck() * H : 0, luck() * 7);
+  }
+}
+/** What leaves on one side comes in on the other: the shortest way */
+const around = (d, size) => ((d % size) + size * 1.5) % size - size / 2;
+const far = (a, b) => Math.hypot(around(a.x - b.x, W), around(a.y - b.y, H));
+function fly(o, dt) {
+  o.x = (o.x + o.vx * dt + W) % W;
+  o.y = (o.y + o.vy * dt + H) % H;
+}
+function burst(x, y, color, n, speed) {
+  for (let i = 0; i < n; i += 1) { const a = luck() * 7, v = speed * (0.3 + luck()); dust.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, left: 0.4 + luck() * 0.4, color }); }
+}
+function add(points) {
+  score += points;
+  window.NexoraCartridge?.reportScore(score);
+}
+function split(rock) {
+  rock.gone = true;
+  add([0, 50, 20, 10][rock.size]);
+  burst(rock.x, rock.y, ROCKS[(wave - 1) % ROCKS.length][0], 6 + rock.size * 4, 130);
+  beep(90 + (3 - rock.size) * 70, 40, 0.22, 'sawtooth');
+  if (rock.size > 1) for (const k of [-1, 1]) addRock(rock.size - 1, rock.x, rock.y, Math.atan2(rock.vy, rock.vx) + k * (0.5 + luck() * 0.6));
+  if (luck() < SETTINGS.gifts) gifts.push({ x: rock.x, y: rock.y, vx: 0, vy: 0, left: 9, kind: luck() < 0.55 ? 'triple' : 'shield' });
+}
+function update(dt) {
+  let push = keys.has('ArrowUp');
+  const side = keys.has('ArrowRight') - keys.has('ArrowLeft');
+  if (goal) {
+    const dx = goal.x - ship.x, dy = goal.y - ship.y, off = around(Math.atan2(dy, dx) - ship.turn, Math.PI * 2);
+    ship.turn += Math.max(-1, Math.min(1, off * 5)) * SETTINGS.turn * 1.6 * dt;
+    push = Math.hypot(dx, dy) > 46 && Math.abs(off) < 0.9;
+  }
+  ship.turn += side * SETTINGS.turn * dt;
+  ship.push = push;
+  if (push) { ship.vx += Math.cos(ship.turn) * SETTINGS.thrust * dt; ship.vy += Math.sin(ship.turn) * SETTINGS.thrust * dt; }
+  const slow = Math.exp(-dt * 1.7);
+  ship.vx *= slow;
+  ship.vy *= slow;
+  fly(ship, dt);
+  triple = Math.max(0, triple - dt);
+  shield = Math.max(0, shield - dt);
+  shake = Math.max(0, shake - dt * 2.5);
+  if ((reload -= dt) <= 0) {
+    reload = SETTINGS.shotsEvery;
+    for (const a of triple ? [-0.22, 0, 0.22] : [0]) shots.push({ x: ship.x + Math.cos(ship.turn) * 18, y: ship.y + Math.sin(ship.turn) * 18, vx: Math.cos(ship.turn + a) * SETTINGS.shotSpeed, vy: Math.sin(ship.turn + a) * SETTINGS.shotSpeed, left: 0.75 });
+    beep(700, 420, 0.05);
+  }
+  for (const r of rocks) { fly(r, dt); r.turn += r.spin * dt; }
+  for (const s of shots) {
+    fly(s, dt);
+    s.left -= dt;
+    const rock = rocks.find((r) => !r.gone && far(r, s) < r.r + 3);
+    if (rock) { s.left = 0; split(rock); }
+  }
+  for (const f of gifts) {
+    f.left -= dt;
+    if (far(f, ship) > 32) continue;
+    f.left = 0;
+    add(100);
+    if (f.kind === 'triple') triple = 10; else shield = 9;
+    beep(500, 1300, 0.25);
+  }
+  const hit = rocks.find((r) => !r.gone && far(r, ship) < r.r + 10);
+  if (hit && shield) split(hit); // the shield breaks rocks
+  else if (hit) crash();
+  rocks = rocks.filter((r) => !r.gone);
+  shots = shots.filter((s) => s.left > 0);
+  gifts = gifts.filter((f) => f.left > 0);
+  if (!rocks.length && (calm += dt) > 1.2) { add(100); newWave(); }
+}
+function crash() {
+  burst(ship.x, ship.y, COLORS.flame, 40, 260);
+  beep(300, 40, 0.7, 'sawtooth');
+  shake = 1;
+  lives -= 1;
+  if (lives > 0) return newShip();
+  state = 'over';
+  overAt = performance.now();
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('rockStormBest', best); } catch (e) { /* no storage */ }
+  }
+}
+
+// ----- Fingers and keys -----
+const keys = new Set();
+function press() {
+  if (state === 'play' || (state === 'over' && performance.now() - overAt < 700)) return;
+  reset();
+  state = 'play';
+}
+const steer = (e) => { if (e.buttons || e.type === 'pointerdown') goal = { x: e.clientX / innerWidth * W, y: e.clientY / innerHeight * H }; };
+addEventListener('pointerdown', (e) => { press(); steer(e); });
+addEventListener('pointermove', steer);
+for (const type of ['pointerup', 'pointercancel']) addEventListener(type, () => { goal = null; });
+addEventListener('keydown', (e) => {
+  keys.add(e.code);
+  if (/^Arrow|Space|Enter/.test(e.code)) e.preventDefault();
+  if (!e.repeat) press();
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+// ----- Drawing -----
+/** Draws it again on the other side while it crosses an edge. */
+function twice(o, r, paint) {
+  for (const x of [o.x, o.x < r ? o.x + W : o.x - W]) for (const y of [o.y, o.y < r ? o.y + H : o.y - H]) {
+    if (x < -r || y < -r || x > W + r || y > H + r) continue;
+    g.save();
+    g.translate(x, y);
+    paint();
+    g.restore();
+  }
+}
+function drawRock(r) {
+  const [light, dark] = ROCKS[(wave - 1) % ROCKS.length];
+  const shape = (k) => { g.beginPath(); r.shape.forEach((v, i) => g.lineTo(Math.cos(i * 0.571) * r.r * v * k, Math.sin(i * 0.571) * r.r * v * k)); g.fill(); };
+  g.rotate(r.turn);
+  g.fillStyle = dark;
+  shape(1);
+  g.rotate(-r.turn);
+  g.translate(-r.r * 0.09, -r.r * 0.11);
+  g.rotate(r.turn);
+  g.fillStyle = light;
+  shape(0.84);
+  g.fillStyle = dark;
+  g.globalAlpha = 0.45;
+  for (const [a, b, c] of [[0.3, 0.2, 0.2], [-0.35, 0.3, 0.13], [-0.1, -0.4, 0.16]]) { g.beginPath(); g.arc(a * r.r, b * r.r, c * r.r, 0, 7); g.fill(); }
+}
+function drawShip() {
+  g.rotate(ship.turn);
+  if (ship.push) { g.fillStyle = COLORS.flame; g.beginPath(); g.moveTo(-10, -6); g.lineTo(-22 - luck() * 12, 0); g.lineTo(-10, 6); g.fill(); }
+  g.fillStyle = COLORS.wing;
+  g.beginPath(); g.moveTo(4, 0); g.lineTo(-15, -15); g.lineTo(-10, 0); g.lineTo(-15, 15); g.fill();
+  g.fillStyle = COLORS.ship;
+  g.beginPath(); g.moveTo(20, 0); g.quadraticCurveTo(4, -10, -11, -6); g.lineTo(-11, 6); g.quadraticCurveTo(4, 10, 20, 0); g.fill();
+  g.fillStyle = '#2b5f9e';
+  g.beginPath(); g.ellipse(5, 0, 5, 3.4, 0, 0, 7); g.fill();
+  if (!shield || (shield < 1.5 && Math.floor(shield * 8) % 2)) return;
+  g.strokeStyle = '#7fe3ff';
+  g.lineWidth = 2.5;
+  g.beginPath(); g.arc(0, 0, 27, 0, 7); g.stroke();
+}
+function words(text, y, size, fill = COLORS.text) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.56))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.fillStyle = fill;
+  g.fillText(text, W / 2, y);
+}
+function draw() {
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  const sky = g.createRadialGradient(W * 0.3, H * 0.3, 20, W * 0.5, H * 0.5, Math.max(W, H) * 0.8), hue = 235 + wave * 35;
+  sky.addColorStop(0, `hsl(${hue}, 45%, 20%)`);
+  sky.addColorStop(1, `hsl(${hue + 20}, 55%, 7%)`);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffffff';
+  for (let i = 0; i < 70; i += 1) {
+    g.globalAlpha = 0.25 + 0.3 * Math.abs(Math.sin(last / 1500 + i));
+    g.fillRect((i * 271 + i * i * 7) % W, (i * 149 + i * i * 13) % H, 1 + i % 3, 1 + i % 3);
+  }
+  g.globalAlpha = 1;
+  g.save();
+  if (shake) g.translate((luck() - 0.5) * 16 * shake, (luck() - 0.5) * 16 * shake);
+  for (const f of gifts) twice(f, 20, () => {
+    g.fillStyle = f.kind === 'triple' ? COLORS.gold : '#7fe3ff';
+    if (f.left < 2 && Math.floor(f.left * 6) % 2) return;
+    g.beginPath(); g.arc(0, 0, 15 + Math.sin(last / 150) * 1.5, 0, 7); g.fill();
+    g.fillStyle = '#0b0f24';
+    if (f.kind === 'triple') for (const k of [-6, 0, 6]) g.fillRect(k - 1.5, -6, 3, 12);
+    else { g.beginPath(); g.moveTo(0, -8); g.lineTo(7, -4); g.lineTo(5, 5); g.lineTo(0, 9); g.lineTo(-5, 5); g.lineTo(-7, -4); g.fill(); }
+  });
+  for (const r of rocks) twice(r, r.r * 1.2, () => drawRock(r));
+  g.fillStyle = COLORS.shot;
+  for (const s of shots) { g.beginPath(); g.arc(s.x, s.y, 3.2, 0, 7); g.fill(); }
+  for (const p of dust) { g.globalAlpha = Math.max(0, p.left * 1.6); g.fillStyle = p.color; g.fillRect(p.x - 2, p.y - 2, 4, 4); }
+  g.globalAlpha = 1;
+  if (state === 'play') twice(ship, 30, drawShip);
+  g.restore();
+  if (state === 'play') {
+    words(String(score), 52, 38);
+    g.fillStyle = COLORS.ship;
+    for (let i = 0, x = 28; i < lives - 1; i += 1, x += 30) { g.beginPath(); g.moveTo(x, 22); g.lineTo(x - 8, 44); g.lineTo(x, 40); g.lineTo(x + 8, 44); g.fill(); }
+    return;
+  }
+  g.fillStyle = 'rgba(8, 10, 28, 0.55)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 90 : 110, COLORS.gold);
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 48, 24);
+  words(state === 'start' ? 'Press to start' : 'Press to try again', H * 0.4 + 124, 32, COLORS.gold);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
+  last = now;
+  if (state === 'play') update(dt); else for (const r of rocks) { fly(r, dt); r.turn += r.spin * dt; }
+  for (const p of dust) { p.x += p.vx * dt; p.y += p.vy * dt; p.left -= dt; }
+  dust = dust.filter((p) => p.left > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

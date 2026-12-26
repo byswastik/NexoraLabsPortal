@@ -4,16 +4,15 @@
  * Premium build: CSS-class driven, shared GameCard component, mobile fullscreen prompt.
  */
 
+import { isSaved, saveGames } from '../utils/offlineGames.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
-import { updatePageSEO, generateGameSchema } from '../metadata/seo-manager.js';
+import { updatePageSEO, gameShots, generateGameSchema, linkPicture } from '../metadata/seo-manager.js';
 import { renderGameCard, initGameCards } from '../components/GameCard.js';
 import { RecommendationEngine } from '../utils/recommendationEngine.js';
 import { Leaderboard } from '../components/Leaderboard.js';
-import { Reviews } from '../components/Reviews.js';
 import { ShareCardModal } from '../components/ShareCardModal.js';
-import { TouchController } from '../components/TouchController.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
-import { mountBannerAd } from '../components/AdContainer.js';
+import { mountBannerAd, hasBannerToShow } from '../components/AdContainer.js';
 import { showToast } from '../components/Toast.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
@@ -39,8 +38,24 @@ import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { analytics } from '../utils/analytics.js';
 import { GAME_TO_PORTAL, PORTAL_TO_GAME } from '../../games/shared/protocol.js';
-import { announcer, isModalOpen } from '../utils/a11y.js';
+import { BUILD_KINDS } from '../../shared/builds.js';
+import { canPlayLive, invitedTo, isLiveGame, liveMove } from '../components/liveGames.js';
+import { isModalOpen } from '../utils/a11y.js';
 import { StorageVault } from '../utils/storageEngine.js';
+import { icon } from '../utils/icons.js';
+import { padMake, padName, padWords, currentPadMake } from '../utils/padNames.js';
+import { backInView } from '../utils/backInView.js';
+import { roomForBar } from '../utils/barRoom.js';
+import { donePlaying, stillPlaying } from '../utils/keepAwake.js';
+import { capFor, keyLayout, withCaps } from '../utils/keyLayout.js';
+import { StarRoad } from '../utils/starRoad.js';
+import { part } from '../utils/part.js';
+
+/** The game opens in the player's language and names the keys on their keyboard (games/shared/nexora-lang.js). */
+const gameLangParam = () => {
+  const locale = i18n.getLocale();
+  return (locale && locale !== 'en' ? `&lang=${encodeURIComponent(locale)}` : '') + (keyLayout() ? `&kb=${keyLayout()}` : '');
+};
 
 function computeDailySeed4(gameId = 'nx') {
   const dayUtc = new Date().toISOString().slice(0, 10);
@@ -58,12 +73,23 @@ const SAFE_STATE_STR_RE = /^[A-Za-z0-9_.:/#%, +-]{0,160}$/;
 const DANGEROUS_SCHEME_RE = /^(?:javascript|vbscript|data)\s*(?::|%3a)/i;
 const DANGEROUS_KEYS = new Set(['__proto__', 'constructor', 'prototype']);
 
-function sanitizeInitialStateValue(val, depth = 0) {
+// Some games keep a list or a table as JSON text (Touge's garage, a level you built). It goes through
+// only when everything inside it would go through by itself; text inside that text never does.
+function isSoundJsonText(text) {
+  if (!/^[[{]/.test(text) || text.length > 2048) return false;
+  try {
+    const value = JSON.parse(text);
+    return JSON.stringify(sanitizeInitialStateValue(value, 1, false)) === JSON.stringify(value);
+  } catch (_) { return false; }
+}
+
+function sanitizeInitialStateValue(val, depth = 0, allowJson = true) {
   if (depth > 4) return undefined;
   if (val === null || typeof val === 'boolean') return val;
   if (typeof val === 'number') return Number.isFinite(val) ? val : undefined;
   if (typeof val === 'string') {
     const trimmed = val.trim();
+    if (allowJson && isSoundJsonText(trimmed)) return trimmed;
     if (trimmed.length > 160 || DANGEROUS_SCHEME_RE.test(trimmed)) return undefined;
     if (!SAFE_STATE_STR_RE.test(trimmed)) return undefined;
     return trimmed;
@@ -72,7 +98,7 @@ function sanitizeInitialStateValue(val, depth = 0) {
     const out = [];
     const len = Math.min(val.length, 128);
     for (let i = 0; i < len; i++) {
-      const cleaned = sanitizeInitialStateValue(val[i], depth + 1);
+      const cleaned = sanitizeInitialStateValue(val[i], depth + 1, allowJson);
       if (cleaned !== undefined) out.push(cleaned);
     }
     return out;
@@ -85,7 +111,7 @@ function sanitizeInitialStateValue(val, depth = 0) {
     for (const key of Object.keys(val)) {
       if (count >= 64) break;
       if (DANGEROUS_KEYS.has(key) || !SAFE_STATE_KEY_RE.test(key)) continue;
-      const cleaned = sanitizeInitialStateValue(val[key], depth + 1);
+      const cleaned = sanitizeInitialStateValue(val[key], depth + 1, allowJson);
       if (cleaned !== undefined) {
         out[key] = cleaned;
         count++;
@@ -95,6 +121,8 @@ function sanitizeInitialStateValue(val, depth = 0) {
   }
   return undefined;
 }
+
+const canFilm = () => typeof MediaRecorder === 'function' && typeof HTMLCanvasElement !== 'undefined' && typeof HTMLCanvasElement.prototype.captureStream === 'function';
 
 export class GamePlayerView {
   constructor(params, router) {
@@ -131,23 +159,21 @@ export class GamePlayerView {
     this.mountWatchdogTimer = null;
     this.MOUNT_TIMEOUT_THRESHOLD = 12000;
     
-    // Diagnostic FPS & Speedrun Timer state
+    // Diagnostic FPS state
     this.diagTime = 0;
     this.diagFrames = 0;
     this.diagActive = false;
     this.loadStartTime = Date.now();
     this.lastBreakTimestamp = 0;
-    this.speedrunActive = false;
-    this.speedrunStartTime = 0;
-    this.speedrunRaf = null;
     this.isReloading = false;
     this._suppressNextLoadXp = false;
+    // Without internet a game that was never saved cannot open: say so, and show the ones that can.
+    this._outOfReach = Boolean(this.game) && typeof navigator !== 'undefined' && navigator.onLine === false && !isSaved(this.game.id);
     this.isGameRunning = false;
     this.isGamePaused = false;
     this._isGraphicsContextLost = false;
     this._lastContextLostToastAt = 0;
     this._lastContextRestoredToastAt = 0;
-    this.speedrunRaf = null;
 
     // Parse Zero-Backend Viral Challenge Link if present (validated against active gameId)
     const rawSeedParam = params?.seed || params?.queryMap?.seed;
@@ -159,7 +185,6 @@ export class GamePlayerView {
     if (this.challenge && this._challengeAlreadyConsumed) {
       this.challenge.alreadyClaimed = true;
     }
-    this._isDefaultDailySeedRun = !(this.challenge?.seed || sanitizedParamSeed);
     this.currentSessionSeed = this.challenge?.seed ||
                               sanitizedParamSeed ||
                               computeDailySeed4(this.game?.id);
@@ -175,9 +200,6 @@ export class GamePlayerView {
     this._runTokenPending = false;
     this._latestTelemetry = null;
     this._latestTelemetrySig = null;
-    this.speedrunFreezeTime = 0;
-    this.speedrunPausedAccumulator = 0;
-    this._speedrunPausedAt = 0;
     this.breakTimeout = null;
     this._readyFailsafeTimer = null;
     this._hasRecordedSessionPlay = false;
@@ -194,7 +216,6 @@ export class GamePlayerView {
     this._saveStateChain = Promise.resolve();
 
     // Sub-components are instantiated in init() to avoid DOM/window leaks during aborted router navigations
-    this.touchController = null;
     this.shareCardModal = null;
     this.leaderboard = null;
     this.reviews = null;
@@ -212,6 +233,37 @@ export class GamePlayerView {
     this._lastHapticTime = 0;
     this._gamepadHudActive = false;
     this._gamepadHudFocusedEl = null;
+  }
+
+  /** Keys and touch in one line, for the "how do you play" answer. */
+  /** Games where Shift is a move (dash, drift, nitro) or letters are typed: Shift+S there is play, not Share. */
+  _playsWithShift() {
+    return (this.game?.controls?.keybindings || []).some((b) => (b.keys || []).some((k) => /^(Shift|A-Z)$/.test(k)));
+  }
+
+  /** Questions and answers under the game; the page's search data says exactly the same. */
+  _faq() {
+    const words = { title: this.game.title, cat: i18n.t(`common.categories.${String(this.game.category || '').toLowerCase()}`), controls: this._faqControls() };
+    const list = [1, 2, 3, 4].map((n) => [i18n.t(`seo.faq_q${n}`, words), String(i18n.t(`seo.faq_a${n}`, words)).replace(/\.{2,}/g, '.')]);
+    if (isLiveGame(this.game.id)) list.unshift([i18n.t('seo.faq_live_q', words), i18n.t('seo.faq_live_a', { button: i18n.t('live.button') })]);
+    const { kind } = BUILD_KINDS[this.game.id] || {};
+    if (kind === 'road') list.unshift([i18n.t('seo.faq_road_q'), i18n.t('seo.faq_road_a')]);
+    if (kind === 'trap') list.unshift([i18n.t('seo.faq_trap_q'), i18n.t('seo.faq_trap_a')]);
+    if (kind === 'puzzle') list.unshift([i18n.t('seo.faq_puzzle_q'), i18n.t('seo.faq_puzzle_a')]);
+    if (kind === 'word') list.unshift([i18n.t('seo.faq_word_q'), i18n.t('seo.faq_word_a')]);
+    if (kind === 'room') list.unshift([i18n.t('seo.faq_room_q'), i18n.t('seo.faq_room_a')]);
+    if (this.game.id === 'neon-chess') list.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
+    return list;
+  }
+
+  _faqControls() {
+    const local = this._localControls();
+    const own = this.game.controls || {};
+    const tidy = (t) => String(t || '').trim().replace(/[.。]+$/, '');
+    const keys = withCaps(tidy(local.summary || own.summary));
+    const touch = tidy(local.touch || own.touch);
+    if (keys && touch && keys !== touch) return `${keys}. ${i18n.t('common.player_controls.touchscreen_mobile')}: ${touch}`;
+    return keys || touch || tidy(i18n.t('player.tap_drag'));
   }
 
   _safeStorageGet(key, fallback = null) {
@@ -253,20 +305,13 @@ export class GamePlayerView {
   }
 
   _isAnyPaused() {
-    return Boolean(this._isTabHidden || this._isScrolledOut || this._gamepadHudActive || this._inAdBreak);
+    return Boolean(this._isTabHidden || this._isScrolledOut || this._gamepadHudActive || this._inAdBreak || this._clipOpen);
   }
 
   _syncPauseState({ allowResume = true, breakPayload = null } = {}) {
     const shouldPause = this._isAnyPaused();
     const wasPaused = this.isGamePaused;
     this.isGamePaused = shouldPause;
-    const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    if (shouldPause && !wasPaused) {
-      this._speedrunPausedAt = nowPerf;
-    } else if (!shouldPause && wasPaused && this._speedrunPausedAt) {
-      this.speedrunPausedAccumulator = (this.speedrunPausedAccumulator || 0) + Math.max(0, nowPerf - this._speedrunPausedAt);
-      this._speedrunPausedAt = 0;
-    }
     const cw = this.iframeElement?.contentWindow;
     if (!cw || this._isDisposed) return;
     try {
@@ -289,35 +334,9 @@ export class GamePlayerView {
     } catch (_) {}
   }
 
-  _getSpeedrunElapsedMs() {
-    if (this.speedrunFreezeTime) return this.speedrunFreezeTime;
-    const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
-    const activePauseMs = (this.isGamePaused && this._speedrunPausedAt)
-      ? Math.max(0, nowPerf - this._speedrunPausedAt)
-      : 0;
-    return Math.max(0, nowPerf - this.speedrunStartTime - (this.speedrunPausedAccumulator || 0) - activePauseMs);
-  }
-
-  _startSpeedrunLoop() {
-    if (this.speedrunRaf) {
-      cancelAnimationFrame(this.speedrunRaf);
-      this.speedrunRaf = null;
-    }
-    const updateTimer = () => {
-      if (!this.speedrunActive || this._isDisposed) return;
-      const elapsed = this._getSpeedrunElapsedMs();
-      const mins = Math.floor(elapsed / 60000);
-      const secs = Math.floor((elapsed % 60000) / 1000);
-      const ms = Math.floor(elapsed % 1000);
-      const label = document.getElementById('speedrun-time-val');
-      if (label) {
-        label.textContent = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
-      }
-      if (!this.speedrunFreezeTime) {
-        this.speedrunRaf = requestAnimationFrame(updateTimer);
-      }
-    };
-    this.speedrunRaf = requestAnimationFrame(updateTimer);
+  /** The built-in games' own end card names a new best and who won a dare, so no note covers it. */
+  _endCardTells() {
+    return String(this.game?.src || '').startsWith('/games/active/');
   }
 
   /**
@@ -362,10 +381,12 @@ export class GamePlayerView {
             forwardedShareParams += `&${key}=${encodeURIComponent(val)}`;
           }
         }
+        if (sp.get('build') === '1') forwardedShareParams += '&build=1';   // straight to the game's builder
+        if (sp.get('two') === '1') forwardedShareParams += '&two=1';       // straight to a game for two
       } catch (_) {}
     }
 
-    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${initialStateParam}${forwardedShareParams}`;
+    return `${this.game.src}${sep}seed=${encodeURIComponent(this.currentSessionSeed)}&origin=${origin}&nonce=${this.sessionNonce}&muted=${isMuted ? '1' : '0'}${gameLangParam()}${initialStateParam}${forwardedShareParams}${this._nightNames || ''}${this._build?.address || ''}${this._live?.address || ''}`;
   }
 
   /**
@@ -449,10 +470,6 @@ export class GamePlayerView {
     }
   }
 
-  async _teardownIframeRuntimeAsync(targetFrame = null) {
-    return this._teardownIframeRuntime(targetFrame);
-  }
-
   /**
    * Restores keyboard focus directly to the game iframe and contentWindow
    */
@@ -469,33 +486,70 @@ export class GamePlayerView {
     } catch (_) {}
   }
 
+  /** The plain one-line pitch in the player's language; the catalog text is English only. */
+  _gameLine() {
+    const key = `home_page.lines.${this.game?.id}`;
+    const line = i18n.t(key);
+    return line && line !== key ? line : (this.game?.description || '');
+  }
+
   async render() {
     if (!this.game) {
       return `
         <div class="page-container">
           <div class="glass-panel player-not-found-card">
-            <h2 class="player-not-found-title">GAME NOT FOUND</h2>
-            <p class="player-not-found-desc">We couldn't find that game in the catalog. Let's get you back to the arcade!</p>
-            <a href="/" data-link class="btn-cyber-3d">BACK TO GAMES</a>
+            <h1 class="player-not-found-title">${escapeHtml(i18n.t('player.missing_title'))}</h1>
+            <p class="player-not-found-desc">${escapeHtml(i18n.t('player.missing_desc'))}</p>
+            <a href="/" data-link class="btn-cyber-3d">${escapeHtml(i18n.t('player.missing_back'))}</a>
           </div>
         </div>
       `;
     }
 
-    // Single recommendation pass: top 6 for Related carousel, distinct next 4 for Quick Play side-rail (DEF-39-07, DEF-40-04)
-    const allRecommendations = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 10);
-    const relatedGames = allRecommendations.slice(0, 6);
+    if (this._outOfReach) {
+      const saved = GAMES_DATABASE.filter((g) => isSaved(g.id));
+      return `
+        <div class="page-container">
+          <div class="glass-panel player-not-found-card" id="player-not-saved">
+            <h1 class="player-not-found-title">${escapeHtml(i18n.t('player.unsaved_title', { title: this.game.title }))}</h1>
+            <p class="player-not-found-desc">${escapeHtml(i18n.t(saved.length ? 'player.unsaved_desc' : 'player.unsaved_none'))}</p>
+          </div>
+          <div class="game-grid">${saved.map((g, i) => renderGameCard(g, { staggerIndex: i })).join('')}</div>
+          <div class="load-more-wrapper"><a href="/" data-link class="btn-cyber">${escapeHtml(i18n.t('player.missing_back'))}</a></div>
+        </div>
+      `;
+    }
+
+    // A round of a game night (pages/Night.js): both play it with the seed of that round
+    if (new URLSearchParams(window.location?.search || '').get('night') === '1') {
+      this._nightPart = await part(() => import('../components/NightBar.js')).catch(() => null);
+      this.currentSessionSeed = this._nightPart?.nightSeed(this.game.id) || this.currentSessionSeed;
+      this._nightNames = this._nightPart?.nightNames(this.game.id) || '';
+    }
+
+    // Two friends who go from one game to the next bring their line along (components/livePlay.js)
+    this._live = liveMove.take?.(this) || null;
+
+    // Somebody's road or trap from the players' gallery (/builds)
+    const asked = new URLSearchParams(window.location?.search || '').get('b');
+    if (asked && !this._live) this._build = await part(() => import('../components/BuildBar.js')).then((m) => m.openBuild(this, asked)).catch(() => null);
+
+    // The six most alike stand under the game, all the others beside it: no cover shows twice
+    const sameKind = (g) => (g.category === this.game.category ? 0 : 1);
+    const relatedGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, 6).sort((a, b) => sameKind(a) - sameKind(b));
     const relatedMarkup = relatedGames.map((rg, i) => renderGameCard(rg, { staggerIndex: i })).join('');
 
-    // Instant Side-Rail Discovery (Desktop >= 1280px) (Up Next 10-tile rail)
-    const sideRailGames = allRecommendations.slice(0, 10);
+    // Beside the game on a wide screen
+    const sideRailGames = RecommendationEngine.getRelatedGames(this.game, GAMES_DATABASE, GAMES_DATABASE.length).filter((g) => !relatedGames.includes(g));
     const sideRailMarkup = sideRailGames.map((rg) => {
       const rgId = escapeAttribute(rg.id);
       const rgTitle = escapeHtml(rg.title);
-      const rgCat = escapeHtml((rg.category || 'arcade').toUpperCase());
+      const rgCatKey = String(rg.category || 'arcade').toLowerCase();
+      const rgCatLabel = rgCatKey === '2-player' ? i18n.t('navigation.two_player') : i18n.t(`common.categories.${rgCatKey}`);
+      const rgCat = escapeHtml(rgCatLabel);
       const honestMeta = this._getGameHonestMeta(rg);
       return `
-        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rg.category)} game${escapeAttribute(honestMeta.ariaSuffix)}">
+        <a href="/game/${rgId}" data-link class="quick-play-card" aria-label="${escapeAttribute(rg.title)}, ${escapeAttribute(rgCatLabel)}${escapeAttribute(honestMeta.ariaSuffix)}">
           <img src="${escapeHtml(rg.thumbnail)}" alt="" width="84" height="63" loading="eager" decoding="async" class="quick-play-thumb">
           <div class="quick-play-info">
             <div class="quick-play-title">${rgTitle}</div>
@@ -510,7 +564,7 @@ export class GamePlayerView {
 
     // Dynamic Tags with crawlable deep links to /tag/:tag (P2-26)
     const tagsMarkup = (this.game.tags || []).map(tag => `
-      <a href="/tag/${encodeURIComponent(tag.toLowerCase())}" data-link class="player-tag">#${escapeHtml(tag)}</a>
+      <a href="/tag/${encodeURIComponent(tag.toLowerCase())}" data-link class="player-tag">#${escapeHtml(((k) => { const v = i18n.t(k); return typeof v === 'string' && v !== k ? v : tag; })(`tag_names.${tag.toLowerCase()}`))}</a>
     `).join('');
 
     // Generate authentic controls diagram markup (P1-17, P1-18)
@@ -533,33 +587,44 @@ export class GamePlayerView {
       `;
     } else if (this.game.controls && typeof this.game.controls === 'object') {
       const kb = this.game.controls.keybindings || [];
+      const localControls = this._localControls();
+      const pad = this.game.controls.pad?.rows || null;
       controlsContent = `
         <div class="controls-diagram-grid">
-          <div class="controls-group-box">
+          <div class="controls-group-box controls-group-box--keys">
             <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.keyboard_commands'))}</div>
             <div class="controls-binding-list">
-              ${kb.map(b => `
+              ${kb.map((b, i) => `
                 <div class="controls-binding-row">
-                  <div class="controls-keycap-cluster">${b.keys.map(k => `<kbd class="cyber-keycap">${escapeHtml(k)}</kbd>`).join('')}</div>
-                  <span class="controls-binding-label">${escapeHtml(b.label)}</span>
+                  <div class="controls-keycap-cluster">${b.keys.map(k => `<kbd class="cyber-keycap">${escapeHtml(capFor(k))}</kbd>`).join('')}</div>
+                  <span class="controls-binding-label">${escapeHtml(localControls.bindings[i] || b.label)}</span>
                 </div>
               `).join('')}
             </div>
           </div>
+          ${pad ? `
+          <div class="controls-group-box controls-group-box--keys">
+            <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.controller'))}</div>
+            <div class="controls-binding-list">
+              ${pad.map(([names, i]) => `
+                <div class="controls-binding-row">
+                  <div class="controls-keycap-cluster">${names.split(' ').map((k) => (k === '+' ? '<span>+</span>' : `<kbd class="cyber-keycap" data-pad-key="${escapeAttribute(k)}">${escapeHtml(k === 'Stick' ? i18n.t('common.player_controls.stick') : padName(k, currentPadMake()))}</kbd>`)).join('')}</div>
+                  <span class="controls-binding-label">${escapeHtml(String(localControls.bindings[i] || kb[i]?.label || '').replace(/\s*[(（][^)）]*[)）]\s*$/, ''))}</span>
+                </div>
+              `).join('')}
+            </div>
+          </div>` : ''}
           <div class="controls-group-box">
             <div class="controls-group-title">${escapeHtml(i18n.t('common.player_controls.mobile_touch_gestures'))}</div>
             <div class="touch-control-badge">
-              <span>${escapeHtml(this.game.controls.touch || 'Touchscreen Tap / Swipe')}</span>
-            </div>
-            <div class="controls-touch-summary">
-              ${escapeHtml(this.game.controls.summary || 'Tap or drag on the canvas to interact.')}
+              <span>${escapeHtml(localControls.touch || this.game.controls.touch || i18n.t('player.tap_drag'))}</span>
             </div>
           </div>
         </div>
       `;
     } else {
       controlsContent = `
-        <p class="controls-fallback-note">See in-game tutorial for controls and navigation instructions.</p>
+        <p class="controls-fallback-note">${escapeHtml(i18n.t('player.controls_in_game'))}</p>
       `;
     }
 
@@ -568,15 +633,12 @@ export class GamePlayerView {
         <div class="controls-card-header">
           <h2 class="player-section-heading">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor"><path d="M20 5H4c-1.1 0-1.99.9-1.99 2L2 17c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V7c0-1.1-.9-2-2-2zm-9 3h2v2h-2V8zm0 3h2v2h-2v-2zM8 8h2v2H8V8zm0 3h2v2H8v-2zm-1 2H5v-2h2v2zm0-3H5V8h2v2zm9 7H8v-2h8v2zm0-4h-2v-2h2v2zm0-3h-2V8h2v2zm3 3h-2v-2h2v2zm0-3h-2V8h2v2z"/></svg>
-            ${escapeHtml(i18n.t('common.player_controls.game_controls').toUpperCase())}
+            ${escapeHtml(i18n.t('common.player_controls.game_controls'))}
           </h2>
-          <span class="controls-opt-badge">
-            ${escapeHtml(i18n.t('common.player_controls.keyboard_touch_optimized').toUpperCase())}
-          </span>
         </div>
         ${controlsContent}
         <div class="controls-hotkeys-bar">
-          <span><strong class="controls-hotkeys-label">Player Hotkeys:</strong></span>
+          <span><strong class="controls-hotkeys-label">${escapeHtml(this._pageShortcutsLabel())}</strong></span>
           <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+F</kbd> ${escapeHtml(i18n.t('hud.fullscreen'))}</span>
           <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+T</kbd> ${escapeHtml(i18n.t('hud.theater'))}</span>
           <span><kbd class="cyber-keycap cyber-keycap--sm">Shift+C</kbd> ${escapeHtml(i18n.t('hud.lights_out'))}</span>
@@ -601,34 +663,37 @@ export class GamePlayerView {
         <!-- Cinema Lights-Out Ambient Backdrop (Inside page-container for matching stacking context) -->
         <div id="cinema-backdrop" class="cinema-backdrop"></div>
 
+        <!-- Soft blurred copy of the game's art that lights the top of the page -->
+        <div class="player-ambient" aria-hidden="true"><img class="player-ambient-img" src="/glow/${escapeAttribute(this.game.id)}.webp" alt="" width="96" height="54" decoding="async"></div>
+
         <!-- Back Navigation Row -->
         <div class="back-btn-container">
           <a href="/" data-link class="control-btn player-back-btn">
-            <svg viewBox="0 0 24 24" width="18" height="18"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-            ${escapeHtml(i18n.t('hud.back_to_dashboard'))}
+            <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+            <span>${escapeHtml(i18n.t('hud.back_to_dashboard'))}</span>
           </a>
         </div>
 
         ${this.challenge ? `
         <div id="challenge-mode-banner" class="glass-panel challenge-mode-banner">
           <div class="challenge-banner-info">
-            <span class="challenge-banner-icon">🎯</span>
+            <span class="challenge-banner-icon">${icon('target', 26)}</span>
             <div>
               <div id="challenge-banner-title" class="challenge-banner-title">
-                CHALLENGE MODE: BEAT ${escapeHtml(sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival').toUpperCase())}'S SCORE!
+                ${escapeHtml(i18n.t('player.challenge_title', { name: sanitizeNickname(this.challenge.challenger, 24, i18n.t('player.rival')) }))}
               </div>
               <div class="challenge-banner-sub">
-                Target Record: <strong class="challenge-target-val">${this.challenge.targetScore.toLocaleString()} PTS</strong> • Seed: <code>${escapeHtml(sanitizeSeed(this.challenge.seed, 64, 'daily') || 'daily')}</code>
+                ${escapeHtml(i18n.t('player.challenge_target'))}: <strong class="challenge-target-val">${escapeHtml(i18n.t('player.points', { score: i18n.formatNumber(this.challenge.targetScore) }))}</strong>
               </div>
             </div>
           </div>
           <span id="challenge-status-badge" class="challenge-status-badge ${challengeBadgeClass}">
-            ${this.challenge.status === 'VERIFIED' ? (this._challengeAlreadyConsumed ? '🔁 COMPLETED CHALLENGE' : '⚡ SIGNED CHALLENGE') : this.challenge.status === 'TAMPERED' ? '⚠️ UNVERIFIED RECORD' : this.challenge.status === 'EXPIRED' ? '⏳ EXPIRED CHALLENGE' : 'VERIFYING RECORD...'}
+            ${escapeHtml(i18n.t(this.challenge.status === 'VERIFIED' ? (this._challengeAlreadyConsumed ? 'player.badge_done' : 'player.badge_signed') : this.challenge.status === 'TAMPERED' ? 'player.badge_unverified' : this.challenge.status === 'EXPIRED' ? 'player.badge_expired' : 'player.badge_verifying'))}
           </span>
         </div>
         ` : ''}
 
-        <!-- Two-Column Stage Grid for Desktop Poki Parity -->
+        <!-- Two columns on a computer: the game and more games beside it -->
         ${(() => {
           const rawAspect = String(this.game?.aspectRatio || this.game?.aspect || (this.game?.orientation === 'portrait' ? '9 / 16' : '16 / 9')).trim().replace(/\s*:\s*/g, ' / ');
           const aspectMatch = rawAspect.match(/^(\d+(?:\.\d+)?)\s*\/\s*(\d+(?:\.\d+)?)$/);
@@ -643,26 +708,21 @@ export class GamePlayerView {
           return `
         <div class="player-stage-grid">
           <div class="player-stage-main">
+            <!-- Phone bar: above the game when upright, over a corner of it when sideways -->
+            <div class="pocket-console-hud" id="pocket-console-hud" role="toolbar" aria-label="${escapeAttribute(i18n.t('common.back_to_home'))}">
+              <a href="/" data-link class="pocket-hud-btn" id="pocket-back-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.back'))}" title="${escapeAttribute(i18n.t('pocket_hud.back'))}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+              </a>
+              <span class="pocket-hud-title">${escapeHtml(this.game.title)}</span>
+              <button type="button" class="pocket-hud-btn" id="pocket-mute-btn" aria-label="${escapeAttribute(pocketMuteLabel)}" aria-pressed="${isMutedNow ? 'true' : 'false'}" title="${escapeAttribute(pocketMuteLabel)}">
+                <svg viewBox="0 0 24 24" id="pocket-volume-icon" width="20" height="20" fill="currentColor" aria-hidden="true">${pocketMuteIcon}</svg>
+              </button>
+              <button type="button" class="pocket-hud-btn" id="pocket-fs-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.fullscreen'))}" title="${escapeAttribute(i18n.t('pocket_hud.fullscreen'))}">
+                <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
+              </button>
+            </div>
             <!-- Dynamic Game Player Iframe Container -->
-            <div class="iframe-container ${isPortraitViewport ? 'portrait-mode' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeAttribute(rawAspect)}; --game-thumb: ${safeThumbCss};">
-              <!-- Compact Pocket Console HUD (Mobile Portrait / Low-Height Landscape) -->
-              <div class="pocket-console-hud" id="pocket-console-hud" role="toolbar" aria-label="${escapeAttribute(i18n.t('common.back_to_home'))}">
-                <a href="/" data-link class="pocket-hud-btn" id="pocket-back-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.back'))}" title="${escapeAttribute(i18n.t('pocket_hud.back'))}">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
-                </a>
-                <button type="button" class="pocket-hud-btn" id="pocket-mute-btn" aria-label="${escapeAttribute(pocketMuteLabel)}" aria-pressed="${isMutedNow ? 'true' : 'false'}" title="${escapeAttribute(pocketMuteLabel)}">
-                  <svg viewBox="0 0 24 24" id="pocket-volume-icon" width="16" height="16" fill="currentColor" aria-hidden="true">${pocketMuteIcon}</svg>
-                </button>
-                <button type="button" class="pocket-hud-btn" id="pocket-fs-btn" aria-label="${escapeAttribute(i18n.t('pocket_hud.fullscreen'))}" title="${escapeAttribute(i18n.t('pocket_hud.fullscreen'))}">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
-                </button>
-              </div>
-              <!-- Built-In Speedrun Split Timer HUD -->
-              <div id="speedrun-hud-overlay" class="speedrun-hud-overlay hidden">
-                <div class="speedrun-hud-label">SPEEDRUN TIMER</div>
-                <div id="speedrun-time-val" class="speedrun-time-val">00:00.000</div>
-              </div>
-
+            <div class="iframe-container ${isPortraitViewport ? 'portrait-mode' : ''} ${this.game?.wideOnComputers === true ? 'wide-on-computers' : ''}" id="player-viewport-frame" style="--game-aspect: ${escapeAttribute(rawAspect)}; --game-thumb: ${safeThumbCss};">
               <!-- Clean loading overlay -->
               <div id="player-loading-overlay" class="player-loading-overlay">
                 <div class="player-loading-inner">
@@ -674,34 +734,34 @@ export class GamePlayerView {
               </div>
 
               <!-- In-Viewport Floating Pseudo-Fullscreen Exit Button -->
-              <button type="button" class="pseudo-fs-exit-btn hidden" id="pseudo-fs-exit-btn" aria-label="Exit Fullscreen">
+              <button type="button" class="pseudo-fs-exit-btn hidden" id="pseudo-fs-exit-btn" aria-label="${escapeAttribute(i18n.t('player.exit_fullscreen'))}">
                 <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M5 16h3v3h2v-5H5v2zm3-8H5v2h5V5H8v3zm6 11h2v-3h3v-2h-5v5zm2-14v3h3v2h-5V5h2z"/></svg>
-                <span>EXIT FULLSCREEN</span>
+                <span>${escapeHtml(i18n.t('player.exit_fullscreen'))}</span>
               </button>
 
               <!-- Accessible Keyboard Skip Bar (WCAG 2.1.2 No Keyboard Trap) -->
               <div class="canvas-a11y-bar">
-                <button type="button" class="skip-canvas-btn" id="skip-canvas-btn" aria-label="Skip game canvas and jump to controls">
-                  Skip Game Canvas to Controls (Tab to Mute &amp; Controls)
+                <button type="button" class="skip-canvas-btn" id="skip-canvas-btn">
+                  ${escapeHtml(i18n.t('player.skip_game'))}
                 </button>
                 <span class="sr-only" id="canvas-keyboard-help">
-                  In-game canvas active. Press Control+Alt+E or Escape at any time to return focus to portal controls.
+                  ${escapeHtml(i18n.t('player.keys_help'))}
                 </span>
               </div>
 
-              <div tabindex="0" id="iframe-sentinel-before" class="sr-only" aria-label="Game frame start boundary"></div>
+              <div tabindex="0" id="iframe-sentinel-before" class="sr-only" aria-label="${escapeAttribute(i18n.t('player.frame_start'))}"></div>
               <iframe 
                 src="${this._getIframeSrc()}" 
                 class="game-iframe" 
                 id="nexora-game-frame"
-                title="${escapeHtml(this.game.title)} Game Surface"
+                title="${escapeAttribute(this.game.title)}"
                 tabindex="0"
                 aria-describedby="canvas-keyboard-help"
                 sandbox="allow-scripts allow-pointer-lock allow-same-origin"
                 allow="fullscreen; gamepad; autoplay; vibrate; focus-without-user-activation"
                 allowfullscreen
               ></iframe>
-              <div tabindex="0" id="iframe-sentinel-after" class="sr-only" aria-label="Game frame end boundary"></div>
+              <div tabindex="0" id="iframe-sentinel-after" class="sr-only" aria-label="${escapeAttribute(i18n.t('player.frame_end'))}"></div>
             </div>`;
         })()}
 
@@ -713,17 +773,20 @@ export class GamePlayerView {
                     ${escapeHtml(this.game.title)}
                   </h1>
                   <span class="player-category-chip">
-                    ${escapeHtml(this.game.category)}
+                    ${escapeHtml(this._categoryLabel())}
                   </span>
+                  <span class="player-category-chip player-tool-chip">${escapeHtml(i18n.t('player.made_by_nexora'))}</span>
+                  ${this._starsChipMarkup()}
                 </div>
 
                 <!-- System Rating Buttons -->
                 <div class="player-rating-group">
                   <button class="player-rating-btn" id="ctrl-favorite-btn" title="${escapeAttribute(i18n.t('player.favorite_title'))}" aria-label="${escapeAttribute(i18n.t('player.favorite_title'))}" aria-pressed="false">
-                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                    <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
                   </button>
                   <button class="player-rating-btn" id="ctrl-like-btn" title="${escapeAttribute(i18n.t('player.like_title'))}" aria-label="${escapeAttribute(i18n.t('player.like_title'))}" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M1 21h4V9H1v12zm22-11c0-1.1-.9-2-2-2h-6.31l.95-4.57.03-.32c0-.41-.17-.79-.44-1.06L14.17 1 7.59 7.59C7.22 7.95 7 8.45 7 9v10c0 1.1.9 2 2 2h9c.83 0 1.54-.5 1.84-1.22l3.02-7.05c.09-.23.14-.47.14-.73v-2z"/></svg>
+                    <span id="ctrl-like-count" class="player-like-count"></span>
                   </button>
                   <button class="player-rating-btn" id="ctrl-dislike-btn" title="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-label="${escapeAttribute(i18n.t('player.dislike_title'))}" aria-pressed="false">
                     <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true"><path d="M15 3H6c-.83 0-1.54.5-1.84 1.22l-3.02 7.05c-.09.23-.14.47-.14.73v2c0 1.1.9 2 2 2h6.31l-.95 4.57-.03.32c0 .41.17.79.44 1.06L8.83 23l6.59-6.59c.37-.36.58-.86.58-1.41V5c0-1.1-.9-2-2-2zm4 0h4v12h-4V3z"/></svg>
@@ -732,38 +795,41 @@ export class GamePlayerView {
               </div>
 
               <div class="control-group">
-                <button class="control-btn" id="ctrl-mute-btn" title="Mute Game Volume (Shortcut: Shift+M)" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-mute-btn" title="${escapeAttribute(i18n.t('player.t_mute'))}" aria-label="${escapeAttribute(i18n.t('hud.mute'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" id="volume-icon" width="15" height="15" aria-hidden="true"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.mute'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-reload-btn" title="${escapeAttribute(i18n.t('hud.reload'))}" aria-label="${escapeAttribute(i18n.t('hud.reload'))}">
+                <button class="control-btn control-btn--icon" id="ctrl-reload-btn" title="${escapeAttribute(i18n.t('hud.reload'))}" aria-label="${escapeAttribute(i18n.t('hud.reload'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17.65 6.35C16.2 4.9 14.21 4 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg>
-                  ${escapeHtml(i18n.t('hud.reload'))}
+                  <span>${escapeHtml(i18n.t('hud.reload'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-speedrun-btn" title="${escapeAttribute(i18n.t('hud.timer'))}" aria-label="${escapeAttribute(i18n.t('hud.timer'))}" aria-pressed="false">
-                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M15 1H9v2h6V1zm-4 13h2V8h-2v6zm8.03-6.61l1.42-1.42c-.43-.51-.9-.99-1.41-1.41l-1.42 1.42A8.962 8.962 0 0 0 12 4c-4.97 0-9 4.03-9 9s4.02 9 9 9a8.994 8.994 0 0 0 7.03-14.61zM12 20c-3.87 0-7-3.13-7-7s3.13-7 7-7 7 3.13 7 7-3.13 7-7 7z"/></svg>
-                  <span>${escapeHtml(i18n.t('hud.timer'))}</span>
-                </button>
-                <button class="control-btn control-btn--primary" id="ctrl-fs-btn" title="Maximize Viewport (Shortcut: Shift+F)" aria-label="${escapeAttribute(i18n.t('hud.fullscreen'))}" aria-pressed="false">
+                <button class="control-btn control-btn--primary" id="ctrl-fs-btn" title="${escapeAttribute(i18n.t('player.t_fs'))}" aria-label="${escapeAttribute(i18n.t('hud.fullscreen'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.fullscreen'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-theater-btn" title="Toggle Theater Mode (Shortcut: Shift+T)" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-theater-btn" title="${escapeAttribute(i18n.t('player.t_theater'))}" aria-label="${escapeAttribute(i18n.t('hud.theater'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M19 6H5c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm0 10H5V8h14v8z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.theater'))}</span>
                 </button>
-                <button class="control-btn" id="ctrl-cinema-btn" title="Toggle Cinema Lights-Out Mode (Shortcut: Shift+C)" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false">
+                <button class="control-btn control-btn--icon" id="ctrl-cinema-btn" title="${escapeAttribute(i18n.t('player.t_lights'))}" aria-label="${escapeAttribute(i18n.t('hud.lights_out'))}" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="15" height="15" id="cinema-icon" aria-hidden="true"><path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.lights_out'))}</span>
                 </button>
-                ${this.game.supportsVirtualPad ? `
-                <button class="control-btn" id="ctrl-touch-btn" title="${escapeAttribute(i18n.t('player.touch_hud'))}" aria-label="${escapeAttribute(i18n.t('player.touch_hud'))}">
-                  ${escapeHtml(i18n.t('player.touch_hud'))}
-                </button>
-                ` : ''}
-                <button class="control-btn" id="ctrl-share-btn" title="Share Card (Shortcut: Shift+S)" aria-label="${escapeAttribute(i18n.t('hud.share'))}">
+                ${isLiveGame(this.game.id) && canPlayLive() ? `<button class="control-btn control-btn--live" id="ctrl-live-btn" title="${escapeAttribute(i18n.t('live.title'))}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="8" cy="8" r="3.5"/><circle cx="16.5" cy="8" r="3.5"/><path d="M1.5 19c0-3.6 2.9-6 6.500-6 1.700 0 3.200.5 4.300 1.500C13.400 13.500 14.900 13 16.500 13c3.400 0 6 2.400 6 6v1h-21z"/></svg>
+                  <span>${escapeHtml(i18n.t('live.button'))}</span>
+                </button>` : ''}
+                <button class="control-btn" id="ctrl-share-btn" title="${escapeAttribute(i18n.t('player.t_share'))}" aria-label="${escapeAttribute(i18n.t('hud.share'))}">
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
                   <span>${escapeHtml(i18n.t('hud.share'))}</span>
+                </button>
+                ${canFilm() ? `<button class="control-btn control-btn--icon control-btn--clip" id="ctrl-clip-btn" title="${escapeAttribute(i18n.t('clip.button'))}" aria-label="${escapeAttribute(i18n.t('clip.button'))}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17 10.5V7a1 1 0 0 0-1-1H4a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-3.5l4 4v-11l-4 4z"/></svg>
+                  <span>${escapeHtml(i18n.t('clip.button'))}</span>
+                </button>` : ''}
+                <button class="control-btn control-btn--icon control-btn--phone" id="ctrl-phone-btn" title="${escapeAttribute(i18n.t('phone.title'))}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M17 1H7c-1.1 0-2 .9-2 2v18c0 1.1.9 2 2 2h10c1.1 0 2-.9 2-2V3c0-1.1-.9-2-2-2zm0 17H7V4h10v14zm-3.5 3h-3v-1h3v1z"/></svg>
+                  <span>${escapeHtml(i18n.t('phone.title'))}</span>
                 </button>
               </div>
             </div>
@@ -781,51 +847,69 @@ export class GamePlayerView {
           </aside>
         </div>
 
-        <!-- Sponsor banner: a labelled link, never video or a third-party ad script -->
-        <div class="player-ad-wrap">
+        <!-- Sponsor banner: a labelled link, never video or a third-party ad script. Left out
+             when nothing is booked, so players never see a placeholder ad. -->
+        ${hasBannerToShow() ? `<div class="player-ad-wrap">
           <div id="nexora-banner-slot" class="nexora-ad-slot-wrapper ad-zone-leaderboard" data-game-id="${this.game ? escapeHtml(this.game.id) : 'portal'}" data-creator-id="${this.game ? escapeHtml(this.game.creator || '') : ''}" role="region" aria-label="Sponsor">
             <!-- Mounted dynamically with contain: layout size by mountBannerAd() -->
           </div>
-        </div>
+        </div>` : ''}
 
         <!-- Graphical Controls Diagram -->
         ${controlsMarkup}
+
+        <!-- Related Systems Carousel (Up Next) -->
+        ${relatedGames.length > 0 ? `
+        <div class="glass-panel related-section-card">
+          <h2 class="player-section-heading">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M4 4h7v7H4V4zm9 0h7v7h-7V4zM4 13h7v7H4v-7zm9 0h7v7h-7v-7z"/></svg>
+            ${escapeHtml(i18n.t('common.player_controls.more_games_like_this'))}
+          </h2>
+          <div class="related-scroller">
+            ${relatedMarkup}
+          </div>
+        </div>
+        ` : ''}
+
+        ${BUILD_KINDS[this.game.id] ? '<section class="glass-panel related-section-card" id="player-builds-row" hidden></section><div id="player-builds-near"></div>' : ''}
+
+        <!-- Pictures taken inside the game, further in than its first screen -->
+        <section class="glass-panel related-section-card" aria-labelledby="game-shots-title">
+          <h2 class="player-section-heading" id="game-shots-title">${escapeHtml(i18n.t('common.player_controls.pictures'))}</h2>
+          <div class="game-shots">
+            ${gameShots(this.game.id).map((shot, i) => `<img class="game-shot" src="${shot}" alt="${escapeAttribute(this.game.title)} ${i + 1}" width="800" height="450" loading="lazy" decoding="async">`).join('')}
+          </div>
+        </section>
+
+        <!-- Leaderboard -->
+        <div id="player-leaderboard-mount" class="player-widget-mount"></div>
 
         <!-- Under Player Metadata Description Sheet -->
         <div class="player-meta-grid">
           <div class="glass-panel player-sheet-card player-meta-col player-meta-col--about">
             <div>
-              <h2 class="player-section-heading">${escapeHtml(i18n.t('common.player_controls.about_game').toUpperCase())}</h2>
+              <h2 class="player-section-heading">${escapeHtml(i18n.t('common.player_controls.about_game'))}</h2>
               <p class="player-sheet-body">
-                ${escapeHtml(this.game.description)}
+                ${escapeHtml(this._gameLine())}
               </p>
-              ${this.game.howToPlay ? `
-              <h3 class="player-section-subhead">${escapeHtml(i18n.t('common.player_controls.how_to_play').toUpperCase())}</h3>
+              ${this._howToText() ? `
               <p class="player-sheet-body">
-                ${escapeHtml(this.game.howToPlay)}
+                ${escapeHtml(this._howToText())}
               </p>
               ` : ''}
             </div>
-            
-            <!-- High Score Personal Record Box -->
-            <div class="player-highscore-box">
-              <span class="player-record-label">${escapeHtml(i18n.t('common.player_controls.personal_record').toUpperCase())}</span>
-              <span class="player-record-val" id="player-record-val">
-                ${escapeHtml(String(Math.max(0, parseInt((() => { try { return localStorage.getItem(`nexora_highscore_${this.game.id}`); } catch (_) { return '0'; } })() || '0', 10) || 0)))}
-              </span>
-            </div>
           </div>
-          
+
           <div class="glass-panel player-meta-col">
             <div>
-              <div class="player-meta-label">Developer</div>
+              <div class="player-meta-label">${escapeHtml(i18n.t('player.made_by'))}</div>
               <div class="player-creator-row">
                 <div class="player-creator-name">${escapeHtml(this.game.creator)}</div>
                 <span class="kid-safe-chip">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
               </div>
             </div>
             <div>
-              <div class="player-meta-label">Tags</div>
+              <div class="player-meta-label">${escapeHtml(i18n.t('player.tags_label'))}</div>
               <div class="player-tags-list">
                 ${tagsMarkup}
               </div>
@@ -835,75 +919,107 @@ export class GamePlayerView {
 
         <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
         <section class="glass-panel game-faq-section" aria-label="${escapeAttribute(i18n.t('seo.faq_heading'))}">
-          <h2 class="player-section-heading">${escapeHtml(i18n.t('seo.faq_heading').toUpperCase())}</h2>
+          <h2 class="player-section-heading">${escapeHtml(i18n.t('seo.faq_heading'))}</h2>
           <div class="faq-list">
+            ${this._faq().map(([q, a]) => `
             <div class="faq-item">
-              <h3>${escapeHtml(i18n.t('seo.faq_q1', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(String(i18n.t('seo.faq_a1', { title: this.game.title, cat: this.game.category, controls: String((this.game.controls && (this.game.controls.summary || this.game.controls.touch)) || 'Touchscreen taps or keyboard arrows/WASD').trim().replace(/[.。]+$/, '') })).replace(/\.{2,}/g, '.'))}</p>
-            </div>
-            <div class="faq-item">
-              <h3>${escapeHtml(i18n.t('seo.faq_q2', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(i18n.t('seo.faq_a2', { title: this.game.title }))}</p>
-            </div>
-            <div class="faq-item">
-              <h3>${escapeHtml(i18n.t('seo.faq_q3', { title: this.game.title }))}</h3>
-              <p>${escapeHtml(i18n.t('seo.faq_a3', { title: this.game.title }))}</p>
-            </div>
+              <h3>${escapeHtml(q)}</h3>
+              <p>${escapeHtml(a)}</p>
+            </div>`).join('')}
           </div>
         </section>
 
-        <!-- Leaderboard & Reviews -->
-        <div id="player-leaderboard-mount" class="player-widget-mount"></div>
-        <div id="player-reviews-mount" class="player-widget-mount"></div>
-
-        <!-- Related Systems Carousel (Up Next) -->
-        ${relatedGames.length > 0 ? `
-        <div class="glass-panel related-section-card">
-          <h2 class="player-section-heading">
-            <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 17h-2v-2h2v2zm2.07-7.75l-.9.92C13.45 12.9 13 13.5 13 15h-2v-.5c0-1.1.45-2.1 1.17-2.83l1.24-1.26c.37-.36.59-.86.59-1.41 0-1.1-.9-2-2-2s-2 .9-2 2H7c0-2.76 2.24-5 5-5s5 2.24 5 5c0 1.04-.42 1.99-1.07 2.75z"/></svg>
-            ${escapeHtml(i18n.t('common.player_controls.more_games_like_this').toUpperCase())}
-          </h2>
-          <div class="related-scroller">
-            ${relatedMarkup}
-          </div>
-        </div>
-        ` : ''}
       </div>
     `;
   }
 
+
+  /** The short how-to line in the player's language, or the game's own text when none is written. */
+  _howToText() {
+    const key = `game_howto.${this.game?.id}`;
+    const val = i18n.t(key);
+    return typeof val === 'string' && val !== key ? val : (this.game?.howToPlay || '');
+  }
+
+  /**
+   * This game's control labels in the player's language (game_controls.<id> in the locale files).
+   * Missing pieces fall back to the English in games-db, so a new game still shows its controls.
+   */
+  /** "Page shortcuts:" heading for the Shift+key list, translated where a locale has it. */
+  _pageShortcutsLabel() {
+    const v = i18n.t('player.page_shortcuts');
+    return typeof v === 'string' && v !== 'player.page_shortcuts' ? v : 'Page shortcuts:';
+  }
+
+  _localControls() {
+    const key = `game_controls.${this.game?.id}`;
+    const val = i18n.t(key);
+    const obj = val && typeof val === 'object' ? val : {};
+    return {
+      bindings: Array.isArray(obj.bindings) ? obj.bindings : [],
+      touch: typeof obj.touch === 'string' ? obj.touch : '',
+      summary: typeof obj.summary === 'string' ? obj.summary : ''
+    };
+  }
+
+  /** The Star Road count for this game, beside its title. Built-in games only. */
+  /** The game's category in the player's language ("Racing" reads سباقات in Arabic). */
+  _categoryLabel() {
+    const raw = String(this.game?.category || '');
+    const key = `common.categories.${raw.toLowerCase()}`;
+    const label = raw ? i18n.t(key) : '';
+    return label && label !== key ? label : raw;
+  }
+
+  _starsChipMarkup() {
+    const road = StarRoad.forGame(this.game?.id);
+    const text = road.stars > 0 ? i18n.t('star_road.chip_count', { stars: road.stars, max: road.max }) : i18n.t('star_road.chip_new');
+    return `<span class="player-stars-chip${road.stars > 0 ? '' : ' player-stars-chip--new'}" id="player-stars-chip" title="${escapeAttribute(i18n.t('star_road.chip_title'))}">
+      <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+      <span id="player-stars-text">${escapeHtml(text)}</span>
+    </span>`;
+  }
+
+  _refreshStarsChip() {
+    const chip = document.getElementById('player-stars-chip');
+    const label = document.getElementById('player-stars-text');
+    if (!chip || !label) return;
+    const road = StarRoad.forGame(this.game?.id);
+    if (road.stars > 0) {
+      label.textContent = i18n.t('star_road.chip_count', { stars: road.stars, max: road.max });
+      chip.classList.remove('player-stars-chip--new');
+    }
+  }
+  _stopWaitingForLine() {
+    if (!this._onBackOnline) return;
+    window.removeEventListener('online', this._onBackOnline);
+    clearInterval(this._lineTimer);
+    this._onBackOnline = null;
+  }
+
   init() {
+    if (this._outOfReach && !this._isDisposed) {
+      // The browser says when the line is back. Not every one does, so look as well.
+      this._onBackOnline = () => {
+        this._stopWaitingForLine();
+        this.router?.handleRoute?.();
+      };
+      window.addEventListener('online', this._onBackOnline);
+      this._lineTimer = setInterval(() => { if (navigator.onLine) this._onBackOnline?.(); }, 2000);
+      return;
+    }
     if (!this.game || this._isDisposed || this.isMounting) return;
     this.isMounting = true;
     try {
-      // Sub-components instantiated on active mount to avoid memory leaks during router transitions
-    this.touchController = new TouchController({
-      getSessionNonce: () => this.sessionNonce
-    });
-    this.touchController.sessionNonce = this.sessionNonce;
-    this.touchController.gameSupportsVirtualPad = (this.game.supportsVirtualPad === true);
     const frameContainer = document.getElementById('player-viewport-frame');
     if (frameContainer) {
       const gameAspect = String(this.game?.aspectRatio || this.game?.aspect || (this.game?.orientation === 'portrait' ? '9 / 16' : '16 / 9'));
       if (frameContainer.style && typeof frameContainer.style.setProperty === 'function') {
         frameContainer.style.setProperty('--game-aspect', gameAspect);
       }
-      if (this.touchController.element && this.touchController.element.parentNode !== frameContainer) {
-        frameContainer.appendChild(this.touchController.element);
-      }
     }
-    // Mount TouchHUD ONLY on coarse-pointer mobile/tablet devices for titles designed for virtual gamepads (DEF-05-01, BRUTAL_24)
-    const isTouchDevice = (typeof window.matchMedia === 'function' && window.matchMedia('(pointer: coarse)').matches) ||
-      ('ontouchstart' in window && (navigator.maxTouchPoints || 0) > 0 && window.innerWidth <= 991);
-    if (isTouchDevice && this.game.supportsVirtualPad === true) {
-      this.touchController.show();
-    } else {
-      this.touchController.hide();
-    }
-
     try { this.shareCardModal = new ShareCardModal(); } catch (_) { this.shareCardModal = null; }
     try { this.leaderboard = new Leaderboard(this.game.id); } catch (_) { this.leaderboard = null; }
-    try { this.reviews = new Reviews(this.game.id); } catch (_) { this.reviews = null; }
 
     // Perform asynchronous challenge cryptographic verification (DEF-23-02, DEF-23-10)
     if (this.challenge) {
@@ -925,13 +1041,26 @@ export class GamePlayerView {
 
     // Dynamically update Search Engine Optimization tags & structured schema JSON-LD
     updatePageSEO(
-      `${this.game.title} - Play Free Online (Instant Play) | NexoraPlay`,
-      `Play ${this.game.title} for free instantly on NexoraPlay. A high-performance HTML5 game with instant play and no downloads. Mobile-optimized, ultra-smooth responsive controls.`,
-      this.game.thumbnail,
-      generateGameSchema(this.game)
+      i18n.t('seo.game_title', { title: this.game.title, site: 'NexoraPlay' }),
+      i18n.t('seo.game_desc', { title: this.game.title, site: 'NexoraPlay', desc: this._gameLine() }),
+      linkPicture(this.game),
+      generateGameSchema(this.game, this._faq())
     );
 
     this.iframeElement = document.getElementById('nexora-game-frame');
+    this._barRoom = roomForBar(document.querySelector('.player-wrapper'));
+    this._night = this._nightPart?.openNight(this) || null;
+    this._live?.show();
+    this._build?.show();
+    const near = document.getElementById('player-builds-near');
+    if (near && typeof IntersectionObserver === 'function') {
+      const watch = new IntersectionObserver((seen) => {
+        if (!seen.some((s) => s.isIntersecting)) return;
+        watch.disconnect();
+        part(() => import('../components/BuildBar.js')).then((m) => m.fillBuildsRow(document.getElementById('player-builds-row'), this.game.id)).catch(() => {});
+      }, { rootMargin: '300px' });
+      watch.observe(near);
+    }
     const loadingOverlay = document.getElementById('player-loading-overlay');
 
     // P1-40: Track privacy-compliant game open event
@@ -940,8 +1069,10 @@ export class GamePlayerView {
     // Best-effort signed run-token request for online leaderboard submissions
     this._requestRunToken();
 
-    // Mark as locally cached for offline mode filtering
-    this._safeStorageSet(`nexora_cached_${this.game.id}`, 'true');
+    // A game someone plays is kept on the device, so it opens without internet from then on
+    this._keepTimer = setTimeout(() => {
+      saveGames([this.game.id]).catch(() => {});
+    }, 6000);
 
     // Retrieve Global Volume mute settings from localStorage
     this.isMuted = this._safeStorageGet('nexora_game_muted') === 'true';
@@ -1044,7 +1175,6 @@ export class GamePlayerView {
             }
           }, 2500);
         }
-        this.speedrunStartTime = performance.now();
         this.isReloading = false;
         this._suppressNextLoadXp = false;
       };
@@ -1060,15 +1190,10 @@ export class GamePlayerView {
 
     // Attach control listeners
     const reloadBtn = document.getElementById('ctrl-reload-btn');
-    const speedrunBtn = document.getElementById('ctrl-speedrun-btn');
     const fsBtn = document.getElementById('ctrl-fs-btn');
 
     if (reloadBtn) {
       reloadBtn.addEventListener('click', () => this.reloadGame());
-    }
-
-    if (speedrunBtn) {
-      speedrunBtn.addEventListener('click', () => this.toggleSpeedrunTimer());
     }
 
     if (fsBtn) {
@@ -1115,11 +1240,16 @@ export class GamePlayerView {
       });
     }
 
-    const touchBtn = document.getElementById('ctrl-touch-btn');
-    if (touchBtn) {
-      touchBtn.addEventListener('click', () => {
-        this.touchController.toggle();
-      });
+    document.getElementById('ctrl-phone-btn')?.addEventListener('click', async () => {
+      const { openPhoneCode } = await part(() => import('../components/PhoneCode.js'));
+      openPhoneCode(this.game.title);
+    });
+
+    document.getElementById('ctrl-clip-btn')?.addEventListener('click', () => this._film());
+    document.getElementById('ctrl-live-btn')?.addEventListener('click', () => this.openLive());
+    if (isLiveGame(this.game.id)) {
+      if (invitedTo()) this.openLive(invitedTo());
+      else if (new URLSearchParams(window.location.search).get('online') === '1') this.openLive();
     }
 
     const shareBtn = document.getElementById('ctrl-share-btn');
@@ -1140,6 +1270,7 @@ export class GamePlayerView {
     if (skipCanvasBtn) {
       skipCanvasBtn.addEventListener('click', (e) => {
         e.preventDefault();
+        e.stopPropagation(); // a click on the stage around it hands the keys to the game
         const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
         if (targetBtn && typeof targetBtn.focus === 'function') {
           targetBtn.focus();
@@ -1242,7 +1373,7 @@ export class GamePlayerView {
         fsBtn.classList.toggle('active', isFs);
         fsBtn.setAttribute('aria-pressed', String(isFs));
         const label = fsBtn.querySelector('span');
-        if (label) label.textContent = isFs ? 'Exit Fullscreen' : 'Fullscreen';
+        if (label) label.textContent = isFs ? i18n.t('player.exit_fullscreen') : i18n.t('hud.fullscreen');
       }
     };
     document.addEventListener('fullscreenchange', this.onFullscreenChanged);
@@ -1284,7 +1415,7 @@ export class GamePlayerView {
             const targetBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
             if (targetBtn && typeof targetBtn.focus === 'function') {
               targetBtn.focus();
-              showToast('Game focus released. Keyboard controls focused.');
+              showToast(i18n.t('player.focus_released'));
             }
           }
         }
@@ -1319,12 +1450,9 @@ export class GamePlayerView {
     };
     window.addEventListener('blur', this._onWindowBlur);
 
-    // Mount Leaderboard and Reviews
+    // Mount Leaderboard
     const lbMount = document.getElementById('player-leaderboard-mount');
     if (lbMount && this.leaderboard) lbMount.appendChild(this.leaderboard.getElement());
-
-    const revMount = document.getElementById('player-reviews-mount');
-    if (revMount && this.reviews) revMount.appendChild(this.reviews.getElement());
 
     // System ratings click event handlers
     this.initRatings();
@@ -1383,20 +1511,6 @@ export class GamePlayerView {
 
       // Advance Daily Playtime Quest ('play_5_mins')
       QuestManager.recordPlayTime(1);
-
-      // Per-Game Playtime & Developer Revshare Attribution (DEF-MON-05)
-      try {
-        if (this.game && this.game.id) {
-          const ledgerKey = 'nexora_dev_ledger';
-          const parsedLedger = this._safeJsonParse(this._safeStorageGet(ledgerKey, '{}'), {});
-          const ledger = (parsedLedger && typeof parsedLedger === 'object' && !Array.isArray(parsedLedger)) ? parsedLedger : {};
-          const entry = ledger[this.game.id] || { minutes: 0, creator: this.game.creator || 'NexoraPlay' };
-          entry.minutes = (entry.minutes || 0) + 1;
-          entry.lastActive = Date.now();
-          ledger[this.game.id] = entry;
-          this._safeStorageSet(ledgerKey, JSON.stringify(ledger));
-        }
-      } catch (_) {}
 
       // Enforce daily heartbeat cap from xpRules.js
       const today = new Date().toISOString().split('T')[0];
@@ -1548,16 +1662,14 @@ export class GamePlayerView {
     }
 
     const selectors = [
-      '#nexora-next-game-drawer #drawer-play-now-btn',
-      '#nexora-next-game-drawer #drawer-cancel-btn',
       '#pseudo-fs-exit-btn',
       '#ctrl-fs-btn',
       '#ctrl-mute-btn',
       '#ctrl-reload-btn',
       '#ctrl-restart-btn',
-      '#ctrl-speedrun-btn',
       '#ctrl-theater-btn',
       '#ctrl-cinema-btn',
+      '#ctrl-live-btn',
       '#ctrl-share-btn',
       '.back-btn-container a[href="/"][data-link]',
       '.back-btn-container a[data-link]'
@@ -1609,7 +1721,7 @@ export class GamePlayerView {
     if (targets.length > 0) {
       this._setCouchHudFocus(targets[0]);
     }
-    showToast('Gamepad HUD: D-Pad select • A press • B resume game');
+    showToast(i18n.t('player.pad_menu', padWords()));
   }
 
   _exitCouchHudMode(restoreFrameFocus = true) {
@@ -1847,7 +1959,9 @@ export class GamePlayerView {
             action: btnAPressed || btnBPressed,
             select: !!buttons[8]?.pressed,
             chordHud,
-            pause: !chordHud && !!buttons[9]?.pressed   // Start / Options
+            pause: !chordHud && !!buttons[9]?.pressed,  // Start / Options
+            keys: this.game?.controls?.pad?.keys || null,  // this game's own button layout
+            make: padMake(gp.id)
           };
 
           // Deduplicate state strictly on inputs WITHOUT volatile timestamp (DEF-27-05)
@@ -1856,6 +1970,8 @@ export class GamePlayerView {
             `${commands.btnA ? 1 : 0}${commands.btnB ? 1 : 0}${commands.btnX ? 1 : 0}${commands.btnY ? 1 : 0}${commands.bumperL ? 1 : 0}${commands.bumperR ? 1 : 0}${commands.pause ? 1 : 0}`;
 
           if (stateHash !== this.lastGamepadStateHashes[slot]) {
+            this._onIframeInteraction(); // playing with a controller counts as playing
+            if (commands.up || commands.down || commands.left || commands.right || buttons.some((b) => b?.pressed)) backInView(this.iframeElement);
             try {
               this.iframeElement.contentWindow.postMessage({
                 type: 'NEXORA_GAMEPAD_INPUT',
@@ -1889,6 +2005,15 @@ export class GamePlayerView {
     };
 
     this.onGamepadConnected = () => {
+      // The list under the game names the buttons this controller really has
+      const make = currentPadMake();
+      document.querySelectorAll('.controls-diagram-card [data-pad-key]').forEach((el) => {
+        if (el.dataset.padKey !== 'Stick') el.textContent = padName(el.dataset.padKey, make);
+      });
+      if (!this._padGreeted && this.game?.controls?.pad) {
+        this._padGreeted = true;
+        showToast(i18n.t('player.pad_ready', padWords()));
+      }
       if (!this.gamepadRaf) {
         this.gamepadRaf = requestAnimationFrame(pollGamepad);
       }
@@ -1951,7 +2076,7 @@ export class GamePlayerView {
           currentFavs.push(this.game.id);
           favoriteBtn.classList.add('active');
           favoriteBtn.setAttribute('aria-pressed', 'true');
-          showToast(`Saved to My Collection`);
+          showToast(i18n.t('player.saved'));
           analytics.trackFavorite(this.game.id, true);
         }
         this._safeStorageSet('nexora_favorites', JSON.stringify(currentFavs));
@@ -1970,29 +2095,58 @@ export class GamePlayerView {
       dislikeBtn.classList.add('active');
     }
 
-    likeBtn.addEventListener('click', () => {
-      this._safeStorageSet(`nexora_rating_${this.game.id}`, 'like');
-      likeBtn.classList.add('active');
-      likeBtn.setAttribute('aria-pressed', 'true');
-      dislikeBtn.classList.remove('active');
-      dislikeBtn.setAttribute('aria-pressed', 'false');
-      this.focusGameFrame();
-    });
+    // Real votes, one per device: nothing shows until somebody has liked the game
+    const countEl = document.getElementById('ctrl-like-count');
+    const showCount = (n) => {
+      if (!countEl) return;
+      countEl.textContent = n > 0 ? i18n.formatNumber(n) : '';
+      likeBtn.classList.toggle('has-count', n > 0);
+    };
+    const url = `/api/games/${encodeURIComponent(this.game.id)}/like`;
+    const ask = async (init) => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
+      try {
+        const res = await fetch(url, init);
+        const data = res.ok ? await res.json() : null;
+        if (data && !this._isDisposed) showCount(Number(data.likes) || 0);
+      } catch (_) { /* the player's own mark stays, the count comes next time */ }
+    };
+    // The game comes first: the number is asked for once the page is quiet
+    setTimeout(() => { if (!this._isDisposed) ask(); }, 2500);
 
-    dislikeBtn.addEventListener('click', () => {
-      this._safeStorageSet(`nexora_rating_${this.game.id}`, 'dislike');
-      dislikeBtn.classList.add('active');
-      dislikeBtn.setAttribute('aria-pressed', 'true');
-      likeBtn.classList.remove('active');
-      likeBtn.setAttribute('aria-pressed', 'false');
+    let liked = savedRating === 'like';
+    const rate = (next) => {
+      const now = this._safeStorageGet(`nexora_rating_${this.game.id}`) === next ? '' : next; // pressed again: taken back
+      this._safeStorageSet(`nexora_rating_${this.game.id}`, now);
+      for (const [btn, name] of [[likeBtn, 'like'], [dislikeBtn, 'dislike']]) {
+        btn.classList.toggle('active', now === name);
+        btn.setAttribute('aria-pressed', String(now === name));
+      }
+      if ((now === 'like') !== liked) {
+        liked = now === 'like';
+        const on = liked;
+        Promise.resolve(StorageVault.getOrCreateDeviceId()).then((deviceId) => ask({ method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ deviceId, on }) })).catch(() => {});
+      }
       this.focusGameFrame();
-    });
+    };
+    likeBtn.addEventListener('click', () => rate('like'));
+    dislikeBtn.addEventListener('click', () => rate('dislike'));
   }
 
   /**
    * Safe reload with awaited teardown flush (eliminates VRAM leaks and race conditions)
    */
+  /** Play a friend on another device: the window for the link, or the answer to one. */
+  async openLive(code = '') {
+    if (this._live?.line) return;
+    const { LivePlay } = await part(() => import('../components/livePlay.js'));
+    if (this._isDisposed) return;
+    this._live = this._live || new LivePlay(this);
+    this._live.open(code);
+  }
+
   async reloadGame() {
+    if (this._live?.line && !this._live.starting) return; // the friend would wait for a game that began again alone
     if (this._isTearingDown || this.isReloading || this.isMounting || this._isDisposed || !this.iframeElement) return;
     this._isTearingDown = true;
     this.isReloading = true;
@@ -2039,19 +2193,9 @@ export class GamePlayerView {
     this._latestTelemetrySig = null;
     this._lastSubmittedScoreKey = null;
     this._lastSubmittedScoreAt = 0;
+    this._flushBoardScore();
     this._requestRunToken();
-    this.speedrunStartTime = performance.now();
-    this.speedrunFreezeTime = 0;
-    this.speedrunPausedAccumulator = 0;
-    this._speedrunPausedAt = 0;
     this.challengeBeaten = false;
-    if (this.speedrunRaf) {
-      cancelAnimationFrame(this.speedrunRaf);
-      this.speedrunRaf = null;
-    }
-    if (this.speedrunActive) {
-      this._startSpeedrunLoop();
-    }
     analytics.trackGameRestart(this.game.id);
     const loadingOverlay = document.getElementById('player-loading-overlay');
     if (loadingOverlay) {
@@ -2088,9 +2232,6 @@ export class GamePlayerView {
       for (let i = 0; i < 16; i++) nonceBytes[i] = Math.floor(Math.random() * 256);
     }
     this.sessionNonce = Array.from(nonceBytes).map(b => b.toString(16).padStart(2, '0')).join('');
-    if (this.touchController) {
-      this.touchController.sessionNonce = this.sessionNonce;
-    }
 
     // Clean 4-phase iframe replacement (P0-11: eliminates dirty iframe memory leaks)
     const container = document.getElementById('player-viewport-frame');
@@ -2114,7 +2255,7 @@ export class GamePlayerView {
       const newIframe = document.createElement('iframe');
       newIframe.id = 'nexora-game-frame';
       newIframe.className = 'game-iframe';
-      newIframe.title = `${this.game.title} Game Surface`;
+      newIframe.title = this.game.title;
       // Split-Trust Sandbox: curated /games/active/* retain allow-same-origin for NexoraSDK + assets; /c/* cartridges stay opaque
       newIframe.setAttribute('sandbox', 'allow-scripts allow-pointer-lock allow-same-origin');
       newIframe.setAttribute('allow', 'autoplay; fullscreen; gamepad; vibrate; focus-without-user-activation');
@@ -2155,14 +2296,9 @@ export class GamePlayerView {
           overlay.classList.remove('hidden');
           overlay.innerHTML = `
             <div class="glass-panel player-timeout-card">
-              <div class="player-timeout-icon">⚠️</div>
-              <h3 class="player-timeout-title">Game Boot Timeout</h3>
-              <p class="player-timeout-desc">
-                The game took longer than expected to launch. This may be due to a slow network connection or adblocker.
-              </p>
-              <button id="retry-boot-btn" class="control-btn active player-retry-btn">
-                🔄 Try Again
-              </button>
+              <h3 class="player-timeout-title">${escapeHtml(i18n.t('player.timeout_title'))}</h3>
+              <p class="player-timeout-desc">${escapeHtml(i18n.t('player.timeout_desc'))}</p>
+              <button type="button" id="retry-boot-btn" class="control-btn active player-retry-btn">${escapeHtml(i18n.t('player.timeout_retry'))}</button>
             </div>
           `;
           document.getElementById('retry-boot-btn')?.addEventListener('click', () => {
@@ -2174,48 +2310,11 @@ export class GamePlayerView {
   }
 
   /**
-   * Built-in Millisecond Speedrun Split Timer HUD
-   */
-  toggleSpeedrunTimer() {
-    this.speedrunActive = !this.speedrunActive;
-    const hud = document.getElementById('speedrun-hud-overlay');
-    const btn = document.getElementById('ctrl-speedrun-btn');
-    if (btn) {
-      btn.classList.toggle('active', this.speedrunActive);
-      btn.setAttribute('aria-pressed', String(this.speedrunActive));
-    }
-
-    if (this.speedrunActive) {
-      if (hud) hud.classList.remove('hidden');
-      if (!this.speedrunStartTime || this.speedrunFreezeTime) {
-        this.speedrunStartTime = performance.now();
-        this.speedrunFreezeTime = 0;
-        this.speedrunPausedAccumulator = 0;
-        this._speedrunPausedAt = 0;
-      }
-      this._startSpeedrunLoop();
-      showToast('⏱️ Speedrun Split Timer Activated');
-    } else {
-      if (hud) hud.classList.add('hidden');
-      if (this.speedrunRaf) {
-        cancelAnimationFrame(this.speedrunRaf);
-        this.speedrunRaf = null;
-      }
-    }
-    this.focusGameFrame();
-  }
-
-  /**
    * Fullscreen API Orchestrator with iOS Safari Pseudo-Fullscreen Fallback (P1-15)
    */
   toggleFullscreen() {
     const container = document.getElementById('player-viewport-frame');
     if (!container) return;
-
-    // Ensure virtual touch HUD resides inside container so it persists in native Fullscreen Top Layer (DEF-TC-01)
-    if (this.touchController && this.touchController.element && this.touchController.element.parentNode !== container) {
-      container.appendChild(this.touchController.element);
-    }
 
     const isFullscreen = document.fullscreenElement || 
                          document.webkitFullscreenElement || 
@@ -2250,9 +2349,9 @@ export class GamePlayerView {
       fsBtn.classList.add('active');
       fsBtn.setAttribute('aria-pressed', 'true');
       const label = fsBtn.querySelector('span');
-      if (label) label.textContent = 'Collapse';
+      if (label) label.textContent = i18n.t('player.exit_fullscreen');
     }
-    showToast('Expanded Viewport Engaged (Tap Exit Fullscreen or Esc to exit)');
+    showToast(i18n.t('player.expanded'));
   }
 
   _exitPseudoFullscreen(container) {
@@ -2286,10 +2385,10 @@ export class GamePlayerView {
       theaterBtn.classList.toggle('active', isTheater);
       theaterBtn.setAttribute('aria-pressed', String(isTheater));
       const label = theaterBtn.querySelector('span');
-      if (label) label.textContent = isTheater ? 'Exit Theater' : 'Theater';
+      if (label) label.textContent = isTheater ? i18n.t('player.exit_theater') : i18n.t('hud.theater');
     }
 
-    showToast(isTheater ? 'Theater Mode: Full-Bleed Viewport Engaged' : 'Standard Viewport Restored');
+    showToast(i18n.t(isTheater ? 'player.theater_on' : 'player.theater_off'));
     this.focusGameFrame();
   }
 
@@ -2303,10 +2402,10 @@ export class GamePlayerView {
       cinemaBtn.classList.toggle('active', isCinema);
       cinemaBtn.setAttribute('aria-pressed', String(isCinema));
       const label = cinemaBtn.querySelector('span');
-      if (label) label.textContent = isCinema ? 'Lights On' : 'Lights Out';
+      if (label) label.textContent = isCinema ? i18n.t('player.lights_on') : i18n.t('hud.lights_out');
     }
 
-    showToast(isCinema ? 'Cinema Lights Out: Ambilight ON' : 'Cinema Lights: Restored');
+    showToast(i18n.t(isCinema ? 'player.lights_dim_toast' : 'player.lights_on_toast'));
     this.focusGameFrame();
   }
 
@@ -2318,6 +2417,40 @@ export class GamePlayerView {
       ? document.activeElement
       : (document.getElementById('ctrl-share-btn') || this.iframeElement);
     this._openShareModal(capturedTrigger);
+  }
+
+  /** The first press starts filming the game, the second one ends it and shows the film (components/clipRecorder.js). */
+  async _film() {
+    const button = document.getElementById('ctrl-clip-btn'), clips = await part(() => import('../components/clipRecorder.js')).catch(() => null);
+    if (!clips || !button) return;
+    const words = button.querySelector('span');
+    if (button.dataset.filming) { clips.stopClip(); return; }
+    button.dataset.filming = '1';
+    const ok = await clips.startClip(this, {
+      tick: (s) => { words.textContent = `${i18n.t('clip.stop')} 0:${String(s).padStart(2, '0')}`; },
+      ending: () => { // the game waits meanwhile, and leaves the machine to the film
+        if (this._isDisposed) return;
+        button.disabled = true;
+        words.textContent = '…';
+        this._clipOpen = true;
+        this._syncPauseState({ allowResume: false });
+      },
+      done: (film) => {
+        button.disabled = this._clipOpen = false;
+        delete button.dataset.filming;
+        words.textContent = i18n.t('clip.button');
+        button.setAttribute('aria-label', i18n.t('clip.button'));
+        if (this._isDisposed || !button.isConnected) return;
+        if (film) {
+          this._clipOpen = true;
+          this._syncPauseState({ allowResume: false });
+          clips.showClip(this, film, () => { this._clipOpen = false; if (!this._isDisposed) this._syncPauseState({ allowResume: true }); });
+        } else { this._syncPauseState({ allowResume: true }); showToast(i18n.t('clip.failed')); }
+      }
+    });
+    if (!ok) { delete button.dataset.filming; if (!this._isDisposed) showToast(i18n.t('clip.failed')); return; }
+    button.setAttribute('aria-label', i18n.t('clip.stop'));
+    this.focusGameFrame();
   }
 
   _extractRawBitPackToken() {
@@ -2380,22 +2513,22 @@ export class GamePlayerView {
     }
 
     const badge = document.getElementById('challenge-status-badge');
-    if (!badge || badge.textContent.includes('CRUSHED')) return;
+    if (!badge || badge.classList.contains('status-crushed')) return;
 
     badge.classList.remove('status-verified', 'status-consumed', 'status-tampered', 'status-expired', 'status-verifying', 'status-crushed');
     if (this.challenge.status === 'VERIFIED') {
       if (alreadyConsumed) {
-        badge.textContent = '🔁 COMPLETED CHALLENGE';
+        badge.textContent = i18n.t('player.badge_done');
         badge.classList.add('status-consumed');
       } else {
-        badge.textContent = '⚡ SIGNED CHALLENGE';
+        badge.textContent = i18n.t('player.badge_signed');
         badge.classList.add('status-verified');
       }
     } else if (this.challenge.status === 'EXPIRED') {
-      badge.textContent = '⏳ EXPIRED CHALLENGE';
+      badge.textContent = i18n.t('player.badge_expired');
       badge.classList.add('status-expired');
     } else {
-      badge.textContent = '⚠️ UNVERIFIED RECORD';
+      badge.textContent = i18n.t('player.badge_unverified');
       badge.classList.add('status-tampered');
     }
   }
@@ -2458,8 +2591,7 @@ export class GamePlayerView {
 
     const rank = sanitizeNickname(this.leaderboard?.getMyRank() || 'Contender', 24, 'Contender');
     const activeSeed = sanitizeSeed(this.currentSessionSeed, 64, `${this.game.id}-daily`);
-    const liveRunDurationMs = this.speedrunFreezeTime || (this.speedrunStartTime ? this._getSpeedrunElapsedMs() : 0);
-    const runDurationMs = storedDur > 0 ? storedDur : liveRunDurationMs;
+    const runDurationMs = storedDur;
 
     verifyScore(this.game.id, rawScore, ts, seal, telemetryForVerify).then(async isSealValid => {
       if (this._isDisposed) return;
@@ -2535,7 +2667,7 @@ export class GamePlayerView {
       }, '*');
     }
 
-    showToast(this.isMuted ? 'Mute: Audio Silenced' : 'Unmute: Audio Restored');
+    showToast(i18n.t(this.isMuted ? 'player.audio_off' : 'player.audio_on'));
     this.focusGameFrame();
   }
 
@@ -2580,6 +2712,7 @@ export class GamePlayerView {
             this._readyFailsafeTimer = null;
           }
           this.isGameRunning = true;
+          this._roundOpen = false;
           this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
           this.isGamePaused = this._isAnyPaused();
           const overlay = document.getElementById('player-loading-overlay');
@@ -2632,7 +2765,7 @@ export class GamePlayerView {
             this._isGraphicsContextLost = true;
             this._lastContextLostToastAt = now;
             analytics.trackWebGLContextLoss(this.game?.id, data.payload);
-            showToast('⚠️ Graphics device reset by browser. Restoring...');
+            showToast(i18n.t('player.gfx_reset'));
           }
         }
         break;
@@ -2654,7 +2787,7 @@ export class GamePlayerView {
           if (this._isGraphicsContextLost || (now - this._lastContextRestoredToastAt) > 500) {
             this._isGraphicsContextLost = false;
             this._lastContextRestoredToastAt = now;
-            showToast('✅ Graphics restored.');
+            showToast(i18n.t('player.gfx_back'));
           }
         }
         break;
@@ -2669,7 +2802,7 @@ export class GamePlayerView {
             const muteBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
             if (muteBtn && typeof muteBtn.focus === 'function') {
               muteBtn.focus();
-              showToast('Game focus released. Keyboard controls focused.');
+              showToast(i18n.t('player.focus_released'));
             }
             break;
           }
@@ -2698,14 +2831,16 @@ export class GamePlayerView {
               document.exitFullscreen().catch(() => {});
               handledOverlay = true;
             }
-            if (!handledOverlay) {
+            // In a round Escape is the game's own pause key, and pressed again it goes on: the keyboard
+            // stays with the game. Before and after a round it leads out to the page's buttons.
+            if (!handledOverlay && !this._roundOpen) {
               const muteBtn = document.getElementById('ctrl-mute-btn') || document.querySelector('.control-bar button');
               if (muteBtn && typeof muteBtn.focus === 'function') {
                 muteBtn.focus();
-                showToast('Game focus released. Keyboard controls focused.');
+                showToast(i18n.t('player.focus_released'));
               }
             }
-          } else if (shiftKey && !ctrlKey && !metaKey && !altKey && typeof key === 'string') {
+          } else if (shiftKey && !ctrlKey && !metaKey && !altKey && typeof key === 'string' && !(this.isGameRunning && this._roundOpen && this._playsWithShift())) {
             const k = key.toLowerCase();
             if (k === 'f') this.toggleFullscreen();
             if (k === 't') this.toggleTheaterMode();
@@ -2719,28 +2854,25 @@ export class GamePlayerView {
       case GAME_TO_PORTAL.GAMEPLAY_START:
         {
           this.isGameRunning = true;
+          this._roundOpen = true;
+          const wasStarted = this._hasGameplayStarted;
           this._hasGameplayStarted = true;
           this._lastInteractionTs = Date.now();
           this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
           this.isGamePaused = this._isAnyPaused();
-          this.gameplayStartTime = performance.now();
-          this.speedrunStartTime = performance.now();
-          this.speedrunFreezeTime = 0;
-          this.speedrunPausedAccumulator = 0;
-          this._speedrunPausedAt = 0;
+          // Resuming after a pause sends this too: the round keeps the time it began
+          if (this._roundCompletedOnce || !wasStarted) this.gameplayStartTime = performance.now();
           if (this._roundCompletedOnce || (!this._activeRunToken && !this._runTokenPending)) {
             this._requestRunToken();
           }
           this._roundCompletedOnce = false;
-          if (this.speedrunActive) {
-            this._startSpeedrunLoop();
-          }
         }
         break;
       case 'NEXORA_GAMEPLAY_STOP':
       case GAME_TO_PORTAL.GAMEPLAY_STOP:
         {
           this.isGameRunning = false;
+          donePlaying();
         }
         break;
       case 'NEXORA_COMMERCIAL_BREAK':
@@ -2849,20 +2981,54 @@ export class GamePlayerView {
         {
           const levelScore = data.payload?.score ?? data.score ?? 0;
           const telemetry = this._extractIncomingTelemetry(data);
-          this.registerNewScore(levelScore, telemetry);
+          this.registerNewScore(levelScore, telemetry, { midRun: true });
           const xp = clampGameXp(data.payload?.xp ?? data.xp ?? 15);
           if (xp > 0 && typeof window.addPlayerXp === 'function') {
             window.addPlayerXp(xp);
           }
         }
         break;
+      case 'NEXORA_STARS':
+      case GAME_TO_PORTAL.STARS:
+        {
+          const now = performance.now();
+          if (now - (this._lastStarsTime || 0) < 800) break;
+          this._lastStarsTime = now;
+          const p = data.payload || data;
+          const gameId = this.game?.id;
+          if (!gameId) break;
+          const before = StarRoad.total();
+          const added = StarRoad.record(gameId, p.goal, p.stars, p.goalCount);
+          // a finished stage or level is real play: count it as played (recents, quests) now
+          if (added > 0 || Number(p.stars) > 0) this._commitActivePlayRewards();
+          if (added > 0) {
+            QuestManager.recordStar();
+            const total = before + added;
+            const xp = clampGameXp(added * XP_AWARDS.STAR_EARNED);
+            if (xp > 0 && typeof window.addPlayerXp === 'function') window.addPlayerXp(xp);
+            const passed = StarRoad.milestone(before).next;
+            const reached = passed && total >= passed.stars ? passed : null;
+            const line = reached
+              ? i18n.t('star_road.toast_title', { title: i18n.t(`star_road.titles.${reached.id}`), total })
+              : i18n.t('star_road.toast_added', { count: added, total });
+            showToast(line, { icon: 'star' });
+            this._refreshStarsChip();
+          }
+        }
+        break;
+      case 'NEXORA_LIVE':
+        this._live?.fromGame(data.payload || {});
+        break;
+
       case 'NEXORA_CANVAS_INTERACTION':
         this._sessionInteractionCount = (this._sessionInteractionCount || 0) + 1;
         this._lastInteractionTs = Date.now();
+        if (this.isGameRunning) stillPlaying();
         break;
       case 'NEXORA_GAME_OVER':
       case GAME_TO_PORTAL.GAME_OVER:
         {
+          this._roundOpen = false;
           const now = Date.now();
           // Debounce rapid multi-hit game over postMessages (minimum 1.5s separation)
           if (now - this._lastGameOverTime < 1500) break;
@@ -2870,19 +3036,17 @@ export class GamePlayerView {
 
           this.isGameRunning = false;
           this._roundCompletedOnce = true;
-          if (this.speedrunActive && !this.speedrunFreezeTime && this.speedrunStartTime) {
-            this.speedrunFreezeTime = this._getSpeedrunElapsedMs();
-          }
+          this._night?.over({ score: data.payload?.score ?? data.score ?? 0, winner: data.payload?.winner });
           awardRoundCompleted(this.game.id, window.addPlayerXp);
           const finalScore = data.payload?.score ?? data.score ?? 0;
           const telemetry = this._extractIncomingTelemetry(data);
           const accepted = this.registerNewScore(finalScore, telemetry);
+          this._flushBoardScore();
           const playDuration = (Date.now() - (this.loadStartTime || Date.now())) / 1000;
           analytics.trackGameOver(this.game.id, accepted ? finalScore : 0, playDuration);
 
-          // Record category play once >=15s active play elapsed (never auto-redirect or force NextGameDrawer/PAUSE_GAME on death)
+          // Record category play once >=15s active play elapsed (never auto-redirect or force PAUSE_GAME on death)
           this._recordSessionPlay(playDuration);
-          XPManager.flushPendingLevelUp();
         }
         break;
       case 'NEXORA_SUBMIT_SCORE':
@@ -3172,6 +3336,14 @@ export class GamePlayerView {
       case 'NEXORA_TRIGGER_HAPTIC':
         this._triggerHostHaptic(data.payload || {});
         break;
+      case 'NEXORA_BUILD':
+        part(() => import('../components/BuildBar.js')).then((m) => m.buildFromGame(this, data.payload || {})).catch(() => ({ ok: false }))
+          .then((said) => {
+            // In braces on purpose: Safari forgets who called when a function ends in this call, and the game
+            // then takes the message for one of its own and leaves it unread
+            this.iframeElement?.contentWindow?.postMessage({ type: 'NEXORA_BUILD_RESULT', payload: said, nonce: this.sessionNonce }, '*');
+          });
+        break;
       case 'NEXORA_SHARE_GAME_URL':
         {
           const rawQuery = String(data.payload?.query || '').trim();
@@ -3184,12 +3356,14 @@ export class GamePlayerView {
             : 'https://nexoraplay.pages.dev';
           const portalShareUrl = `${baseOrigin}/game/${encodeURIComponent(this.game.id)}${normalizedQuery}`;
           try {
-            if (typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
+            if (!this._build && typeof window !== 'undefined' && window.history && typeof window.history.replaceState === 'function') {
               const cleanPath = `/game/${encodeURIComponent(this.game.id)}`;
               const localizedPath = typeof this.router?.localizePath === 'function' ? this.router.localizePath(cleanPath) : cleanPath;
               window.history.replaceState(window.history.state || {}, '', `${localizedPath}${normalizedQuery}`);
             }
           } catch (_) {}
+          const text = String(data.payload?.text || '').slice(0, 200);
+          const toCopy = text && data.payload.copyWords === true ? `${text}\n${portalShareUrl}` : portalShareUrl; // a result goes along with its words
           const replyToFrame = (copied) => {
             try {
               this.iframeElement?.contentWindow?.postMessage({
@@ -3215,20 +3389,24 @@ export class GamePlayerView {
             }
           };
           if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-            navigator.clipboard.writeText(portalShareUrl)
+            navigator.clipboard.writeText(toCopy)
               .then(() => {
-                showToast('Challenge link copied! Share it with a friend.');
+                showToast(i18n.t('player.challenge_copied'));
                 replyToFrame(true);
               })
               .catch(() => {
-                const ok = fallbackTextareaCopy(portalShareUrl);
-                showToast(ok ? 'Challenge link copied!' : 'Challenge link ready in address bar!');
+                const ok = fallbackTextareaCopy(toCopy);
+                showToast(i18n.t(ok ? 'player.challenge_copied_short' : 'player.challenge_in_bar'));
                 replyToFrame(ok);
               });
           } else {
-            const ok = fallbackTextareaCopy(portalShareUrl);
-            showToast(ok ? 'Challenge link copied!' : 'Challenge link ready in address bar!');
+            const ok = fallbackTextareaCopy(toCopy);
+            showToast(i18n.t(ok ? 'player.challenge_copied_short' : 'player.challenge_in_bar'));
             replyToFrame(ok);
+          }
+          // On a phone the chats are one press away
+          if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
+            navigator.share({ title: this.game.title, ...(text && { text }), url: portalShareUrl }).catch(() => {});
           }
         }
         break;
@@ -3241,7 +3419,32 @@ export class GamePlayerView {
    * Processes score handshakes with Proof-of-Gameplay plausibility checks,
    * commits personal bests to localStorage with POG telemetry seals, and updates UI.
    */
-  registerNewScore(submittedScore, telemetry = {}) {
+  /**
+   * A level or stage finished while the run goes on: the world board hears about it once in a while,
+   * and always at the end of the run or when the player leaves. Every level would use up the hourly limit.
+   */
+  _holdBoardScore(board) {
+    this._heldBoard = board;
+    if (this._heldBoardTimer) return;
+    const wait = Math.max(3000, (this._boardPostedAt || -1e9) + 240000 - performance.now());
+    this._heldBoardTimer = setTimeout(() => this._flushBoardScore(), wait);
+  }
+
+  _flushBoardScore(leaving = false) {
+    if (this._heldBoard) this._postBoardScore(this._heldBoard, leaving);
+  }
+
+  _postBoardScore(board, leaving = false) {
+    if (this._heldBoardTimer) clearTimeout(this._heldBoardTimer);
+    this._heldBoardTimer = null;
+    const best = this._heldBoard && this._heldBoard.score > board.score ? this._heldBoard : board;
+    this._heldBoard = null;
+    this._boardPostedAt = performance.now();
+    if (!this.leaderboard || typeof this.leaderboard.submitGlobalScore !== 'function') return;
+    this.leaderboard.submitGlobalScore(best.score, { ...best.opts, runToken: best.opts.runToken || this._activeRunToken || undefined, leaving });
+  }
+
+  registerNewScore(submittedScore, telemetry = {}, { midRun = false } = {}) {
     const scoreCheck = validateScoreInput(submittedScore);
     if (!scoreCheck.valid || scoreCheck.value <= 0) {
       if (!scoreCheck.valid) {
@@ -3250,6 +3453,7 @@ export class GamePlayerView {
       return false;
     }
     const scoreVal = scoreCheck.value;
+    if (this._night || this._live?.line) return false; // two people take turns on this device: whose record would it be?
 
     const nowPerf = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
     const maxHostElapsed = Math.max(0, Math.floor(nowPerf - (this._bootPerfNow ?? nowPerf)));
@@ -3309,24 +3513,25 @@ export class GamePlayerView {
     ) {
       this.challengeBeaten = true;
       challengeBeatenThisRound = true;
+      window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'DARE_WON' }));
       if (fp) {
         markChallengeConsumed(fp, { gameId: this.game.id, score: scoreVal });
         this.challenge.alreadyClaimed = true;
         this._challengeAlreadyConsumed = true;
       }
-      const safeChallenger = sanitizeNickname(this.challenge.challenger, 24, 'Arcade Rival');
+      const safeChallenger = sanitizeNickname(this.challenge.challenger, 24, i18n.t('player.rival'));
       const badge = document.getElementById('challenge-status-badge');
       const title = document.getElementById('challenge-banner-title');
       if (badge) {
-        badge.textContent = '🏆 CHALLENGE CRUSHED!';
+        badge.textContent = i18n.t('player.badge_won');
         badge.classList.remove('status-verified', 'status-consumed', 'status-tampered', 'status-expired', 'status-verifying');
         badge.classList.add('status-crushed');
       }
       if (title) {
-        title.textContent = `VICTORY! YOU BEAT ${safeChallenger.toUpperCase()}'S ${this.challenge.targetScore.toLocaleString()} PTS!`;
+        title.textContent = i18n.t('player.victory_title', { name: safeChallenger, score: i18n.formatNumber(this.challenge.targetScore) });
         title.classList.add('is-victory');
       }
-      showToast(`🎯 CHALLENGE VICTORY! You beat ${safeChallenger}'s record with ${scoreVal} PTS!`);
+      if (!this._endCardTells()) showToast(i18n.t('player.victory_toast', { name: safeChallenger, score: i18n.formatNumber(scoreVal) }));
     }
 
     const gameId = this.game.id;
@@ -3361,11 +3566,10 @@ export class GamePlayerView {
       64,
       todayUtc
     );
-    if ((isNewPersonalBest || isNewDailyBest) && this.leaderboard && typeof this.leaderboard.submitGlobalScore === 'function') {
-      const runToken = this._activeRunToken || undefined;
-      this._activeRunToken = null;
-      const deviceId = StorageVault._cachedDeviceId || undefined;
-      this.leaderboard.submitGlobalScore(scoreVal, { seed: edgeSeed, durationMs, runToken, deviceId });
+    if (isNewPersonalBest || isNewDailyBest) {
+      const board = { score: scoreVal, opts: { seed: edgeSeed, durationMs, runToken: this._activeRunToken || undefined, deviceId: StorageVault._cachedDeviceId || undefined } };
+      if (midRun) this._holdBoardScore(board);
+      else this._postBoardScore(board);
     }
 
     if (isNewPersonalBest) {
@@ -3421,30 +3625,7 @@ export class GamePlayerView {
         detail: { gameId, score: scoreVal }
       }));
 
-      // 2. Commit to Profile scoreboards (safely initialize if profile doesn't exist yet)
-      let profileObj = { username: 'Player', highScores: {} };
-      try {
-        const rawProfile = this._safeStorageGet('nexora_user_profile', null);
-        if (rawProfile) {
-          const parsedProfile = this._safeJsonParse(rawProfile, null);
-          if (parsedProfile && typeof parsedProfile === 'object' && !Array.isArray(parsedProfile)) {
-            profileObj = parsedProfile;
-          }
-          if (!profileObj.highScores || typeof profileObj.highScores !== 'object') {
-            profileObj.highScores = {};
-          }
-        }
-        profileObj.highScores[gameId] = scoreVal;
-        this._safeStorageSet('nexora_user_profile', JSON.stringify(profileObj));
-      } catch (e) {
-        console.error('Scoreboard synchronization failed:', e);
-      }
-
       // 3. Update active DOM labels & re-render Leaderboard component
-      const recordValNode = document.getElementById('player-record-val');
-      if (recordValNode) {
-        recordValNode.textContent = String(scoreVal);
-      }
       if (this.leaderboard && typeof this.leaderboard.render === 'function') {
         try { this.leaderboard.render(); } catch (e) {}
       }
@@ -3465,7 +3646,7 @@ export class GamePlayerView {
       this.highScoreToastTimeout = setTimeout(() => {
         this.highScoreToastTimeout = null;
         if (this._isDisposed) return;
-        showToast(`🏆 New High Score: ${scoreVal}!`);
+        if (!this._endCardTells()) showToast(i18n.t('player.new_best', { score: i18n.formatNumber(scoreVal) }));
       }, 500);
     }
 
@@ -3475,23 +3656,6 @@ export class GamePlayerView {
   }
 
   _getGameHonestMeta(gameObj) {
-    let realAvg = null;
-    try {
-      const raw = this._safeStorageGet(`nexora_reviews_${gameObj.id}`, '');
-      if (raw) {
-        const list = this._safeJsonParse(raw, []);
-        if (Array.isArray(list) && list.length > 0) {
-          const valid = list.filter(r => Number.isFinite(Number(r?.rating)) && Number(r.rating) >= 1 && Number(r.rating) <= 5);
-          if (valid.length > 0) {
-            const sum = valid.reduce((acc, r) => acc + Number(r.rating), 0);
-            realAvg = (sum / valid.length).toFixed(1);
-          }
-        }
-      }
-    } catch (_) {}
-    if (realAvg) {
-      return { badge: `★ ${realAvg}`, ariaSuffix: `, Rated ${realAvg} stars` };
-    }
     if ((Array.isArray(gameObj.tags) && gameObj.tags.includes('2-player')) || Number(gameObj.players) >= 2) {
       return { badge: '2P', ariaSuffix: ', 2-Player' };
     }
@@ -3543,9 +3707,6 @@ export class GamePlayerView {
       this._safeStorageSet('nexora_recent_games', JSON.stringify(recentGames));
 
       QuestManager.recordGamePlay(this.game.id, this.game.category || '');
-      if (this.challenge || this.params?.queryMap?.daily === '1' || this._isDefaultDailySeedRun) {
-        QuestManager.recordDailyChallengePlay();
-      }
     } catch (err) {
       console.warn('Storage parsing error in active play handler:', err);
     }
@@ -3566,6 +3727,7 @@ export class GamePlayerView {
     if (!this.iframeElement || this._isDisposed) return;
     this._isTabHidden = (typeof document !== 'undefined') ? Boolean(document.hidden) : false;
     this._syncPauseState({ allowResume: !this._isTabHidden });
+    if (this._isTabHidden) this._flushBoardScore(true); // the tab may never come back
   }
 
   /**
@@ -3586,6 +3748,10 @@ export class GamePlayerView {
       console.log('Teardown active: purging client-side iframe memory...');
     }
     
+    clearTimeout(this._keepTimer);
+    this._night?.close();
+    this._live?.dispose();
+    this._stopWaitingForLine();
     // Clear pending toast timeouts & mount watchdog timer (DEF-11-03, DEF-11-05)
     if (this.highScoreToastTimeout) {
       clearTimeout(this.highScoreToastTimeout);
@@ -3612,19 +3778,10 @@ export class GamePlayerView {
     this._pendingScoreSealPromise = null;
     this._inAdBreak = false;
 
-    // Stop diagnostic ticking & speedrun timer
+    // Stop diagnostic ticking
     this.diagActive = false;
-    this.speedrunActive = false;
-    if (this.speedrunRaf) {
-      cancelAnimationFrame(this.speedrunRaf);
-      this.speedrunRaf = null;
-    }
 
     XPManager.flushPendingLevelUp();
-    const lingeringDrawer = document.getElementById('nexora-next-game-drawer');
-    if (lingeringDrawer && lingeringDrawer.parentNode) {
-      lingeringDrawer.parentNode.removeChild(lingeringDrawer);
-    }
 
     if (this._onWindowBlur) {
       window.removeEventListener('blur', this._onWindowBlur);
@@ -3670,26 +3827,18 @@ export class GamePlayerView {
       container.classList.remove('is-pseudo-fullscreen');
     }
 
-    if (this.touchController) {
-      this.touchController.destroy();
-      this.touchController = null;
-    }
-
     if (this.shareCardModal) {
       this.shareCardModal.destroy();
       this.shareCardModal = null;
     }
 
+    this._flushBoardScore();
     if (this.leaderboard && typeof this.leaderboard.destroy === 'function') {
       this.leaderboard.destroy();
       this.leaderboard = null;
     }
 
-    if (this.reviews && typeof this.reviews.destroy === 'function') {
-      this.reviews.destroy();
-      this.reviews = null;
-    }
-
+    donePlaying();
     if (this.playtimeHeartbeat) {
       clearInterval(this.playtimeHeartbeat);
       this.playtimeHeartbeat = null;
@@ -3747,6 +3896,7 @@ export class GamePlayerView {
   }
 
   destroy() {
+    this._barRoom?.();
     if (this.mountWatchdogTimer) {
       clearTimeout(this.mountWatchdogTimer);
       this.mountWatchdogTimer = null;

@@ -1,10 +1,6 @@
 import { showToast } from './Toast.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import {
-  signChallenge,
-  verifyChallenge,
-  verifyChallengeStatus,
-  verifyScore,
   sanitizeNickname,
   sanitizeSeed,
   sanitizeGameId,
@@ -14,7 +10,8 @@ import {
 import { i18n } from '../utils/i18n.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { XPManager } from '../utils/xpManager.js';
-import { SHARE_CARD_THEMES, getUnlockedShareThemes } from '../utils/xpRules.js';
+import { rankLabel } from '../utils/rankLabel.js';
+import { SHARE_CARD_THEMES, getRankForLevel, getUnlockedShareThemes } from '../utils/xpRules.js';
 import {
   GAME_ID_LOOKUP,
   computeAttestationSeal,
@@ -41,7 +38,7 @@ export {
 
 /**
  * Nexora Social Share Card Modal Component
- * Generates dynamic cyberpunk achievement cards with game canvas frame capture,
+ * Draws a score card from the game's cover art and the moment the run ended, with
  * Web Share API (navigator.share) integration, deterministic HMAC verification,
  * and automatic PNG download fallback.
  */
@@ -118,7 +115,7 @@ export class ShareCardModal {
         data-theme-id="${escapeAttribute(t.id)}"
         aria-pressed="${t.id === activeTheme.id ? 'true' : 'false'}"
         ${t.unlocked ? '' : 'disabled'}
-        title="${escapeAttribute(t.unlocked ? `${t.name} (${i18n.t('share.theme_unlocked', { lvl: t.minLevel })})` : `${t.name} — ${i18n.t('share.theme_locked', { lvl: t.minLevel })}`)}">
+        title="${escapeAttribute(t.unlocked ? `${t.name} (${i18n.t('share.theme_unlocked', { lvl: t.minLevel })})` : `${t.name}: ${i18n.t('share.theme_locked', { lvl: t.minLevel })}`)}">
         <span>${escapeHtml(t.name)}</span>
         ${t.unlocked ? '' : `<small>Lv.${t.minLevel}</small>`}
       </button>
@@ -139,10 +136,10 @@ export class ShareCardModal {
             <svg class="share-title-icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M18 16.08c-.76 0-1.44.3-1.96.77L8.91 12.7c.05-.23.09-.46.09-.7s-.04-.47-.09-.7l7.05-4.11c.54.5 1.25.81 2.04.81 1.66 0 3-1.34 3-3s-1.34-3-3-3-3 1.34-3 3c0 .24.04.47.09.7L8.04 9.81C7.5 9.31 6.79 9 6 9c-1.66 0-3 1.34-3 3s1.34 3 3 3c.79 0 1.5-.31 2.04-.81l7.12 4.16c-.05.21-.08.43-.08.65 0 1.61 1.31 2.92 2.92 2.92 1.61 0 2.92-1.31 2.92-2.92s-1.31-2.92-2.92-2.92z"/></svg>
             ${modalTitle}
           </h2>
-          <button type="button" class="close-btn" aria-label="Close modal">&times;</button>
+          <button type="button" class="close-btn" aria-label="${escapeAttribute(i18n.t('common.close'))}">&times;</button>
         </div>
         <div class="share-canvas-container">
-          <canvas id="share-canvas" width="600" height="340" role="img" aria-label="Generated social achievement card with player score and challenge details"></canvas>
+          <canvas id="share-canvas" class="share-canvas" width="1200" height="630" role="img" aria-label="${escapeAttribute(i18n.t('share.card_aria', { game: this.gameInfo?.title || 'NexoraPlay', score: i18n.formatNumber(this.score || 0) }))}"></canvas>
         </div>
         <div class="share-theme-section">
           <span class="share-theme-label">${themeLabel}:</span>
@@ -264,7 +261,7 @@ export class ShareCardModal {
         this.activeThemeId = nextId;
         try { localStorage.setItem('nexora_share_theme', nextId); } catch (_) {}
         this._renderThemeBar();
-        this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
+        this.drawCanvas(this.gameInfo, this.score);
       }
     });
 
@@ -281,17 +278,14 @@ export class ShareCardModal {
 
     // Share or copy seeded challenge link without yielding transient user gesture before navigator.share
     this.element.querySelector('#btn-copy-link').addEventListener('click', async () => {
-      const url = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
-      const linkPayload = {
-        title: `Challenge: Beat my score in ${this.gameInfo?.title || 'NexoraPlay'}!`,
-        text: `⚔️ I scored ${(this.score || 0).toLocaleString()} in ${this.gameInfo?.title || 'game'}! Beat my seeded run:`,
-        url
-      };
-      if (typeof navigator !== 'undefined' && navigator.share &&
+      const linkPayload = this._shareWords();
+      const { url } = linkPayload;
+      // On a phone the link goes to an app; on a computer it is copied, as everywhere else on the site
+      if (typeof navigator !== 'undefined' && navigator.share && window.matchMedia?.('(pointer: coarse)').matches &&
           (typeof navigator.canShare !== 'function' || navigator.canShare(linkPayload))) {
         try {
           await navigator.share(linkPayload);
-          showToast('🎯 Challenge Sent!');
+          showToast(i18n.t('common.share.link_shared'));
           return;
         } catch (err) {
           if (err && err.name === 'AbortError') return;
@@ -301,31 +295,31 @@ export class ShareCardModal {
     });
   }
 
+  /** What goes along with the link. Without a score there is nothing to beat, only a game to play. */
+  _shareWords() {
+    const game = this.gameInfo?.title || 'NexoraPlay';
+    const url = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
+    return this.score > 0
+      ? { title: i18n.t('share.beat_title', { game }), text: i18n.t('share.beat_text', { score: i18n.formatNumber(this.score), game }), url }
+      : { title: game, text: `${game}: ${i18n.t('share.score_zero_cta')}`, url };
+  }
+
   /**
    * Triggers the Web Share API (navigator.share) without losing transient user activation.
    * Leverages pre-rendered File and pre-calculated challenge URL for tick-0 execution.
    */
   async handleWebShare() {
-    const gameTitle = this.gameInfo?.title || 'Nexora Game';
-    const scoreVal = (this.score || 0).toLocaleString();
-    const shareUrl = this.cachedShareUrl || this.getSyncChallengeFallbackUrl();
-    const shareTitle = `${gameTitle} - High Score: ${scoreVal}`;
-    const shareText = `🏆 I scored ${scoreVal} in ${gameTitle} on NexoraPlay! Click my Challenge Link to beat my record:`;
+    const fullPayload = this._shareWords();
+    const { title: shareTitle, text: shareText, url: shareUrl } = fullPayload;
 
     if (typeof navigator !== 'undefined' && navigator.share) {
       try {
-        const fullPayload = {
-          title: shareTitle,
-          text: shareText,
-          url: shareUrl
-        };
-
         // Check exact filePayload with navigator.canShare to prevent dual files+url crashes on Windows/Android
         if (this.preRenderedFile && typeof navigator.canShare === 'function') {
           const filePayload = { ...fullPayload, files: [this.preRenderedFile] };
           if (navigator.canShare(filePayload)) {
             await navigator.share(filePayload);
-            showToast('Achievement Card Shared!');
+            showToast(i18n.t('common.share.shared'));
             return;
           }
           const filesOnlyPayload = {
@@ -335,14 +329,14 @@ export class ShareCardModal {
           };
           if (navigator.canShare(filesOnlyPayload)) {
             await navigator.share(filesOnlyPayload);
-            showToast('Achievement Card Shared!');
+            showToast(i18n.t('common.share.shared'));
             return;
           }
         }
 
         if (typeof navigator.canShare !== 'function' || navigator.canShare(fullPayload)) {
           await navigator.share(fullPayload);
-          showToast('Achievement Link Shared!');
+          showToast(i18n.t('common.share.link_shared'));
           return;
         }
       } catch (err) {
@@ -357,7 +351,7 @@ export class ShareCardModal {
     if (navigator.clipboard?.writeText) {
       navigator.clipboard.writeText(url).then(() => {
         const hasChallengeToken = url.includes('?challenge=') || url.includes('?c=');
-        showToast(hasChallengeToken ? '🎯 Challenge Link Copied! Send it to a friend to beat your score!' : '🔗 Game Link Copied!');
+        showToast(i18n.t(hasChallengeToken ? 'player.challenge_copied' : 'common.share.link_copied'));
       }).catch(() => {
         this.fallbackCopyText(url);
       });
@@ -373,10 +367,10 @@ export class ShareCardModal {
     const canvas = this.element.querySelector('#share-canvas');
     if (!canvas) return;
     const link = document.createElement('a');
-    link.download = `Nexora-${this.gameId || 'game'}-Score.png`;
+    link.download = `NexoraPlay-${this.gameId || 'game'}-score.png`;
     link.href = canvas.toDataURL('image/png');
     link.click();
-    showToast('Achievement Card Downloaded!');
+    showToast(i18n.t('common.share.downloaded'));
   }
 
   fallbackCopyText(text) {
@@ -388,9 +382,9 @@ export class ShareCardModal {
     ta.select();
     try {
       document.execCommand('copy');
-      showToast('Link Copied to Clipboard!');
+      showToast(i18n.t('common.share.copied'));
     } catch (_) {
-      showToast('Could not copy link automatically.');
+      showToast(i18n.t('common.share.copy_failed'));
     }
     if (ta.parentNode) document.body.removeChild(ta);
   }
@@ -403,7 +397,7 @@ export class ShareCardModal {
    * @param {string} [rankBadge='Operative'] - User rank tier
    * @param {string|null} [screenshotUrl=null] - Frame capture from postMessage
    * @param {string|null} [seed=null] - Active gameplay seed
-   * @param {number} [runDurationMs=0] - Speedrun run duration
+   * @param {number} [runDurationMs=0] - How long the run took
    * @param {boolean} [isVerifiedScore=false] - Whether local score seal was cryptographically verified
    */
   open(gameInfo, score, rankBadge = 'Contender', screenshotUrl = null, seed = null, runDurationMs = 0, isVerifiedScore = false, telemetry = {}, options = {}) {
@@ -437,16 +431,10 @@ export class ShareCardModal {
     this.bindEvents();
     this.element.classList.remove('hidden');
 
-    const activeDrawer = document.getElementById('nexora-next-game-drawer');
-    if (activeDrawer) {
-      activeDrawer.classList.remove('slide-in');
-      activeDrawer.classList.add('hidden');
-    }
-
-    this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
+    this.drawCanvas(this.gameInfo, this.score);
 
     // Announce share modal open to screen readers
-    announcer.announce(`Share modal opened for ${stripDangerousControlChars(gameInfo?.title || 'game')}. Score: ${this.score}.`, 'polite');
+    announcer.announce(`${i18n.t('share.opened')} ${i18n.t('share.card_aria', { game: stripDangerousControlChars(gameInfo?.title || 'NexoraPlay'), score: this.score })}`, 'polite');
 
     // Centralized FocusTrap activation
     if (this.focusTrap) {
@@ -471,7 +459,7 @@ export class ShareCardModal {
     if (!dataUrl) return;
     this.screenshotUrl = dataUrl;
     if (this.gameInfo) {
-      this.drawCanvas(this.gameInfo, this.score, this.rankBadge);
+      this.drawCanvas(this.gameInfo, this.score);
     }
   }
 
@@ -486,242 +474,295 @@ export class ShareCardModal {
     this.previousActiveElement = null;
   }
 
-  async drawCanvas(gameInfo, score, rankBadge) {
+  /**
+   * The picture players send: the game's drawn cover, their score, and a dare.
+   * 1200x630, the size chat apps and social sites show whole.
+   */
+  async drawCanvas(gameInfo, score) {
     const canvas = this.element.querySelector('#share-canvas');
     if (!canvas) return;
     const ctx = canvas.getContext('2d');
+    // A second call (new style, late screenshot) wins over one still waiting for its pictures
+    const turn = this._drawTurn = (this._drawTurn || 0) + 1;
 
-    // 1. Universal Multi-Script Typography Pipeline (DEF-I18N-05, DEF-26-02)
-    const FONT_TITLE = '800 26px "Outfit", "Noto Sans Arabic", "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const FONT_SCORE = '800 46px "Outfit", "Noto Sans Arabic", "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const FONT_BANNER = 'bold 12px "Outfit", "Noto Sans Arabic", "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const FONT_RANK = 'bold 16px "Outfit", "Noto Sans Arabic", "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const FONT_BODY = '14px "Outfit", "Noto Sans Arabic", "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const FONT_BRAND = 'bold 13px "Outfit", "Noto Sans Arabic", "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
-    const FONT_MONO = 'bold 11px ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace';
+    const stack = '"Noto Sans Arabic", "Noto Sans JP", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif';
+    const display = (size) => `800 ${size}px "Plus Jakarta Sans", ${stack}`;
+    const body = (size, weight = 600) => `${weight} ${size}px "Inter", ${stack}`;
 
-    // 2. Asynchronous Font Loading Barrier Synchronization (DEF-I18N-08)
+    const isRtl = i18n.isRTL();
+    const title = stripDangerousControlChars(gameInfo?.title || 'NexoraPlay');
+    const numericScore = Number(score) || 0;
+    const headline = numericScore > 0 ? i18n.formatNumber(numericScore) : i18n.t('share.score_zero_cta');
+    const label = numericScore > 0 ? i18n.t('share.card_score') : '';
+    let userProfile = {};
+    try {
+      userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}') || {};
+    } catch (_) {}
+    const player = sanitizeNickname(userProfile.username, 24, '');
+    // The rank they earned on the site, the same words their profile shows
+    const rank = rankLabel(getRankForLevel(XPManager.getLevel()).title);
+    const byline = [player, rank].filter(Boolean).join('  ·  ');
+    const dare = i18n.t(numericScore > 0 ? 'share.card_dare' : 'common.play_now');
+
+    // The fonts have to be there before a canvas can write with them
     if (typeof document !== 'undefined' && document.fonts) {
       try {
-        if (document.fonts.ready) {
-          await document.fonts.ready;
-        }
         if (typeof document.fonts.load === 'function') {
           await Promise.allSettled([
-            document.fonts.load(FONT_TITLE),
-            document.fonts.load(FONT_SCORE),
-            document.fonts.load(FONT_BODY)
+            document.fonts.load(display(48), `${title}${headline}${dare}NexoraPlay`),
+            document.fonts.load(body(26), `${label}${byline}`)
           ]);
         }
       } catch (_) {}
     }
+    const cover = await this._loadCover(gameInfo);
+    if (turn !== this._drawTurn) return;
 
-    const isRtl = typeof i18n !== 'undefined' ? i18n.isRTL() : false;
-    const width = 600;
-    const height = 340;
-
-    // Configure Context BiDi Alignment (DEF-I18N-05)
+    const width = 1200;
+    const height = 630;
+    const theme = this._getActiveTheme();
+    const flip = (x, w = 0) => (isRtl ? width - x - w : x);
     ctx.direction = isRtl ? 'rtl' : 'ltr';
     ctx.textAlign = isRtl ? 'right' : 'left';
 
-    const renderText = (text, ltrX, y) => {
-      const renderX = isRtl ? (width - ltrX) : ltrX;
-      ctx.fillText(text, renderX, y);
-    };
-
-    const activeTheme = this._getActiveTheme();
-
-    const renderCardContent = () => {
-      // Unlocked cosmetic Share Card frame border
-      ctx.strokeStyle = activeTheme.border;
-      ctx.lineWidth = 2;
-      ctx.shadowBlur = 0;
-      ctx.strokeRect(14, 14, 572, 312);
-
-      // Header Tag
-      ctx.fillStyle = this.isVerifiedScore ? activeTheme.accent : '#fbbf24';
-      ctx.font = FONT_MONO;
-      const rawStamp = this.isVerifiedScore
-        ? (typeof i18n !== 'undefined' ? i18n.t('share.verified_record') : 'NEXORAPLAY • VERIFIED CHALLENGE')
-        : (typeof i18n !== 'undefined' ? i18n.t('share.local_run') : 'NEXORAPLAY • ARCADE RECORD');
-      const stampText = String(rawStamp).replace(/^\[\s*NEXORA(?:\s+(?:ARCADE|OS))?\s*\/\/\s*/i, 'NEXORAPLAY • ').replace(/\s*\]$/, '');
-      renderText(stampText, 32, 44);
-
-      // Game Title
-      ctx.fillStyle = '#f8fafc';
-      ctx.font = FONT_TITLE;
-      const title = stripDangerousControlChars(gameInfo.title || 'Nexora Game').toUpperCase();
-      renderText(title, 32, 78);
-
-      // Category Badge
-      if (gameInfo.category) {
-        const catBadgeX = isRtl ? (width - 32 - 84) : 32;
-        ctx.fillStyle = 'rgba(37, 99, 235, 0.22)';
-        ctx.fillRect(catBadgeX, 90, 84, 20);
-        ctx.strokeStyle = 'rgba(96, 165, 250, 0.45)';
-        ctx.lineWidth = 1;
-        ctx.strokeRect(catBadgeX, 90, 84, 20);
-        ctx.fillStyle = '#93c5fd';
-        ctx.font = 'bold 10px sans-serif';
-        const prevAlign = ctx.textAlign;
-        ctx.textAlign = 'center';
-        ctx.fillText(stripDangerousControlChars(gameInfo.category).toUpperCase(), catBadgeX + 42, 104);
-        ctx.textAlign = prevAlign;
-      }
-
-      const numericScore = Number(score) || 0;
-      if (numericScore > 0) {
-        // High Score Banner
-        ctx.fillStyle = '#94a3b8';
-        ctx.font = FONT_BANNER;
-        const bannerText = typeof i18n !== 'undefined' ? i18n.t('common.share.high_score_record') : 'HIGH SCORE RECORD';
-        renderText(bannerText, 32, 140);
-
-        // Formatted Numeric Score
-        ctx.fillStyle = '#ffffff';
-        ctx.font = FONT_SCORE;
-        const formattedScore = typeof i18n !== 'undefined' ? i18n.formatNumber(numericScore) : numericScore.toLocaleString();
-        renderText(formattedScore, 32, 188);
-      } else {
-        // Challenge CTA when score is 0 rather than showing "HIGH SCORE RECORD: 0"
-        ctx.fillStyle = activeTheme.accent;
-        ctx.font = FONT_BANNER;
-        const zeroBanner = typeof i18n !== 'undefined' ? i18n.t('common.daily_challenge') : 'ARCADE CHALLENGE';
-        renderText(String(zeroBanner).toUpperCase(), 32, 140);
-
-        ctx.fillStyle = '#ffffff';
-        ctx.font = '800 30px "Outfit", "Noto Sans Arabic", "Noto Sans JP", system-ui, sans-serif';
-        const ctaText = typeof i18n !== 'undefined' ? i18n.t('share.score_zero_cta') : 'CHALLENGE A FRIEND';
-        renderText(ctaText, 32, 182);
-      }
-
-      // Rank Badge
-      ctx.fillStyle = '#fbbf24';
-      ctx.font = FONT_RANK;
-      const rawRankLabel = typeof i18n !== 'undefined' ? i18n.t('share.rank_tier') : 'Player Rank';
-      const rankLabel = rawRankLabel === 'Rank Tier' ? 'Player Rank' : rawRankLabel;
-      const safeRank = sanitizeNickname(rankBadge === 'Operative' ? 'Contender' : rankBadge, 24, 'Contender');
-      renderText(`${rankLabel}: ${safeRank}`, 32, 228);
-
-      // Player Name
-      ctx.fillStyle = '#cbd5e1';
-      ctx.font = FONT_BODY;
-      let userProfile = {};
-      try {
-        userProfile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-      } catch (_) {}
-      const pName = sanitizeNickname(userProfile.username, 24, 'Arcade Master');
-      const playerLabel = typeof i18n !== 'undefined' ? i18n.t('share.player') : 'Player';
-      renderText(`${playerLabel}: ${pName}`, 32, 260);
-
-      // Platform Footer Stamp
-      ctx.fillStyle = '#60a5fa';
-      ctx.font = FONT_BRAND;
-      renderText('NEXORAPLAY.PAGES.DEV', 392, 304);
-
-      ctx.fillStyle = '#64748b';
-      ctx.font = FONT_MONO;
-      const dateText = typeof i18n !== 'undefined' ? i18n.formatDate(new Date()) : new Date().toLocaleDateString();
-      renderText(dateText, 32, 304);
-
-      // Pre-encode canvas to Blob and File for instant zero-gesture-loss Web Share
-      if (typeof canvas.toBlob === 'function') {
-        canvas.toBlob((blob) => {
-          if (blob) {
-            try {
-              this.preRenderedFile = new File([blob], `Nexora-${this.gameId || 'game'}-Achievement.png`, { type: 'image/png' });
-            } catch (_) {}
-          }
-        }, 'image/png');
-      }
-    };
-
-    const drawVignetteAndContent = () => {
-      // Apply dark cyber vignette overlay for pristine text readability
-      const grad = ctx.createLinearGradient(0, 0, 600, 340);
-      grad.addColorStop(0, 'rgba(7, 9, 14, 0.92)');
-      grad.addColorStop(0.45, 'rgba(7, 9, 14, 0.78)');
-      grad.addColorStop(1, 'rgba(7, 9, 14, 0.94)');
-      ctx.fillStyle = grad;
-      ctx.fillRect(0, 0, 600, 340);
-
-      renderCardContent();
-    };
-
+    this._drawBackdrop(ctx, theme, cover, { width, height, flip });
     if (this.screenshotUrl) {
-      // Composite actual game iframe frame capture with off-thread createImageBitmap decoding
-      let drawn = false;
-      if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
-        let bitmap = null;
-        try {
-          const res = await fetch(this.screenshotUrl);
-          const blob = await res.blob();
-          bitmap = await createImageBitmap(blob);
-          ctx.drawImage(bitmap, 0, 0, 600, 340);
-          drawn = true;
-          drawVignetteAndContent();
-        } catch (_) {
-          // Fallback to HTMLImageElement + decode() below
-        } finally {
-          if (bitmap && typeof bitmap.close === 'function') {
-            try { bitmap.close(); } catch (_) {}
-          }
-        }
-      }
+      await this._drawMoment(ctx, { width, height, isRtl, stillMine: () => turn === this._drawTurn });
+      if (turn !== this._drawTurn) return;
+    }
 
-      if (!drawn) {
-        try {
-          const img = new Image();
-          img.decoding = 'async';
-          await new Promise((resolve, reject) => {
-            img.onload = () => resolve();
-            img.onerror = (e) => reject(e || new Error('Screenshot load failed'));
-            img.src = this.screenshotUrl;
-          });
-          if (typeof img.decode === 'function') {
-            try { await img.decode(); } catch (_) {}
-          }
-          ctx.drawImage(img, 0, 0, 600, 340);
-          drawn = true;
-          drawVignetteAndContent();
-        } catch (_) {
-          // Fallback to procedural background if image fails
-          this.drawProceduralBackground(ctx);
-          renderCardContent();
-        }
-      }
+    const LEFT = 64;
+    const ROOM = 540; // how wide a line may run before it meets the picture
+    const write = (text, y) => ctx.fillText(text, flip(LEFT), y);
+    const fitted = (text, font, size, least) => {
+      let px = size;
+      ctx.font = font(px);
+      while (px > least && ctx.measureText(text).width > ROOM) { px -= 4; ctx.font = font(px); }
+      return px;
+    };
+
+    this._drawBrand(ctx, flip(LEFT, 52), 52, display(34), { isRtl, flip, x: LEFT + 68 });
+
+    ctx.fillStyle = '#ffffff';
+    fitted(title, display, 56, 36);
+    write(title, 228);
+
+    if (label) {
+      ctx.fillStyle = theme.accent;
+      ctx.font = body(28, 700);
+      write(label, 300);
+      ctx.fillStyle = '#ffffff';
+      fitted(headline, display, 132, 64);
+      write(headline, 420);
     } else {
-      // Draw procedural cyberpunk grid background
-      this.drawProceduralBackground(ctx);
-      renderCardContent();
+      ctx.fillStyle = theme.accent;
+      fitted(headline, display, 64, 36);
+      write(headline, 350);
+    }
+
+    if (byline) {
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.82)';
+      fitted(byline, body, 28, 20);
+      write(byline, label ? 474 : 410);
+    }
+
+    // The dare, on a button in the card's own color
+    ctx.font = display(28);
+    const pill = Math.min(ROOM, ctx.measureText(dare).width + 56);
+    ctx.fillStyle = theme.accent;
+    this._roundRect(ctx, flip(LEFT, pill), 512, pill, 62, 31);
+    ctx.fill();
+    ctx.fillStyle = '#0b0a14';
+    ctx.textAlign = 'center';
+    ctx.fillText(dare, flip(LEFT, pill) + pill / 2, 553);
+    ctx.textAlign = isRtl ? 'right' : 'left';
+
+    // Ready as a file before anyone presses Share, so the press itself never has to wait
+    if (typeof canvas.toBlob === 'function') {
+      canvas.toBlob((blob) => {
+        if (!blob || turn !== this._drawTurn) return;
+        try {
+          this.preRenderedFile = new File([blob], `NexoraPlay-${this.gameId || 'game'}-score.png`, { type: 'image/png' });
+        } catch (_) {}
+      }, 'image/png');
     }
   }
 
-  drawProceduralBackground(ctx) {
-    const theme = this._getActiveTheme();
-    const bgGrad = ctx.createLinearGradient(0, 0, 0, 340);
-    bgGrad.addColorStop(0, theme.bgTop);
-    bgGrad.addColorStop(1, theme.bgBottom);
-    ctx.fillStyle = bgGrad;
-    ctx.fillRect(0, 0, 600, 340);
+  /** The game's cover art in its larger size, or null when it has none or it will not load. */
+  async _loadCover(gameInfo) {
+    const src = String(gameInfo?.thumbnail || '');
+    if (!src.startsWith('/') || typeof Image === 'undefined') return null;
+    if (this._cover && this._cover.src === src) return this._cover.img;
+    const large = src.replace(/^(\/thumbs\/[a-z0-9-]+)\.webp$/, '$1-lg.webp');
+    const load = (url) => new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => resolve(img);
+      img.onerror = () => resolve(null);
+      img.src = url;
+    });
+    const img = (await load(large)) || (large !== src ? await load(src) : null);
+    this._cover = { src, img };
+    return img;
+  }
 
-    // Subtle geometric grid matching unlocked frame theme
-    ctx.strokeStyle = theme.grid;
-    ctx.lineWidth = 1;
-    for (let i = 0; i < 600; i += 24) {
-      ctx.beginPath(); ctx.moveTo(i, 0); ctx.lineTo(i, 340); ctx.stroke();
-    }
-    for (let i = 0; i < 340; i += 24) {
-      ctx.beginPath(); ctx.moveTo(0, i); ctx.lineTo(600, i); ctx.stroke();
-    }
+  _roundRect(ctx, x, y, w, h, r) {
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') { ctx.roundRect(x, y, w, h, r); return; }
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+  }
 
-    // Ambient radial glow in upper-right
-    const radial = ctx.createRadialGradient(500, 60, 10, 500, 60, 200);
-    radial.addColorStop(0, theme.glow);
-    radial.addColorStop(0.5, 'rgba(37, 99, 235, 0.08)');
-    radial.addColorStop(1, 'transparent');
-    ctx.fillStyle = radial;
-    ctx.fillRect(0, 0, 600, 340);
+  /** Style color on the side of the words, the cover art on the other, one melting into the other. */
+  _drawBackdrop(ctx, theme, cover, { width, height, flip }) {
+    const ground = ctx.createLinearGradient(0, 0, 0, height);
+    ground.addColorStop(0, theme.bgTop);
+    ground.addColorStop(1, theme.bgBottom);
+    ctx.fillStyle = ground;
+    ctx.fillRect(0, 0, width, height);
+
+    const from = 460;
+    const artW = width - from;
+    if (cover) {
+      const k = Math.max(artW / cover.width, height / cover.height);
+      const sw = artW / k;
+      const sh = height / k;
+      ctx.drawImage(cover, (cover.width - sw) / 2, (cover.height - sh) / 2, sw, sh, flip(from, artW), 0, artW, height);
+      const melt = ctx.createLinearGradient(flip(from), 0, flip(from + 330), 0);
+      melt.addColorStop(0, theme.bgTop);
+      melt.addColorStop(0.35, this._fade(theme.bgTop, 0.82));
+      melt.addColorStop(1, this._fade(theme.bgTop, 0));
+      ctx.fillStyle = melt;
+      ctx.fillRect(flip(from, 330), 0, 330, height);
+    }
+    const glow = ctx.createRadialGradient(flip(120), height, 20, flip(120), height, 560);
+    glow.addColorStop(0, theme.glow);
+    glow.addColorStop(1, this._fade(theme.bgTop, 0));
+    ctx.fillStyle = glow;
+    ctx.fillRect(0, 0, width, height);
+    ctx.fillStyle = theme.accent;
+    ctx.fillRect(flip(0, 12), 0, 12, height);
+  }
+
+  /** '#0a1220' at some strength, for a gradient that ends in nothing without passing through grey. */
+  _fade(hex, alpha) {
+    const n = parseInt(String(hex).slice(1), 16) || 0;
+    return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${alpha})`;
+  }
+
+  /** The mark and the name, as in the site's header. */
+  _drawBrand(ctx, x, size, font, { isRtl, flip, x: nameX }) {
+    const top = 56;
+    const k = size / 100;
+    const tile = ctx.createLinearGradient(x, top, x + size, top + size);
+    tile.addColorStop(0, '#3f7bff');
+    tile.addColorStop(1, '#6a35ee');
+    ctx.fillStyle = tile;
+    this._roundRect(ctx, x, top, size, size, 24 * k);
+    ctx.fill();
+    ctx.strokeStyle = '#ffffff';
+    ctx.lineWidth = 14 * k;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(x + 29 * k, top + 74 * k);
+    ctx.lineTo(x + 29 * k, top + 32 * k);
+    ctx.lineTo(x + 70 * k, top + 74 * k);
+    ctx.lineTo(x + 70 * k, top + 42 * k);
+    ctx.stroke();
+    ctx.fillStyle = '#ffc53d';
+    ctx.beginPath();
+    ctx.arc(x + 70 * k, top + 28 * k, 11.5 * k, 0, Math.PI * 2);
+    ctx.fill();
+
+    // "NexoraPlay" reads left to right in every language
+    ctx.font = font;
+    ctx.direction = 'ltr';
+    ctx.textAlign = 'left';
+    const first = ctx.measureText('Nexora').width;
+    const all = first + ctx.measureText('Play').width;
+    const start = flip(nameX, all);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillText('Nexora', start, top + 38);
+    ctx.fillStyle = '#a99bff';
+    ctx.fillText('Play', start + first, top + 38);
+    ctx.direction = isRtl ? 'rtl' : 'ltr';
+    ctx.textAlign = isRtl ? 'right' : 'left';
+  }
+
+  /** A 3D game can hand over a see-through or one-color frame: that is no photo worth showing. */
+  _looksEmpty(shot) {
+    try {
+      const probe = document.createElement('canvas');
+      probe.width = 24;
+      probe.height = 24;
+      const c = probe.getContext('2d', { willReadFrequently: true });
+      c.drawImage(shot, 0, 0, 24, 24);
+      const px = c.getImageData(0, 0, 24, 24).data;
+      let clear = 0;
+      let dark = 255;
+      let light = 0;
+      for (let i = 0; i < px.length; i += 4) {
+        if (px[i + 3] < 200) { clear++; continue; }
+        const l = px[i] * 0.3 + px[i + 1] * 0.59 + px[i + 2] * 0.11;
+        dark = Math.min(dark, l);
+        light = Math.max(light, l);
+      }
+      return clear > 58 || light - dark < 14;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  /** The moment the run ended, as a small photo leaning on the cover art. */
+  async _drawMoment(ctx, { width, height, isRtl, stillMine }) {
+    let shot = null;
+    try {
+      if (typeof createImageBitmap === 'function' && typeof fetch === 'function') {
+        const res = await fetch(this.screenshotUrl);
+        shot = await createImageBitmap(await res.blob());
+      }
+    } catch (_) {
+      shot = null;
+    }
+    if (!shot && typeof Image !== 'undefined') {
+      shot = await new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = this.screenshotUrl;
+      });
+    }
+    if (!shot) return;
+    try {
+      if (stillMine() && shot.width > 0 && shot.height > 0 && !this._looksEmpty(shot)) {
+        const k = Math.min(330 / shot.width, 250 / shot.height);
+        const w = shot.width * k;
+        const h = shot.height * k;
+        const edge = 9;
+        ctx.save();
+        ctx.translate(isRtl ? 56 + edge + w / 2 : width - 56 - edge - w / 2, height - 52 - edge - h / 2);
+        ctx.rotate(isRtl ? -0.05 : 0.05);
+        ctx.shadowColor = 'rgba(0, 0, 0, 0.5)';
+        ctx.shadowBlur = 30;
+        ctx.shadowOffsetY = 10;
+        ctx.fillStyle = '#ffffff';
+        this._roundRect(ctx, -w / 2 - edge, -h / 2 - edge, w + edge * 2, h + edge * 2, 12);
+        ctx.fill();
+        ctx.shadowColor = 'transparent';
+        ctx.shadowBlur = 0;
+        ctx.shadowOffsetY = 0;
+        ctx.drawImage(shot, -w / 2, -h / 2, w, h);
+        ctx.restore();
+      }
+    } finally {
+      if (typeof shot.close === 'function') {
+        try { shot.close(); } catch (_) {}
+      }
+    }
   }
 
   destroy() {

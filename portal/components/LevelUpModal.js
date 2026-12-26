@@ -15,7 +15,10 @@ import { triggerConfetti } from '../utils/confetti.js';
 import { FocusTrap, announcer } from '../utils/a11y.js';
 import { getPortalHostAudioContext, isUiSoundActive } from '../utils/audioSynth.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
-import { SHARE_CARD_THEMES } from '../utils/xpRules.js';
+import { i18n } from '../utils/i18n.js';
+import { icon } from '../utils/icons.js';
+import { rankLabel } from '../utils/rankLabel.js';
+import { SHARE_CARD_THEMES, RANK_TIERS } from '../utils/xpRules.js';
 
 export class LevelUpModal {
   /**
@@ -58,7 +61,7 @@ export class LevelUpModal {
       // Procedural Web Audio fanfare chime multiplexed via shared host singleton (DEF-20-03, DEF-04-03)
       const ctx = getPortalHostAudioContext();
       if (!ctx) return;
-      if (ctx.state === 'suspended') {
+      if (/^(?:suspended|interrupted)$/.test(ctx.state)) {
         ctx.resume().catch(() => {});
       }
 
@@ -103,54 +106,41 @@ export class LevelUpModal {
     this.element.setAttribute('aria-labelledby', 'level-up-heading-id');
     this.element.setAttribute('aria-describedby', 'level-up-desc-id');
 
-    const matchedTheme = SHARE_CARD_THEMES.find(t => t.id === this.rank.shareThemeId);
-    const rankTitleSafe = escapeHtml(this.rank.title || 'Grid Runner');
-    const perkTitleSafe = escapeHtml(this.rank.perkTitle || (matchedTheme ? matchedTheme.name : 'Cobalt Studio Share Frame'));
-    const perkIconSafe = escapeHtml(this.rank.perkIcon || '🎨');
+    const rankName = rankLabel(this.rank.title || 'Grid Runner');
+    const rankTitleSafe = escapeHtml(rankName);
     const safeLevel = Math.max(1, Math.floor(Number(this.rank.level) || 1));
 
+    // Only what this level really brings: the new card or badge comes with a new rank, not every level.
+    // A big win can jump over a rank's first level, so the caller says when the rank is new.
+    const tier = RANK_TIERS.find(t => safeLevel >= t.minLevel && safeLevel <= t.maxLevel);
+    const isNewRank = this.rank.newRank === true || tier?.minLevel === safeLevel;
+    const nextTier = RANK_TIERS.find(t => t.minLevel > safeLevel);
+    const newCard = tier && SHARE_CARD_THEMES.find(t => t.minLevel === tier.minLevel);
+    const rows = [];
+    if (isNewRank && newCard) rows.push(['frame', i18n.t('levelup.perk_unlock', { name: newCard.name })]);
+    if (isNewRank) rows.push(['crest', i18n.t('levelup.perk_badge', { name: rankName })]);
+    if (isNewRank) rows.push(['medal', i18n.t('levelup.perk_title', { rank: rankName })]);
+    if (nextTier) rows.push(['target', i18n.t('levelup.next_rank', { rank: rankLabel(nextTier.title), level: nextTier.minLevel })]);
+
     this.element.innerHTML = `
-      <div class="level-up-backdrop" aria-hidden="true"></div>
       <div class="level-up-card" role="document">
-        <div class="level-up-glow-ring" aria-hidden="true"></div>
-        <div class="level-up-header-tag" aria-hidden="true">LEVEL UP!</div>
-        
-        <div class="level-up-badge-container" aria-hidden="true">
-          <div class="level-up-badge-glow"></div>
-          <div class="level-up-badge-hex">
-            <span class="level-up-level-num">${safeLevel}</span>
-          </div>
-        </div>
-
-        <h2 class="level-up-heading" id="level-up-heading-id">LEVEL UP!</h2>
+        <div class="level-up-tag" id="level-up-heading-id" role="heading" aria-level="2">${escapeHtml(i18n.t('levelup.tag'))}</div>
+        <div class="level-up-badge" aria-hidden="true"><span class="level-up-level-num">${safeLevel}</span></div>
         <h3 class="level-up-title">${rankTitleSafe}</h3>
-        <p class="level-up-subtitle" id="level-up-desc-id">Awesome streak! You've reached a new player rank: Level ${safeLevel}.</p>
+        <p class="level-up-subtitle" id="level-up-desc-id">${escapeHtml(i18n.t('levelup.desc', { level: safeLevel }))}</p>
 
-        <div class="level-up-perks-grid">
-          <div class="level-up-perk-item">
-            <span class="perk-icon" aria-hidden="true">${perkIconSafe}</span>
-            <span class="perk-text">${perkTitleSafe}</span>
-          </div>
-          <div class="level-up-perk-item">
-            <span class="perk-icon" aria-hidden="true">🎖️</span>
-            <span class="perk-text">Title "${rankTitleSafe}" Displayed on Scores</span>
-          </div>
-          <div class="level-up-perk-item">
-            <span class="perk-icon" aria-hidden="true">🔥</span>
-            <span class="perk-text">Daily Streak Bonus (+25 XP/day, up to 7d)</span>
-          </div>
-        </div>
+        <ul class="level-up-perks">
+          ${rows.map(([ic, text]) => `<li class="level-up-perk">${icon(ic, 20)}<span>${escapeHtml(text)}</span></li>`).join('')}
+        </ul>
 
-        <button class="btn-cyber-3d level-up-claim-btn" id="level-up-claim-btn" aria-label="Claim perks and continue gaming">
-          CLAIM &amp; CONTINUE GAMING
-        </button>
+        <button type="button" class="btn-cyber level-up-claim-btn" id="level-up-claim-btn">${escapeHtml(i18n.t('levelup.continue'))}</button>
       </div>
     `;
 
     document.body.appendChild(this.element);
 
     // Announce level up to screen readers
-    announcer.announce(`Level Up! You reached Level ${this.rank.level}, ${this.rank.title}.`, 'assertive');
+    announcer.announce(i18n.t('levelup.announce', { level: this.rank.level, rank: rankLabel(this.rank.title) }), 'assertive');
 
     // Initialize centralized FocusTrap
     this.focusTrap = new FocusTrap(this.element, {
@@ -173,7 +163,7 @@ export class LevelUpModal {
         triggerConfetti({
           count: 120,
           origin: { x: 0.5, y: 0.4 },
-          colors: ['#2563eb', '#f43f5e', '#f59e0b', '#10b981', '#8b5cf6']
+          colors: ['#8b7bff', '#ffc53d', '#ff6b5e', '#34cfa3', '#f7f5ff']
         });
       } catch (e) {
         console.warn('Confetti trigger failed:', e);
@@ -189,7 +179,7 @@ export class LevelUpModal {
       claimBtn.addEventListener('click', () => this.dismiss());
     }
     this.element.addEventListener('click', (e) => {
-      if (e.target === this.element || e.target.classList.contains('level-up-backdrop')) {
+      if (e.target === this.element) {
         this.dismiss();
       }
     });

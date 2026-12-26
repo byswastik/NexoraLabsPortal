@@ -1,22 +1,29 @@
-import { GAMES_DATABASE } from '../metadata/games-db.js';
-import { fuzzySearch } from '../utils/fuzzySearch.js';
+import { playPath } from '../metadata/small-games.js';
+import { currentAvatar, PERSON_ICON } from '../utils/playerProfile.js';
 import { showToast } from './Toast.js';
 import { XPManager } from '../utils/xpManager.js';
 import { QuestManager } from '../utils/questManager.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
 import { i18n, SUPPORTED_LOCALES } from '../utils/i18n.js';
-import { announcer } from '../utils/a11y.js';
+import { announcer, isModalOpen, isWriting, onBack } from '../utils/a11y.js';
+import { icon } from '../utils/icons.js';
+
+function categoryName(category) {
+  if (category === '2-player') return i18n.t('navigation.two_player');
+  const key = `common.categories.${String(category || '').toLowerCase()}`;
+  const name = i18n.t(key);
+  return name === key ? String(category || '') : name;
+}
+
 
 export function normalizeThemeName(rawTheme) {
-  if (!rawTheme || rawTheme === 'sunlit' || rawTheme === 'hyperpop') return 'sunlit';
-  if (rawTheme === 'oled' || ['cyan', 'matrix', 'cyberpunk', 'synthwave', 'oceanic', 'frost'].includes(rawTheme)) {
-    return rawTheme === 'oled' ? 'oled' : (rawTheme === 'cyan' ? 'sunlit' : 'oled');
-  }
-  return 'sunlit';
+  // Night Arcade (oled) is the default look; Sunlit is the light option a player can pick.
+  if (rawTheme === 'sunlit' || rawTheme === 'hyperpop' || rawTheme === 'cyan') return 'sunlit';
+  return 'oled';
 }
 
 export function renderHeader(searchValue = '', activePath = '/') {
-  let savedTheme = 'sunlit';
+  let savedTheme = 'oled';
   try {
     if (typeof localStorage !== 'undefined') {
       savedTheme = normalizeThemeName(localStorage.getItem('nexora_theme'));
@@ -30,10 +37,8 @@ export function renderHeader(searchValue = '', activePath = '/') {
   const currentLocale = (typeof SUPPORTED_LOCALES !== 'undefined' && SUPPORTED_LOCALES[currentLocaleKey]) || { code: 'en', name: 'English', flag: '🇺🇸', label: 'EN' };
   const searchPlaceholder = (typeof i18n !== 'undefined' && i18n.t('header.search_placeholder')) || 'Search games...';
   const questsText = (typeof i18n !== 'undefined' && i18n.t('header.quests')) || 'Quests';
-  const shuffleText = (typeof i18n !== 'undefined' && i18n.t('header.shuffle')) || 'Shuffle';
   const installText = (typeof i18n !== 'undefined' && i18n.t('header.install')) || 'Install';
   const selectLangTitle = (typeof i18n !== 'undefined' && i18n.t('header.select_language')) || 'Select Language';
-  const byogText = (typeof i18n !== 'undefined' && i18n.t('header.byog')) || 'AI Game';
   const byogTitle = (typeof i18n !== 'undefined' && i18n.t('header.byog_title')) || 'Drop & Play AI HTML Games';
   const themeAria = (typeof i18n !== 'undefined' && i18n.t('header.theme_aria')) || 'Color Theme';
   const sunlitText = (typeof i18n !== 'undefined' && i18n.t('header.theme_sunlit')) || 'Sunlit';
@@ -42,12 +47,11 @@ export function renderHeader(searchValue = '', activePath = '/') {
   const audioTitle = (typeof i18n !== 'undefined' && i18n.t('header.audio_title')) || 'Toggle Ambient Music';
   const onText = (typeof i18n !== 'undefined' && i18n.t('header.on')) || 'ON';
   const offText = (typeof i18n !== 'undefined' && i18n.t('header.off')) || 'OFF';
+  const face = currentAvatar();
   const lvlText = (typeof i18n !== 'undefined' && i18n.t('header.lvl')) || 'LVL';
-  const menuAria = (typeof i18n !== 'undefined' && i18n.t('header.menu_aria')) || 'Open Vault & Menu';
   const quickCatsAria = (typeof i18n !== 'undefined' && i18n.t('header.quick_categories_aria')) || 'Quick Categories';
   const searchAria = (typeof i18n !== 'undefined' && i18n.t('header.search_aria')) || 'Search Games';
   const searchSuggestionsAria = (typeof i18n !== 'undefined' && i18n.t('header.search_suggestions_aria')) || 'Search Suggestions';
-  const shuffleTitle = (typeof i18n !== 'undefined' && i18n.t('header.shuffle_title')) || 'Play a Random Game';
   const questsTitle = (typeof i18n !== 'undefined' && i18n.t('header.quests_title')) || 'Daily Quests & Streak';
   const vaultTitle = (typeof i18n !== 'undefined' && i18n.t('header.vault_title')) || 'Player Profile & Vault';
   const installTitle = (typeof i18n !== 'undefined' && i18n.t('header.install_title')) || 'Install NexoraPlay App';
@@ -59,7 +63,6 @@ export function renderHeader(searchValue = '', activePath = '/') {
   ];
 
   const rank = typeof XPManager !== 'undefined' ? XPManager.getCurrentRank() : { level: 1 };
-  const prefsText = (typeof i18n !== 'undefined' && i18n.t('header.prefs')) || 'Preferences';
   const prefsAria = (typeof i18n !== 'undefined' && i18n.t('header.prefs_aria')) || 'Theme, Language & Audio Preferences';
   const cmdPaletteAria = (typeof i18n !== 'undefined' && i18n.t('header.command_palette_aria')) || 'Quick search and commands';
   const dailyText = (typeof i18n !== 'undefined' && i18n.t('header.daily')) || questsText;
@@ -68,7 +71,7 @@ export function renderHeader(searchValue = '', activePath = '/') {
   return `
     <header class="top-header">
       <div class="header-left-group">
-        <a href="/" data-link class="brand-logo-link" dir="ltr">
+        <a href="/" data-link class="brand-logo-link" dir="ltr" aria-label="NexoraPlay">
           <img src="/assets/logo-sm.webp" alt="" width="28" height="28" class="brand-logo-img" decoding="async">
           <span class="brand-wordmark">Nexora<span class="brand-wordmark-accent">Play</span></span>
         </a>
@@ -128,11 +131,11 @@ export function renderHeader(searchValue = '', activePath = '/') {
               <div class="prefs-section-label">${escapeHtml(themeAria)}</div>
               <div class="theme-switcher-grid" id="header-theme-grid" role="radiogroup" aria-label="${escapeAttribute(themeAria)}">
                 <button type="button" class="theme-dot ${savedTheme === 'sunlit' ? 'active' : ''}" data-theme="sunlit" title="${escapeAttribute(sunlitText)}" role="radio" aria-checked="${savedTheme === 'sunlit' ? 'true' : 'false'}" tabindex="${savedTheme === 'sunlit' ? '0' : '-1'}" aria-label="${escapeAttribute(sunlitText)}">
-                  <span aria-hidden="true">☀️</span>
+                  ${icon('sun', 15)}
                   <span class="theme-label-text" data-theme-label="sunlit">${escapeHtml(sunlitText)}</span>
                 </button>
                 <button type="button" class="theme-dot ${savedTheme === 'oled' ? 'active' : ''}" data-theme="oled" title="${escapeAttribute(oledText)}" role="radio" aria-checked="${savedTheme === 'oled' ? 'true' : 'false'}" tabindex="${savedTheme === 'oled' ? '0' : '-1'}" aria-label="${escapeAttribute(oledText)}">
-                  <span aria-hidden="true">🌙</span>
+                  ${icon('moon', 15)}
                   <span class="theme-label-text" data-theme-label="oled">${escapeHtml(oledText)}</span>
                 </button>
               </div>
@@ -167,7 +170,7 @@ export function renderHeader(searchValue = '', activePath = '/') {
         </div>
 
         <button type="button" id="header-vault-btn" class="header-action-btn header-profile-btn" aria-label="${escapeAttribute(vaultTitle)}" aria-expanded="false" aria-controls="sidebar-node" title="${escapeAttribute(vaultTitle)}">
-          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 12c2.21 0 4-1.79 4-4s-1.79-4-4-4-4 1.79-4 4 1.79 4 4 4zm0 2c-2.67 0-8 1.34-8 4v2h16v-2c0-2.66-5.33-4-8-4z"/></svg>
+          <span class="header-face" id="header-face" aria-hidden="true">${face.hero ? face.markup : PERSON_ICON}</span>
           <span class="vault-lvl-label">${escapeHtml(lvlText)} ${rank.level}</span>
         </button>
 
@@ -192,10 +195,8 @@ export function updateHeaderActive(path = '/') {
 }
 
 export function initHeader(routerInstance) {
-  initWindowControlsOverlay();
   const searchForm = document.getElementById('global-search-form');
   const searchInput = document.getElementById('global-search-input');
-  const mobileToggle = document.getElementById('mobile-toggle-btn');
   const vaultBtn = document.getElementById('header-vault-btn');
   const sidebar = document.getElementById('sidebar-node');
 
@@ -254,13 +255,13 @@ export function initHeader(routerInstance) {
           synthBtn.classList.add('active');
           synthBtn.setAttribute('aria-pressed', 'true');
           synthText.textContent = i18n.t('header.on') || 'ON';
-          showToast(i18n.t('header.synth_on_toast') || 'Ambient synth activated');
+          showToast(i18n.t('header.synth_on_toast') || 'Music on');
         } else {
           window.synthDrone.stop();
           synthBtn.classList.remove('active');
           synthBtn.setAttribute('aria-pressed', 'false');
           synthText.textContent = i18n.t('header.off') || 'OFF';
-          showToast(i18n.t('header.synth_off_toast') || 'Ambient synth silenced');
+          showToast(i18n.t('header.synth_off_toast') || 'Music off');
         }
       }
     });
@@ -277,10 +278,10 @@ export function initHeader(routerInstance) {
     document.documentElement.setAttribute('data-theme', normalized);
     document.body.setAttribute('data-theme', normalized);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
-    if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0b0d12' : '#f4f6fb');
+    if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0a0912' : '#f4f6fb');
   };
 
-  let initialTheme = 'sunlit';
+  let initialTheme = 'oled';
   try {
     initialTheme = normalizeThemeName(localStorage.getItem('nexora_theme'));
   } catch (_) {}
@@ -308,10 +309,7 @@ export function initHeader(routerInstance) {
 
     if (moveFocus) dot.focus();
     const themeLabel = dot.getAttribute('title') || selectedTheme.toUpperCase();
-    showToast(`Theme: ${themeLabel}`);
-    try {
-      QuestManager.recordThemeSwitch();
-    } catch (_) {}
+    showToast(i18n.t('header.theme_toast', { name: themeLabel }));
   };
 
   themeDots.forEach((dot, idx) => {
@@ -356,33 +354,27 @@ export function initHeader(routerInstance) {
   if (window._nexoraQuestUpdateHandler) {
     window.removeEventListener('nexora_quests_updated', window._nexoraQuestUpdateHandler);
   }
+  // The level in the corner goes up with the player, not with the next visit
+  if (window._nexoraHeaderLevelHandler) window.removeEventListener('nexora_xp_updated', window._nexoraHeaderLevelHandler);
+  window._nexoraHeaderLevelHandler = () => {
+    const label = document.querySelector('.vault-lvl-label');
+    if (label) label.textContent = `${i18n.t('header.lvl')} ${XPManager.getCurrentRank().level}`;
+  };
+  window.addEventListener('nexora_xp_updated', window._nexoraHeaderLevelHandler);
   window._nexoraQuestUpdateHandler = updateQuestNotificationDot;
   window.addEventListener('nexora_quests_updated', window._nexoraQuestUpdateHandler);
-
-  // Instant Shuffle Navigation
-  const shuffleBtn = document.getElementById('header-mystery-shuffle-btn');
-  if (shuffleBtn) {
-    shuffleBtn.addEventListener('click', () => {
-      const randomIndex = Math.floor(Math.random() * GAMES_DATABASE.length);
-      const chosen = GAMES_DATABASE[randomIndex];
-      showToast(`Random pick: ${chosen.title}`);
-      if (routerInstance && typeof routerInstance.navigateTo === 'function') {
-        const localized = typeof routerInstance.localizePath === 'function'
-          ? routerInstance.localizePath('/game/' + chosen.id)
-          : '/game/' + chosen.id;
-        routerInstance.navigateTo(localized);
-      } else {
-        window.location.href = '/game/' + chosen.id;
-      }
-    });
-  }
 
   // Fuzzy Search Dropdown & Keyboard Navigation
   const searchDropdown = document.getElementById('header-search-dropdown');
   let selectedIndex = -1;
   let currentMatches = [];
 
+  // The search with its words in nine languages comes when somebody goes to the box, not with every page
+  let search = null, turn = 0;
+  const fetchSearch = () => (search ||= import('../utils/fuzzySearch.js').catch(() => { search = null; return null; }));
+
   const hideDropdown = () => {
+    turn += 1;
     if (searchDropdown) {
       searchDropdown.classList.add('hidden');
       searchDropdown.innerHTML = '';
@@ -411,7 +403,7 @@ export function initHeader(routerInstance) {
     if (searchInput) searchInput.setAttribute('aria-activedescendant', activeOptId);
   };
 
-  const renderDropdown = (query) => {
+  const renderDropdown = async (query) => {
     if (!searchDropdown) return;
     const trimmed = query.trim();
     if (!trimmed) {
@@ -419,7 +411,10 @@ export function initHeader(routerInstance) {
       return;
     }
 
-    currentMatches = fuzzySearch(trimmed, GAMES_DATABASE).slice(0, 6);
+    const now = (turn += 1);
+    const found = await fetchSearch();
+    if (!found || now !== turn) return; // closed, sent off or typed on meanwhile
+    currentMatches = found.fuzzySearch(trimmed, found.SEARCHED).slice(0, 6);
     selectedIndex = -1;
     if (searchInput) {
       searchInput.setAttribute('aria-expanded', 'true');
@@ -429,40 +424,41 @@ export function initHeader(routerInstance) {
     if (currentMatches.length === 0) {
       searchDropdown.innerHTML = `
         <div class="search-dropdown-empty">
-          No games found matching "${escapeHtml(trimmed.slice(0, 20))}"
+          <span>${escapeHtml(i18n.t('common.palette.no_results'))}</span>
+          <a href="/search?q=${encodeURIComponent(trimmed)}" data-link class="search-look-ai">${escapeHtml(i18n.t('pages.search_make_look'))}</a>
         </div>
       `;
-      announcer.announce(`No games found matching "${trimmed.slice(0, 20)}".`, 'polite');
+      searchDropdown.querySelector('.search-look-ai').addEventListener('click', hideDropdown);
+      announcer.announce(i18n.t('common.palette.no_results'), 'polite');
     } else {
-      announcer.announce(`${currentMatches.length} game suggestion${currentMatches.length === 1 ? '' : 's'} shown for "${trimmed.slice(0, 20)}".`, 'polite');
+      announcer.announce(i18n.t('common.palette.announce_query', { count: currentMatches.length, q: trimmed.slice(0, 20) }), 'polite');
       searchDropdown.innerHTML = `
         <div class="header-search-results">
           ${currentMatches.map((m, idx) => `
             <div class="search-dropdown-item" id="header-search-opt-${idx}" role="option" aria-selected="false" data-game-id="${escapeAttribute(m.game.id)}" data-idx="${idx}">
-              <img src="${escapeAttribute(m.game.thumbnail || '/assets/logos/og-image.png')}" alt="" width="40" height="40" class="search-item-thumb">
+              <img src="${escapeAttribute(m.game.thumbnail || '/assets/logos/og-image.jpg')}" alt="" width="40" height="40" class="search-item-thumb">
               <div class="search-item-info">
                 <div class="search-item-title">${m.highlightedTitle}</div>
                 <div class="search-item-meta">
-                  <span class="search-item-cat">${escapeHtml(m.game.category)}</span>
-                  <span class="search-item-creator">by ${escapeHtml(m.game.creator)}</span>
+                  <span class="search-item-cat">${escapeHtml(categoryName(m.game.category))}</span>
                 </div>
               </div>
               <div class="search-item-action" aria-hidden="true">
-                <span>PLAY</span>
+                <span>${escapeHtml(i18n.t('common.palette.play'))}</span>
                 <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
               </div>
             </div>
           `).join('')}
         </div>
         <div class="search-dropdown-footer" aria-hidden="true">
-          <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
-          <span><kbd>Enter</kbd> launch</span>
-          <span><kbd>Esc</kbd> dismiss</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd> ${escapeHtml(i18n.t('common.palette.nav'))}</span>
+          <span><kbd>Enter</kbd> ${escapeHtml(i18n.t('common.palette.launch'))}</span>
+          <span><kbd>Esc</kbd> ${escapeHtml(i18n.t('common.palette.close'))}</span>
         </div>
       `;
 
       searchDropdown.querySelectorAll('.search-item-thumb').forEach(img => {
-        img.addEventListener('error', () => { img.src = '/assets/logos/og-image.png'; }, { once: true });
+        img.addEventListener('error', () => { img.src = '/assets/logos/og-image.jpg'; }, { once: true });
       });
 
       searchDropdown.querySelectorAll('.search-dropdown-item').forEach(item => {
@@ -475,7 +471,7 @@ export function initHeader(routerInstance) {
           const gameId = item.dataset.gameId;
           if (gameId) {
             hideDropdown();
-            routerInstance.navigateTo(`/game/${gameId}`);
+            routerInstance.navigateTo(playPath(gameId));
           }
         });
       });
@@ -485,12 +481,14 @@ export function initHeader(routerInstance) {
   };
 
   if (searchForm && searchInput) {
+    let headerSearchDebounce = null;
     searchForm.addEventListener('submit', (e) => {
       e.preventDefault();
+      clearTimeout(headerSearchDebounce); // or the suggestions open again on top of the results
       if (selectedIndex >= 0 && currentMatches[selectedIndex]) {
         const gameId = currentMatches[selectedIndex].game.id;
         hideDropdown();
-        routerInstance.navigateTo(`/game/${gameId}`);
+        routerInstance.navigateTo(playPath(gameId));
         return;
       }
       const query = searchInput.value.trim();
@@ -502,7 +500,9 @@ export function initHeader(routerInstance) {
       window.removeEventListener('keydown', window._nexoraHeaderKeyHandler);
     }
     window._nexoraHeaderKeyHandler = (e) => {
-      if (e.key === '/' && !['INPUT', 'TEXTAREA'].includes(document.activeElement?.tagName)) {
+      // Not under an open window, and not Ctrl+/ or Alt+/, which are the browser's.
+      if (e.key === '/' && !e.ctrlKey && !e.metaKey && !e.altKey && !e.defaultPrevented && !isModalOpen()
+        && !['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName)) {
         e.preventDefault();
         searchInput.focus();
         searchInput.select();
@@ -513,7 +513,7 @@ export function initHeader(routerInstance) {
     };
     window.addEventListener('keydown', window._nexoraHeaderKeyHandler);
 
-    let headerSearchDebounce = null;
+    searchInput.addEventListener('focus', fetchSearch, { once: true });
     searchInput.addEventListener('input', () => {
       clearTimeout(headerSearchDebounce);
       const query = searchInput.value.trim().slice(0, 64);
@@ -533,6 +533,7 @@ export function initHeader(routerInstance) {
     });
 
     searchInput.addEventListener('keydown', (e) => {
+      if (isWriting(e)) return;
       if (searchDropdown && !searchDropdown.classList.contains('hidden') && currentMatches.length > 0) {
         if (e.key === 'ArrowDown') {
           e.preventDefault();
@@ -549,7 +550,7 @@ export function initHeader(routerInstance) {
           e.preventDefault();
           const gameId = currentMatches[selectedIndex].game.id;
           hideDropdown();
-          routerInstance.navigateTo(`/game/${gameId}`);
+          routerInstance.navigateTo(playPath(gameId));
         }
       }
     });
@@ -576,8 +577,11 @@ export function initHeader(routerInstance) {
     const drawerCloseBtn = document.getElementById('sidebar-drawer-close');
     let lastDrawerOpener = null;
 
+    let letGoOfBack = null;
     const closeDrawer = (restoreFocus = false) => {
       if (!sidebar.classList.contains('open')) return;
+      letGoOfBack?.();
+      letGoOfBack = null;
       sidebar.classList.remove('open');
       if (backdrop) backdrop.classList.remove('open');
       if (vaultBtn) vaultBtn.setAttribute('aria-expanded', 'false');
@@ -589,6 +593,8 @@ export function initHeader(routerInstance) {
 
     const toggleDrawer = (triggerBtn) => {
       lastDrawerOpener = triggerBtn;
+      if (sidebar.classList.contains('open')) return closeDrawer(true);
+      letGoOfBack = onBack(() => closeDrawer(true));
       const isOpen = sidebar.classList.toggle('open');
       if (backdrop) backdrop.classList.toggle('open', isOpen);
       if (vaultBtn) vaultBtn.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
@@ -682,13 +688,13 @@ export function initHeader(routerInstance) {
     });
 
     langItems.forEach((item, idx) => {
-      item.addEventListener('click', (e) => {
+      item.addEventListener('click', async (e) => {
         e.stopPropagation();
         const targetLocale = item.getAttribute('data-locale');
         if (targetLocale && targetLocale !== i18n.getLocale()) {
-          i18n.setLocale(targetLocale);
+          await i18n.setLocaleReady(targetLocale);
           const locObj = SUPPORTED_LOCALES[targetLocale];
-          showToast(`Language switched: ${locObj ? locObj.name : targetLocale.toUpperCase()}`);
+          showToast(i18n.t('header.language_toast', { name: locObj ? locObj.name : targetLocale.toUpperCase() }));
           if (routerInstance && typeof routerInstance.localizePath === 'function') {
             const rawPath = window.location.pathname;
             const { cleanPath } = routerInstance._decomposeLocalePath(rawPath);
@@ -699,12 +705,16 @@ export function initHeader(routerInstance) {
           }
         }
         setLangMenuOpen(false, false);
-        langBtn.focus();
+        // A new language draws the header anew, with this list's panel closed: the button that opens
+        // the panel takes the focus then.
+        if (langBtn.isConnected) langBtn.focus();
+        else document.getElementById('header-prefs-btn')?.focus();
       });
 
       item.addEventListener('keydown', (e) => {
         if (e.key === 'Escape') {
           e.preventDefault();
+          e.stopPropagation(); // one Escape closes one thing: the list, not the panel it sits in
           setLangMenuOpen(false, false);
           langBtn.focus();
         } else if (e.key === 'Tab') {
@@ -734,90 +744,4 @@ export function initHeader(routerInstance) {
     };
     document.addEventListener('click', window._nexoraLangDropdownClickHandler);
   }
-
-  // Reactive Locale UI Updates
-  const handleLocaleChange = (e) => {
-    const detail = e.detail || {};
-    const loc = SUPPORTED_LOCALES[detail.locale] || SUPPORTED_LOCALES.en;
-    if (langBtn) {
-      const codeSpan = langBtn.querySelector('.lang-code-text');
-      if (codeSpan) codeSpan.textContent = `${loc.flag} ${loc.name}`;
-    }
-    const prefsCode = document.querySelector('.prefs-code-label');
-    if (prefsCode) prefsCode.textContent = loc.label || loc.code.toUpperCase();
-    if (langDropdown) {
-      langDropdown.querySelectorAll('.lang-dropdown-item').forEach(it => {
-        const isCurrent = it.getAttribute('data-locale') === detail.locale;
-        it.classList.toggle('active', isCurrent);
-        it.setAttribute('aria-checked', isCurrent ? 'true' : 'false');
-      });
-    }
-    if (searchInput) searchInput.placeholder = i18n.t('header.search_placeholder') || 'Search instant games...';
-    document.querySelectorAll('.header-nav-pill[data-nav-i18n]').forEach(pill => {
-      const key = pill.getAttribute('data-nav-i18n');
-      if (key) pill.textContent = i18n.t(key) || pill.textContent;
-    });
-    const byogLabel = document.querySelector('.byog-label');
-    if (byogLabel) byogLabel.textContent = i18n.t('navigation.ai_lab') || 'AI Lab';
-    const questsLabel = document.querySelector('.quests-label');
-    if (questsLabel) questsLabel.textContent = i18n.t('header.daily') || 'Daily';
-    const shuffleLabel = document.querySelector('.shuffle-label');
-    if (shuffleLabel) shuffleLabel.textContent = i18n.t('header.shuffle') || 'Shuffle';
-    const installLabel = document.querySelector('.install-label');
-    if (installLabel) installLabel.textContent = i18n.t('header.install') || 'Install';
-    const sunlitLabel = document.querySelector('[data-theme-label="sunlit"]');
-    if (sunlitLabel) sunlitLabel.textContent = i18n.t('header.theme_sunlit') || 'Sunlit';
-    const oledLabel = document.querySelector('[data-theme-label="oled"]');
-    if (oledLabel) oledLabel.textContent = i18n.t('header.theme_oled') || 'OLED';
-    const synthLabel = document.querySelector('.synth-label');
-    if (synthLabel) synthLabel.textContent = i18n.t('header.audio') || 'Audio';
-    if (synthText) {
-      const synthActive = Boolean(typeof window !== 'undefined' && window.synthDrone && window.synthDrone.isPlaying);
-      synthText.textContent = synthActive ? (i18n.t('header.on') || 'ON') : (i18n.t('header.off') || 'OFF');
-    }
-    const vaultLvlLabel = document.querySelector('.vault-lvl-label');
-    if (vaultLvlLabel && typeof XPManager !== 'undefined') {
-      const currentRank = XPManager.getCurrentRank();
-      vaultLvlLabel.textContent = `${i18n.t('header.lvl') || 'LVL'} ${currentRank.level}`;
-    }
-  };
-
-  if (window._nexoraLocaleChangeHandler) window.removeEventListener('nexora:locale_change', window._nexoraLocaleChangeHandler);
-  window._nexoraLocaleChangeHandler = handleLocaleChange;
-  window.addEventListener('nexora:locale_change', window._nexoraLocaleChangeHandler);
-}
-
-export function initWindowControlsOverlay() {
-  if (typeof window === 'undefined' || typeof document === 'undefined') return;
-  const rootStyle = document.documentElement.style;
-  const clearProps = () => {
-    document.body.classList.remove('wco-active');
-    ['--wco-h', '--wco-x', '--wco-width', '--wco-pad-left', '--wco-pad-right'].forEach(p => rootStyle.removeProperty(p));
-  };
-  if (typeof navigator === 'undefined' || !('windowControlsOverlay' in navigator)) {
-    document.body.classList.remove('wco-hidden');
-    clearProps();
-    return;
-  }
-  const wco = navigator.windowControlsOverlay;
-  const updateGeometry = () => {
-    const isVisible = Boolean(wco && wco.visible);
-    document.body.classList.toggle('wco-active', isVisible);
-    document.body.classList.toggle('wco-hidden', !isVisible);
-    if (!isVisible) { clearProps(); return; }
-    const rect = wco.getTitlebarAreaRect();
-    const rh = Math.max(40, Math.round(rect.height || 40));
-    rootStyle.setProperty('--wco-h', `${rh}px`);
-  };
-  if (window._nexoraWcoGeometryHandler) {
-    try { wco.removeEventListener('geometrychange', window._nexoraWcoGeometryHandler); } catch (_) {}
-  }
-  if (window._nexoraWcoResizeHandler) {
-    window.removeEventListener('resize', window._nexoraWcoResizeHandler);
-  }
-  window._nexoraWcoGeometryHandler = updateGeometry;
-  window._nexoraWcoResizeHandler = updateGeometry;
-  wco.addEventListener('geometrychange', window._nexoraWcoGeometryHandler);
-  window.addEventListener('resize', window._nexoraWcoResizeHandler, { passive: true });
-  updateGeometry();
 }

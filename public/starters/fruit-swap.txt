@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fruit Swap</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1f4d5c; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Fruit Swap',
+  hint: 'Swap two neighbors to line up three',
+  moves: 20,           // to begin with
+  more: 12,            // and these for every goal that is reached
+  goal: 700,           // points for the first goal
+  points: 10           // for a fruit, more for every wave that follows by itself
+};
+const COLORS = { board: '#17394a', light: '#1d4558', cursor: '#ffd24a' };
+const FRUITS = ['#e8334a', '#ff9a2e', '#ffdf3f', '#5fc24a', '#4a7dff', '#a45de0'];
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0;
+function fit() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+}
+function words(text, y, size, fill = '#ffffff', x = W / 2) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.62))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.13;
+  g.strokeStyle = '#1b2a3a';
+  g.strokeText(text, x, y);
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+/** The first page and the last one, over the game */
+function cover() {
+  g.fillStyle = 'rgba(12, 18, 32, 0.55)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 70 : 96, '#ffd24a');
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 46, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to play again', H * 0.4 + 112, 30, '#ffd24a');
+}
+
+// ---------- Points and sound ----------
+let state = 'start', score = 0, best = 0, overAt = 0, audio = null;
+try { best = Number(localStorage.getItem('fruitSwapBest')) || 0; } catch (e) { /* no storage */ }
+function add(points) { score += points; window.NexoraCartridge?.reportScore(score); }
+function over() {
+  state = 'over';
+  overAt = performance.now();
+  if (score <= best) return;
+  best = score;
+  try { localStorage.setItem('fruitSwapBest', best); } catch (e) { /* no storage */ }
+}
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+/** A press where nothing is played: starts it, and is used up by that */
+function press() {
+  if (state === 'play') return false;
+  if (state === 'start' || performance.now() - overAt > 600) { score = 0; begin(); state = 'play'; }
+  return true;
+}
+
+// ---------- The board: a list of 64 fruits, each with the place where it is drawn ----------
+const N = 8, all = Array.from({ length: N * N }, (_, i) => i);
+let cells = [], moves, goal, from, level, held = -1, cursor = -1, back = null, row = 0, idle = 0, long = [], bits = [], size = 40, left = 0, top0 = 0;
+function resize() {
+  fit();
+  size = Math.min((W - 12) / N, (H - 80) / N);
+  left = (W - size * N) / 2;
+  top0 = 70 + (H - 76 - size * N) / 2;
+}
+const make = (i, up) => ({ kind: Math.floor(Math.random() * FRUITS.length), star: false, x: i % N, y: Math.floor(i / N) - up, v: 0 });
+const swap = (i, j) => { [cells[i], cells[j]] = [cells[j], cells[i]]; };
+const beside = (i, j) => Math.abs(i % N - j % N) + Math.abs(Math.floor(i / N) - Math.floor(j / N)) === 1;
+/** All that stand in a line of three or more; `long` holds one place of every line of four */
+function lines() {
+  const hit = new Set();
+  long = [];
+  for (const [a, b] of [[1, N], [N, 1]]) for (let line = 0; line < N; line += 1) for (let i = 0, j = 0; i < N; i = j) {
+    while (j < N && cells[line * b + j * a].kind === cells[line * b + i * a].kind) j += 1;
+    if (j - i > 2) for (let k = i; k < j; k += 1) hit.add(line * b + k * a);
+    if (j - i > 3) long.push(line * b + (i + 1) * a);
+  }
+  return hit;
+}
+/** Two that would make a line, or undefined */
+function chance() {
+  for (const i of all) for (const j of [i + 1, i + N]) {
+    if (j >= N * N || !beside(i, j)) continue;
+    swap(i, j);
+    const good = lines().size;
+    swap(i, j);
+    if (good) return [i, j];
+  }
+}
+function deal() { do cells = all.map((i) => make(i, N)); while (lines().size || !chance()); }
+function begin() {
+  moves = SETTINGS.moves;
+  goal = SETTINGS.goal;
+  from = level = 0;
+  held = cursor = -1;
+  back = null;
+  row = 0;
+  deal();
+}
+const still = () => cells.every((c, i) => c.x === i % N && c.y === Math.floor(i / N));
+function choose(i, j) {
+  if (!beside(i, j) || !still() || moves <= 0) return;
+  swap(i, j);
+  back = [i, j];
+  held = -1;
+  beep(300, 420, 0.07);
+}
+/** Everything lies still: clear lines, let the rest fall, look again */
+function settle() {
+  const hit = lines();
+  if (!hit.size) {
+    if (back) { swap(...back); back = null; beep(200, 140, 0.1); return; }
+    row = 0;
+    if (score >= goal) {
+      level += 1;
+      from = goal;
+      goal += SETTINGS.goal + level * 200;
+      moves += SETTINGS.more;
+      [523, 659, 784].forEach((f, n) => setTimeout(beep, n * 100, f, f, 0.2));
+    } else if (moves <= 0) over();
+    else if (!chance()) deal();
+    return;
+  }
+  if (back) moves -= 1;
+  const stars = long.map((i) => (back || []).find((k) => hit.has(k)) ?? i);
+  back = null;
+  row += 1;
+  for (const i of hit) if (cells[i].star) for (const k of all) if (Math.abs(k % N - i % N) < 2 && Math.abs(Math.floor(k / N) - Math.floor(i / N)) < 2) hit.add(k); // a star takes all around it
+  add(hit.size * SETTINGS.points * row);
+  beep(350 + row * 90, 500 + row * 120, 0.16);
+  for (const i of hit) for (let k = 0; k < 4; k += 1) bits.push({ x: i % N + 0.5, y: Math.floor(i / N) + 0.5, vx: (Math.random() - 0.5) * 7, vy: (Math.random() - 0.6) * 7, left: 0.5, color: FRUITS[cells[i].kind] });
+  for (const i of stars) { cells[i].star = true; hit.delete(i); }
+  for (let x = 0; x < N; x += 1) {
+    const kept = all.filter((i) => i % N === x && !hit.has(i)).map((i) => cells[i]);
+    for (let n = 1; kept.length < N; n += 1) kept.unshift({ ...make(x, 0), y: -n });
+    kept.forEach((c, y) => { cells[y * N + x] = c; });
+  }
+}
+function update(dt) {
+  cells.forEach((c, i) => {
+    const x = i % N, y = Math.floor(i / N);
+    c.x += Math.max(-dt * 8, Math.min(dt * 8, x - c.x));
+    c.v = c.y < y ? c.v + dt * 45 : 0;
+    c.y = c.y < y ? Math.min(y, c.y + c.v * dt) : Math.max(y, c.y - dt * 8);
+  });
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 16 * dt; b.left -= dt; }
+  bits = bits.filter((b) => b.left > 0);
+  idle += dt;
+  if (state === 'play' && still()) settle();
+}
+
+// ---------- Fingers and keys ----------
+const at = (e) => { const x = Math.floor((e.clientX - left) / size), y = Math.floor((e.clientY - top0) / size); return x < 0 || y < 0 || x >= N || y >= N ? -1 : y * N + x; };
+addEventListener('pointerdown', (e) => {
+  idle = 0;
+  if (press()) return;
+  const i = at(e);
+  if (held >= 0 && beside(held, i)) choose(held, i); else held = i;
+  cursor = -1;
+});
+addEventListener('pointermove', (e) => { if (e.buttons && held >= 0 && at(e) >= 0 && beside(held, at(e))) choose(held, at(e)); });
+addEventListener('keydown', (e) => {
+  const step = { ArrowLeft: -1, ArrowRight: 1, ArrowUp: -N, ArrowDown: N }[e.code];
+  if (!step && !/Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  idle = 0;
+  if (e.repeat && !step || press()) return;
+  if (cursor < 0) cursor = 27;
+  else if (!step) held = held === cursor ? -1 : cursor;
+  else if (all[cursor + step] >= 0 && beside(cursor, cursor + step)) { if (held === cursor) choose(cursor, cursor + step); cursor += step; }
+});
+
+// ---------- Drawing ----------
+function drawFruit({ kind, star }, x, y, r) {
+  dot(x, y + r * 0.08, r, '#0003');
+  g.fillStyle = FRUITS[kind];
+  g.beginPath(); // each has a shape of its own, not only a color
+  if (kind === 0) { g.arc(x - r * 0.38, y + r * 0.35, r * 0.55, 0, 7); g.moveTo(x + r, y + r * 0.2); g.arc(x + r * 0.45, y + r * 0.2, r * 0.55, 0, 7); }
+  else if (kind === 2) g.ellipse(x, y, r, r * 0.7, -0.5, 0, 7);
+  else if (kind === 3) { g.arc(x, y + r * 0.3, r * 0.68, 0, 7); g.moveTo(x + r * 0.42, y - r * 0.4); g.arc(x, y - r * 0.4, r * 0.42, 0, 7); }
+  else if (kind === 5) for (const [a, b] of [[-0.45, -0.3], [0.05, -0.38], [0.5, -0.25], [-0.25, 0.15], [0.28, 0.18], [0, 0.6]]) { g.moveTo(x + a * r + r * 0.36, y + b * r); g.arc(x + a * r, y + b * r, r * 0.36, 0, 7); }
+  else g.arc(x, y, r * 0.9, 0, 7);
+  g.fill();
+  g.strokeStyle = '#3f7d32';
+  g.lineWidth = r * 0.14;
+  g.beginPath(); g.moveTo(x, y - r * (kind ? 0.7 : 0.1)); g.quadraticCurveTo(x, y - r, x + r * 0.35, y - r); g.stroke();
+  if (kind === 4) { g.fillStyle = '#2b4fb8'; g.fillRect(x - r * 0.3, y - r * 0.5, r * 0.6, r * 0.22); }
+  dot(x - r * 0.35, y - r * (kind ? 0.25 : -0.15), r * 0.14, '#ffffffa0');
+  if (star) { g.fillStyle = '#ffffff'; g.beginPath(); for (let k = 0; k < 10; k += 1) { const a = k * 0.6283 - 1.57 + last / 900, q = r * (k % 2 ? 0.22 : 0.52); g.lineTo(x + Math.cos(a) * q, y + Math.sin(a) * q); } g.fill(); }
+}
+function draw() {
+  g.fillStyle = '#1f4d5c';
+  g.fillRect(0, 0, W, H);
+  for (const i of all) { g.fillStyle = (i + Math.floor(i / N)) % 2 ? COLORS.board : COLORS.light; g.fillRect(left + i % N * size, top0 + Math.floor(i / N) * size, size + 0.5, size + 0.5); }
+  g.save();
+  g.beginPath();
+  g.rect(left, top0, size * N, size * N);
+  g.clip();
+  const tip = state === 'play' && idle > 7 && still() ? chance() || [] : [];
+  cells.forEach((c, i) => drawFruit(c, left + (c.x + 0.5) * size + (tip.includes(i) ? Math.sin(last / 70) * 3 : 0), top0 + (c.y + 0.5) * size, size * (i === held ? 0.46 : 0.4)));
+  g.restore();
+  for (const b of bits) dot(left + b.x * size, top0 + b.y * size, size * b.left * 0.2, b.color);
+  for (const i of [held, cursor]) if (i >= 0) { g.strokeStyle = COLORS.cursor; g.lineWidth = 3; g.strokeRect(left + i % N * size + 2, top0 + Math.floor(i / N) * size + 2, size - 4, size - 4); }
+  const wide = Math.min(W - 24, size * N);
+  g.fillStyle = COLORS.board;
+  g.fillRect((W - wide) / 2, top0 - 14, wide, 7);
+  g.fillStyle = COLORS.cursor;
+  g.fillRect((W - wide) / 2, top0 - 14, wide * Math.min(1, (score - from) / (goal - from)), 7); // the way to the next goal
+  if (state !== 'play') return;
+  words(String(score), top0 - 26, 32);
+  words(`↔ ${moves}`, top0 - 26, 24, moves < 5 ? '#ff8a7a' : COLORS.cursor, (W - wide) / 2 + 36);
+  words(`Level ${level + 1}`, top0 - 26, 19, '#ffffff', (W + wide) / 2 - 42);
+}
+
+// ---------- Every picture ----------
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  update(dt);
+  draw();
+  if (state !== 'play') cover();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+begin();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

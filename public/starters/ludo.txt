@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ludo</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #efe3cf; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+  #menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; background: #1b2a3acc; color: #fff; font: 700 17px system-ui, sans-serif; }
+  #menu[hidden] { display: none; }
+  h1 { margin: 0; font-size: 52px; }
+  p { max-width: 300px; margin: 0 0 6px; line-height: 1.4; }
+  button { min-width: 230px; min-height: 46px; border: 0; border-radius: 12px; background: #3d5a80; color: #fff; font: inherit; cursor: pointer; }
+  #one { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="menu"><h1 id="title"></h1><p id="words"></p><button id="one">Play the computer</button><button id="two">Two on this screen</button><button id="four">Four on this screen</button></div>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Ludo',
+  hint: 'Bring your four pieces home. A six brings one out and rolls again.',
+  home: 100,           // points for a piece that is home
+  caught: 20,          // for one of the others that has to begin again
+  win: 300
+};
+const COLORS = [['#e5484d', '#ffd9d9'], ['#2fa866', '#d3f3df'], ['#f2b01e', '#ffefc2'], ['#3b82f6', '#d6e6ff']];
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0;
+function fit() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+}
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+
+// ---------- Points and sound ----------
+let state = 'start', score = 0, audio = null;
+function add(points) { score += points; window.NexoraCartridge?.reportScore(score); }
+function beep(from, to, length) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+// ---------- The board: 15 by 15. One quarter of the way around, turned three times ----------
+const turn90 = ([x, y], n) => (n ? turn90([14 - y, x], n - 1) : [x, y]);
+const QUARTER = [[1, 6], [2, 6], [3, 6], [4, 6], [5, 6], [6, 5], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0], [7, 0], [8, 0]];
+const LOOP = [0, 1, 2, 3].flatMap((n) => QUARTER.map((q) => turn90(q, n))), HOME = 56;
+const side = (seat) => (seat + 3) % 4;
+const loopAt = (seat, p) => (side(seat) * 13 + p) % 52;
+/** Where piece n stands after p steps: -1 is not out yet, 51 to 55 the way home */
+function place(seat, n, p) {
+  if (p < 0) return turn90([1.5 + n % 2 * 2, 1.5 + Math.floor(n / 2) * 2], side(seat));
+  if (p < 51) return LOOP[loopAt(seat, p)];
+  return turn90([p - 50, 7], side(seat));
+}
+const safe = (i) => i % 13 === 0 || i % 13 === 8;
+
+// ---------- The match ----------
+let size = 20, left = 0, top0 = 0, pieces = [], seats = [], people = [], now = 0, dice = 6, phase = '', wait = 0, walk = null, pick = 0, die = [0, 0];
+function resize() {
+  fit();
+  size = W > H ? Math.min((H - 16) / 15, (W - 100) / 15) : Math.min((W - 8) / 15, (H - 90) / 15);
+  left = (W - size * 15 - (W > H ? 90 : 0)) / 2;
+  top0 = (H - size * 15 - (W > H ? 0 : 80)) / 2;
+  die = W > H ? [left + size * 15 + 50, H / 2] : [W / 2, top0 + size * 15 + 44];
+}
+function begin(who, humans) {
+  seats = who;
+  people = humans;
+  pieces = [0, 1, 2, 3].map((s) => (who.includes(s) ? [0, 0, -1, -1] : []));
+  now = score = 0;
+  phase = 'roll';
+  walk = null;
+  state = 'play';
+  wait = 0.5;
+  find('menu').hidden = true;
+}
+const seat = () => seats[now], human = () => people.includes(seat());
+const may = (s, d) => [0, 1, 2, 3].filter((n) => (pieces[s][n] < 0 ? d === 6 : pieces[s][n] + d <= HOME));
+const others = (s, p) => (p < 0 || p > 50 || safe(loopAt(s, p)) ? [] : seats.filter((o) => o !== s).flatMap((o) => pieces[o].map((q, n) => [o, n, q])).filter(([o, , q]) => q >= 0 && q < 51 && loopAt(o, q) === loopAt(s, p)));
+function roll() {
+  phase = 'rolling';
+  wait = human() ? 0.5 : 0.3;
+  beep(200, 500, 0.12);
+}
+function next(again) {
+  if (!again) now = (now + 1) % seats.length;
+  phase = 'roll';
+  wait = human() ? 0.05 : 0.15;
+}
+function rolled() {
+  dice = 1 + Math.floor(Math.random() * 6);
+  const can = may(seat(), dice);
+  pick = can[0] ?? 0;
+  const same = new Set(can.map((n) => pieces[seat()][n])).size < 2;
+  phase = !can.length ? 'pass' : human() && !same ? 'pick' : 'go';
+  wait = human() || !can.length ? 0.45 : 0.2;
+}
+/** The computer: catch, come home, come out, stand on a star, else the one in front */
+function choose() {
+  const s = seat(), calm = (p) => (p > 50 || p >= 0 && safe(loopAt(s, p)) ? 20 : 0);
+  const worth = (n) => { const p = pieces[s][n], to = p < 0 ? 0 : p + dice; return others(s, to).length * 60 + (to === HOME ? 50 : 0) + (p < 0 ? 35 : 0) + calm(to) - calm(p) + p * 0.3 + Math.random() * 9; };
+  return may(s, dice).sort((a, b) => worth(b) - worth(a))[0];
+}
+function go(n) {
+  const from = pieces[seat()][n];
+  walk = { s: seat(), n, from, to: from < 0 ? 0 : from + dice, t: 0 };
+  phase = 'walk';
+}
+function arrived() {
+  const { s, n, to } = walk, hit = others(s, to);
+  walk = null;
+  pieces[s][n] = to;
+  const mine = s === 0 && people.length === 1;
+  for (const [o, m] of hit) {
+    pieces[o][m] = -1;
+    beep(420, 90, 0.35);
+    if (mine) add(SETTINGS.caught);
+  }
+  if (to === HOME) { [523, 659, 784].forEach((f, i) => setTimeout(beep, i * 90, f, f, 0.18)); if (mine) add(SETTINGS.home); }
+  if (pieces[s].every((p) => p === HOME)) {
+    if (mine) add(SETTINGS.win);
+    state = 'over';
+    if (mine || people.length < 2) show(s ? 'You lose' : 'You win!', `Score ${score}`);
+    else show('★', '', COLORS[s][0]);
+    return;
+  }
+  next(dice === 6 || hit.length || to === HOME);
+}
+function update(dt) {
+  if (state !== 'play') return;
+  if (walk) {
+    const was = Math.floor(walk.t);
+    walk.t += dt * (walk.from < 0 ? 4 : human() ? 8 : 13);
+    if (walk.t >= (walk.from < 0 ? 1 : walk.to - walk.from)) arrived();
+    else if (Math.floor(walk.t) > was) beep(500, 560, 0.03);
+    return;
+  }
+  wait -= dt;
+  if (wait > 0) return;
+  if (phase === 'roll' && !human()) roll();
+  else if (phase === 'rolling') rolled();
+  else if (phase === 'pass') next(false);
+  else if (phase === 'go') go(human() ? pick : choose());
+}
+
+// ---------- The menu, fingers and keys ----------
+const find = (id) => document.getElementById(id);
+function show(title, words, color = '#ffffff') {
+  find('menu').hidden = false;
+  find('title').textContent = title;
+  find('title').style.color = color;
+  find('words').textContent = words;
+}
+find('one').onclick = () => begin([0, 1, 2, 3], [0]);
+find('two').onclick = () => begin([0, 2], [0, 2]);
+find('four').onclick = () => begin([0, 1, 2, 3], [0, 1, 2, 3]);
+canvas.addEventListener('pointerdown', (e) => {
+  if (state !== 'play' || !human()) return;
+  if (phase === 'roll') return roll();
+  if (phase !== 'pick') return;
+  const near = may(seat(), dice).map((n) => { const [x, y] = place(seat(), n, pieces[seat()][n]); return [Math.hypot(left + (x + 0.5) * size - e.clientX, top0 + (y + 0.5) * size - e.clientY), n]; }).sort((a, b) => a[0] - b[0])[0];
+  if (near[0] < size * 1.6) go(near[1]);
+});
+canvas.addEventListener('pointermove', () => {});
+addEventListener('keydown', (e) => {
+  if (state !== 'play' || !human() || !/^Arrow|Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  if (e.repeat) return;
+  const can = may(seat(), dice), step = /Arrow(Right|Up)/.test(e.code) ? 1 : /Arrow/.test(e.code) ? can.length - 1 : 0;
+  if (phase === 'roll' && !step) roll();
+  else if (phase === 'pick') { if (step) pick = can[(can.indexOf(pick) + step) % can.length]; else go(pick); }
+});
+
+// ---------- Drawing ----------
+function text(what, x, y, px, fill) { g.font = `800 ${px}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = fill; g.fillText(what, x, y); }
+const X = (x) => left + x * size, Y = (y) => top0 + y * size;
+function cell(x, y, fill) { g.fillStyle = fill; g.fillRect(X(x) + 0.5, Y(y) + 0.5, size - 1, size - 1); }
+function piece(x, y, s, r, up = 0) {
+  dot(x, y + r * 0.35, r * 0.95, '#0003');
+  dot(x, y - up, r, '#ffffff');
+  dot(x, y - up, r * 0.82, COLORS[s][0]);
+}
+function draw() {
+  g.fillStyle = '#efe3cf';
+  g.fillRect(0, 0, W, H);
+  g.fillStyle = '#5b4632';
+  g.fillRect(left - 3, top0 - 3, size * 15 + 6, size * 15 + 6);
+  LOOP.forEach(([x, y], i) => {
+    const start = i % 13 === 0, s = (Math.floor(i / 13) + 1) % 4;
+    cell(x, y, start ? COLORS[s][0] : '#fffaf0');
+    if (safe(i)) text('★', X(x + 0.5), Y(y + 0.82), size * 0.95, start ? '#ffffff' : '#c9b89c');
+  });
+  for (let s = 0; s < 4; s += 1) {
+    const [color, light] = COLORS[s], [cx, cy] = turn90([2.5, 2.5], side(s));
+    g.fillStyle = color;
+    g.fillRect(X(cx - 2.5), Y(cy - 2.5), size * 6, size * 6);
+    g.fillStyle = state === 'play' && seat() === s ? '#ffffff' : light;
+    g.fillRect(X(cx - 1.7), Y(cy - 1.7), size * 4.4, size * 4.4);
+    for (let n = 0; n < 4; n += 1) { const [x, y] = place(s, n, -1); dot(X(x + 0.5), Y(y + 0.5), size * 0.6, `${color}55`); }
+    for (let p = 51; p < HOME; p += 1) cell(...place(s, 0, p), color);
+    g.fillStyle = color;
+    g.beginPath(); g.moveTo(X(7.5), Y(7.5));
+    for (const c of [[6, 6], [6, 9]]) { const [x, y] = turn90([c[0] - 0.5, c[1] - 0.5], side(s)); g.lineTo(X(x + 0.5), Y(y + 0.5)); }
+    g.fill();
+  }
+  const spots = {}, can = state === 'play' && phase === 'pick' ? may(seat(), dice) : [];
+  pieces.forEach((list, s) => list.forEach((p, n) => {
+    if (walk && walk.s === s && walk.n === n) return;
+    const [x, y] = place(s, n, p), key = `${x},${y}`, k = spots[key] = (spots[key] || 0) + 1, mine = s === seat() && can.includes(n);
+    const cx = X(x + 0.5) + (k - 1) * size * 0.2, cy = Y(y + 0.5) - (k - 1) * size * 0.12;
+    if (mine) dot(cx, cy, size * (0.62 + Math.sin(last / 120) * 0.07), n === pick ? '#1b2a3a' : '#1b2a3a60');
+    piece(cx, cy, s, size * 0.42, mine ? Math.abs(Math.sin(last / 180)) * size * 0.16 : 0);
+  }));
+  if (walk) {
+    const t = Math.floor(walk.t), f = walk.t - t, out = walk.from < 0, [a, b] = out ? [place(walk.s, walk.n, -1), place(walk.s, walk.n, 0)] : [place(walk.s, walk.n, walk.from + t), place(walk.s, walk.n, walk.from + t + 1)];
+    piece(X(a[0] + (b[0] - a[0]) * f + 0.5), Y(a[1] + (b[1] - a[1]) * f + 0.5), walk.s, size * 0.44, Math.sin(f * Math.PI) * size * 0.5);
+  }
+  if (state !== 'play') return;
+  const [dx, dy] = die, r = 27, eye = phase === 'rolling' ? 1 + Math.floor(last / 60) % 6 : dice, ask = phase === 'roll' && human();
+  g.save();
+  g.translate(dx, dy);
+  if (phase === 'rolling') g.rotate(last / 90); else if (ask) g.scale(1 + Math.sin(last / 150) * 0.06, 1 + Math.sin(last / 150) * 0.06);
+  g.fillStyle = COLORS[seat()][0];
+  g.fillRect(-r - 5, -r - 5, r * 2 + 10, r * 2 + 10);
+  g.fillStyle = '#ffffff';
+  g.fillRect(-r, -r, r * 2, r * 2);
+  for (const [x, y, on] of [[0, 0, eye % 2], [-1, -1, eye > 1], [1, 1, eye > 1], [1, -1, eye > 3], [-1, 1, eye > 3], [-1, 0, eye > 5], [1, 0, eye > 5]]) if (on) dot(x * 15, y * 15, 5.2, '#1b2a3a');
+  g.restore();
+  if (people.length === 1 && score) text(score, dx + (W > H ? 0 : 76), dy + (W > H ? 70 : 9), 24, '#5b4632');
+}
+
+// ---------- Every picture ----------
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+show(SETTINGS.name, SETTINGS.hint);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -3,7 +3,6 @@
  * Exercises real project modules:
  * - portal/components/GamepadNavigation.js
  * - portal/pages/GamePlayer.js
- * - portal/components/TouchController.js
  * - games/shared/nexora-touch.js
  * - games/shared/nexora-juice.js
  * - games/shared/nexora-sdk.js
@@ -246,7 +245,6 @@ globalThis.cancelAnimationFrame = (id) => {
 
 import { HeadlessSandbox } from './headless-sandbox.js';
 import { GamepadNavigation } from '../portal/components/GamepadNavigation.js';
-import { TouchController } from '../portal/components/TouchController.js';
 import { GamePlayerView } from '../portal/pages/GamePlayer.js';
 import '../games/shared/nexora-touch.js';
 import '../games/shared/nexora-juice.js';
@@ -583,86 +581,6 @@ check('GamePlayer.js preserves hardware slot index and excludes volatile timesta
   assert.ok(hashDefMatch && !hashDefMatch[1].includes('performance.now()') && !hashDefMatch[1].includes('Date.now()'), 'stateHash excludes timestamps');
   assert.ok(playerFile.includes('for (let slot = 0; slot < Math.min(rawGamepads.length, 2); slot++)'), 'Preserves hardware slot index');
   assert.ok(playerFile.includes('playerIndex: slot'), 'Assigns playerIndex strictly from hardware slot');
-});
-
-// ── Test Group 3: TouchController Cross-Origin Safe Dispatch, Layout Cache & Voronoi Thumb-Roll ──
-console.log('▶ Test Group 3: TouchController Cross-Origin Safety & Multi-Touch');
-
-check('TouchController.dispatchDeepKey routes via authenticated NEXORA_SYNTHETIC_KEY postMessage on sandboxed iframes', () => {
-  const posted = [];
-  const sandboxedIframe = makeElement('iframe');
-  sandboxedIframe.id = 'nexora-game-frame';
-  sandboxedIframe.contentDocument = null; // Opaque origin under sandbox="allow-scripts allow-pointer-lock"
-  sandboxedIframe.contentWindow = { postMessage: (msg) => posted.push(msg) };
-
-  const tc = new TouchController({ getSessionNonce: () => 'nonce-xyz-123' });
-  tc.dispatchDeepKey(' ', 'keydown');
-
-  assert.strictEqual(posted.length, 1, 'dispatchDeepKey posts message instead of aborting on null contentDocument');
-  assert.strictEqual(posted[0].type, 'NEXORA_SYNTHETIC_KEY');
-  assert.strictEqual(posted[0].payload.key, ' ');
-  assert.strictEqual(posted[0].payload.code, 'Space');
-  assert.strictEqual(posted[0].payload.eventType, 'keydown');
-  assert.strictEqual(posted[0].nonce, 'nonce-xyz-123', 'Includes dynamic sessionNonce');
-
-  tc.destroy();
-});
-
-check('TouchController caches bounding rects on pointerdown and performs zero getBoundingClientRect() calls during pointermove', () => {
-  const tc = new TouchController();
-  const actionsZone = tc.element.querySelector('.tc-actions');
-  const btnA = tc.element.querySelector('#tc-btn-a');
-  const btnB = tc.element.querySelector('#tc-btn-b');
-
-  let rectReads = 0;
-  btnA.getBoundingClientRect = () => { rectReads++; return { left: 100, top: 100, right: 140, bottom: 140, width: 40, height: 40 }; };
-  btnB.getBoundingClientRect = () => { rectReads++; return { left: 200, top: 100, right: 240, bottom: 140, width: 40, height: 40 }; };
-
-  actionsZone.dispatchEvent({ type: 'pointerdown', pointerId: 1, clientX: 120, clientY: 120, cancelable: true, preventDefault: () => {} });
-  const readsAfterDown = rectReads;
-  assert.ok(readsAfterDown > 0, 'Caches rects on pointerdown');
-
-  // Simulate 15 high-frequency pointermove events rolling across midpoint gap (170, 120) to Button B (220, 120)
-  for (let x = 130; x <= 220; x += 6) {
-    actionsZone.dispatchEvent({ type: 'pointermove', pointerId: 1, clientX: x, clientY: 120, cancelable: true, preventDefault: () => {} });
-    // Pointer must remain latched onto either A or B across the inter-button gap (no null dropout!)
-    assert.ok(tc.activeButtons.a || tc.activeButtons.b, `Smooth thumb-roll maintained active button at x=${x}`);
-  }
-  assert.strictEqual(rectReads, readsAfterDown, 'Zero getBoundingClientRect() calls during pointermove');
-  assert.strictEqual(tc.activeButtons.b, true, 'Thumb-roll cleanly handed off to Button B');
-  assert.strictEqual(tc.activeButtons.a, false, 'Button A released after rolling to Button B');
-
-  actionsZone.dispatchEvent({ type: 'pointerup', pointerId: 1, cancelable: true, preventDefault: () => {} });
-  tc.destroy();
-});
-
-check('TouchController isolates multi-touch pointers across Button A and Button B (DEF-27-02)', () => {
-  const tc = new TouchController();
-  const actionsZone = tc.element.querySelector('.tc-actions');
-
-  actionsZone.dispatchEvent({ type: 'pointerdown', pointerId: 1, clientX: 120, clientY: 120, cancelable: true, preventDefault: () => {} });
-  actionsZone.dispatchEvent({ type: 'pointerdown', pointerId: 2, clientX: 220, clientY: 120, cancelable: true, preventDefault: () => {} });
-  assert.strictEqual(tc.activeButtons.a, true);
-  assert.strictEqual(tc.activeButtons.b, true);
-
-  actionsZone.dispatchEvent({ type: 'pointerup', pointerId: 2, cancelable: true, preventDefault: () => {} });
-  assert.strictEqual(tc.activeButtons.a, true, 'Releasing pointer 2 preserves Button A');
-  assert.strictEqual(tc.activeButtons.b, false);
-
-  actionsZone.dispatchEvent({ type: 'pointerup', pointerId: 1, cancelable: true, preventDefault: () => {} });
-  assert.strictEqual(tc.activeButtons.a, false);
-  tc.destroy();
-});
-
-check('TouchController suppresses HUD over direct-touch games (DEF-05-01)', () => {
-  const tc = new TouchController();
-  tc.gameSupportsVirtualPad = false;
-  tc.show();
-  assert.ok(tc.element.classList.contains('hidden'));
-  tc.gameSupportsVirtualPad = true;
-  tc.show();
-  assert.ok(!tc.element.classList.contains('hidden'));
-  tc.destroy();
 });
 
 // ── Test Group 4: nexora-touch.js Compliance & Haptics / SDK Integration ─

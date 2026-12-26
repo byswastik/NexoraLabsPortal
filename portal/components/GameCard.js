@@ -10,6 +10,7 @@ import { triggerStarBurst } from '../utils/confetti.js';
 import { escapeHtml, escapeAttribute, safeHighlight } from '../utils/escapeHtml.js';
 import { announcer } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
+import { StarRoad } from '../utils/starRoad.js';
 
 function highlightText(text, query) {
   return safeHighlight(text, query);
@@ -23,31 +24,22 @@ function highlightText(text, query) {
  * @returns {string} HTML string for the game card
  */
 function getCardHonestMeta(game, cardSize = '1x1') {
-  if (typeof localStorage !== 'undefined' && game?.id) {
-    try {
-      const raw = localStorage.getItem('nexora_reviews_' + game.id);
-      if (raw) {
-        const list = JSON.parse(raw);
-        if (Array.isArray(list) && list.length > 0) {
-          const valid = list.filter(r => Number.isFinite(Number(r?.rating)) && Number(r.rating) >= 1 && Number(r.rating) <= 5);
-          if (valid.length > 0) {
-            const avg = (valid.reduce((acc, r) => acc + Number(r.rating), 0) / valid.length).toFixed(1);
-            return { isRating: true, text: avg, aria: `, Rated ${avg} stars`, title: 'Player Rating' };
-          }
-        }
-      }
-    } catch (_) {}
-  }
-  if ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2) {
+  // A 1x1 card already shows 2-player support as its corner badge, so the chip only
+  // carries it on featured cards, whose corner says "Featured".
+  if (cardSize === '2x2' && ((Array.isArray(game?.tags) && game.tags.includes('2-player')) || Number(game?.players) >= 2)) {
     const label2p = typeof i18n !== 'undefined' ? i18n.t('common.players_2p') : '2P';
-    return { isRating: false, text: label2p, aria: `, ${label2p}`, title: label2p };
+    return { text: label2p, aria: `, ${label2p}`, title: label2p };
   }
-  // No filler badges: a card shows a chip only for a real player rating or 2-player support.
-  return { isRating: false, text: '', aria: '', title: '' };
+  // No filler badges: besides 2-player support a card only says how much game is in there
+  // ("120 levels"), a number tests/test-game-size.js holds to the game itself.
+  const sizes = i18n.t('game_size');
+  const size = Object.prototype.hasOwnProperty.call(sizes, game?.id) ? sizes[game.id] : '';
+  return size ? { text: size, aria: `, ${size}`, title: '', size: true } : { text: '', aria: '', title: '' };
 }
 
 export function renderGameCard(game, options = {}) {
-  const { highlight = null, staggerIndex = 0, cardSize = '1x1' } = options;
+  // hideGenre: on a genre's own page every card would repeat the same genre pill.
+  const { highlight = null, staggerIndex = 0, cardSize = '1x1', hideGenre = false } = options;
   const displayTitle = highlight ? highlightText(game.title, highlight) : escapeHtml(game.title);
   const delay = Math.min(staggerIndex * 45, 450);
 
@@ -62,6 +54,11 @@ export function renderGameCard(game, options = {}) {
   }
 
   const honestMeta = getCardHonestMeta(game, cardSize);
+  const road = game?.id ? StarRoad.forGame(game.id) : { stars: 0, max: 0 };
+  const starsHtml = road.stars > 0
+    ? `<span class="card-stars-chip" title="${escapeAttribute(i18n.t('star_road.card_title'))}"><svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg><span>${road.stars}/${road.max}</span></span>`
+    : '';
+  const starsAria = road.stars > 0 ? i18n.t('star_road.card_aria', { stars: road.stars, max: road.max }) : '';
 
   let badgeHtml = '';
   if (cardSize === '2x2') {
@@ -75,6 +72,14 @@ export function renderGameCard(game, options = {}) {
     badgeHtml = `<div class="card-badge badge-hot">${hotTxt}</div>`;
   }
 
+  // Built-in games ship a sharp 800x600 picture beside the 400x300 one; let wide and
+  // high-density screens pick it.
+  const thumbSrc = String(game.thumbnail || '');
+  const lgMatch = /^\/thumbs\/([a-z0-9-]+)\.webp$/.exec(thumbSrc);
+  const srcsetAttr = lgMatch
+    ? ` srcset="${escapeAttribute(thumbSrc)} 400w, /thumbs/${lgMatch[1]}-lg.webp 800w" sizes="${cardSize === '2x2' ? '(max-width: 640px) 100vw, (min-width: 2000px) 700px, 460px' : '(max-width: 640px) 50vw, (min-width: 2000px) 340px, 230px'}"`
+    : '';
+
   const sizeClass = `game-card--${cardSize}`;
   const isAboveFold = staggerIndex < 16;
   const loadingAttr = isAboveFold ? 'eager' : 'lazy';
@@ -82,23 +87,24 @@ export function renderGameCard(game, options = {}) {
   const safeIdAttr = escapeAttribute(game.id);
   const safeTitleAttr = escapeAttribute(game.title);
   const safeCatAttr = escapeAttribute(game.category);
+  const genreName = i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category;
   const favAriaLabel = isFav
-    ? `Remove ${safeTitleAttr} from Favorites`
-    : `Add ${safeTitleAttr} to Favorites`;
+    ? escapeAttribute(i18n.t('common.card_unsave', { title: game.title }))
+    : escapeAttribute(i18n.t('common.card_save', { title: game.title }));
 
   return `
     <div class="game-card ${sizeClass} card-stagger-enter"
          style="--stagger-delay: ${delay}ms;"
          data-stagger-delay="${delay}" data-game-id="${safeIdAttr}" data-card-size="${cardSize}" data-category="${safeCatAttr}">
       <a href="/game/${safeIdAttr}" class="game-card-link" data-link
-         aria-label="${safeTitleAttr}, ${safeCatAttr} game${escapeAttribute(honestMeta.aria)}">
+         aria-label="${safeTitleAttr}, ${escapeAttribute(genreName)}${escapeAttribute(honestMeta.aria)}${starsAria}">
         <div class="card-thumbnail-wrapper">
           <div class="thumbnail-skeleton"></div>
           ${badgeHtml}
 
           <div class="card-media-box">
             <img class="card-thumbnail"
-                 src="${escapeHtml(game.thumbnail)}"
+                 src="${escapeHtml(game.thumbnail)}"${srcsetAttr}
                  alt="${safeTitleAttr}"
                  width="400"
                  height="300"
@@ -107,18 +113,18 @@ export function renderGameCard(game, options = {}) {
 
             <div class="card-center-play-cue" aria-hidden="true">
               <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-              <span>Play</span>
+              <span>${escapeHtml(i18n.t('common.palette.play'))}</span>
             </div>
           </div>
 
           <div class="card-info-slide card-info-dock">
             <div class="card-info-title" title="${safeTitleAttr}">${displayTitle}</div>
             <div class="card-info-meta">
-              <span class="card-genre-pill">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>
-              ${honestMeta.text ? `<span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
-                ${honestMeta.isRating ? '<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>' : ''}
+              ${hideGenre ? '' : `<span class="card-genre-pill">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>`}
+              ${honestMeta.size ? (starsHtml ? '' : `<span class="card-size">${escapeHtml(honestMeta.text)}</span>`) : honestMeta.text ? `<span class="card-rating-chip" title="${escapeAttribute(honestMeta.title)}">
                 <span>${escapeHtml(honestMeta.text)}</span>
               </span>` : ''}
+              ${starsHtml}
             </div>
           </div>
         </div>
@@ -127,7 +133,7 @@ export function renderGameCard(game, options = {}) {
       <button type="button" class="quick-action-fav ${isFav ? 'active' : ''}"
               data-fav-id="${safeIdAttr}"
               data-game-title="${safeTitleAttr}"
-              title="${isFav ? 'Remove from Favorites' : 'Add to Favorites'}"
+              title="${favAriaLabel}"
               aria-pressed="${isFav ? 'true' : 'false'}"
               aria-label="${favAriaLabel}">
         <svg viewBox="0 0 24 24" width="14" height="14" fill="currentColor" aria-hidden="true">
@@ -145,13 +151,13 @@ export function renderGameCardMobile(game) {
   const honestMeta = getCardHonestMeta(game, '1x1');
   return `
     <a href="/game/${escapeAttribute(game.id)}" class="game-card-mobile" data-link
-       aria-label="${escapeAttribute(game.title)}, ${escapeAttribute(game.category)} game${escapeAttribute(honestMeta.aria)}">
+       aria-label="${escapeAttribute(game.title)}, ${escapeAttribute(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}${escapeAttribute(honestMeta.aria)}">
       <img class="mobile-card-thumb" src="${escapeHtml(game.thumbnail)}" alt="${escapeAttribute(game.title)}" width="400" height="300" loading="lazy" decoding="async">
       <div class="mobile-card-info">
         <div class="mobile-card-title">${escapeHtml(game.title)}</div>
         <div class="mobile-card-meta">
           <span class="mobile-card-category">${escapeHtml(i18n.t(`common.categories.${String(game.category || '').toLowerCase()}`) || game.category)}</span>
-          ${honestMeta.text ? `<span class="mobile-card-rating">${honestMeta.isRating ? `★ ${escapeHtml(honestMeta.text)}` : escapeHtml(honestMeta.text)}</span>` : ''}
+          ${honestMeta.text ? `<span class="mobile-card-rating">${escapeHtml(honestMeta.text)}</span>` : ''}
         </div>
       </div>
       <div class="mobile-card-play-btn" aria-hidden="true">
@@ -159,6 +165,23 @@ export function renderGameCardMobile(game) {
       </div>
     </a>
   `;
+}
+
+/**
+ * Calls back once a picture of the clip is really on the screen. "playing" and even "timeupdate" can
+ * come before that on a slow computer, and the clip would cover its drawing with plain black.
+ */
+export function onFirstPicture(video, done) {
+  if (typeof video.requestVideoFrameCallback === 'function') {
+    video.requestVideoFrameCallback(done);
+    return;
+  }
+  const look = () => {
+    if (!(video.currentTime > 0)) return;
+    video.removeEventListener('timeupdate', look);
+    done();
+  };
+  video.addEventListener('timeupdate', look);
 }
 
 /**
@@ -194,12 +217,6 @@ export const VideoHoverController = {
       vid.setAttribute('playsinline', '');
       vid.setAttribute('aria-hidden', 'true');
 
-      vid.addEventListener('playing', () => {
-        if (this.activeCard && vid.parentNode) {
-          vid.classList.add('is-playing');
-        }
-      });
-
       vid.addEventListener('error', () => {
         vid.classList.remove('is-playing');
       });
@@ -223,8 +240,10 @@ export const VideoHoverController = {
     if (!card || !this.isDesktopEligible()) return;
     if (this.activeCard === card && this.video && this.video.parentNode) return;
 
+    // A card can name a clip of its own, as the games for two on the home page do
     const gameId = card.getAttribute('data-game-id');
-    if (!gameId) return;
+    const clip = card.getAttribute('data-clip') || (gameId && `/previews/${encodeURIComponent(gameId)}.webm`);
+    if (!clip) return;
 
     this.detach();
     this.activeCard = card;
@@ -238,16 +257,18 @@ export const VideoHoverController = {
       if (!vid) return;
 
       vid.classList.remove('is-playing');
-      const targetSrc = `/previews/${encodeURIComponent(gameId)}.webm`;
-      if (vid.getAttribute('data-preview-id') !== gameId) {
-        vid.setAttribute('data-preview-id', gameId);
-        vid.src = targetSrc;
+      if (vid.getAttribute('data-preview-id') !== clip) {
+        vid.setAttribute('data-preview-id', clip);
+        vid.src = clip;
       }
 
       if (vid.parentNode !== mediaBox) {
         mediaBox.appendChild(vid);
       }
 
+      onFirstPicture(vid, () => {
+        if (this.activeCard === card && vid.parentNode === mediaBox) vid.classList.add('is-playing');
+      });
       const playPromise = vid.play();
       if (playPromise && typeof playPromise.catch === 'function') {
         playPromise.catch(() => {
@@ -302,12 +323,6 @@ export class ThumbnailDecodeQueue {
     if (imgEl.dataset) imgEl.dataset.decodeScheduled = 'true';
     this.queue.push({ imgEl, skeletonEl, priority, seq: ++this._seq });
     this.process();
-  }
-
-  updatePriority(imgEl, priority) {
-    if (!imgEl) return;
-    const existing = this.queue.find(t => t.imgEl === imgEl);
-    if (existing) existing.priority = priority;
   }
 
   cancel(imgEl) {
@@ -534,13 +549,14 @@ export function initGameCards(containerEl) {
         // Storage full or blocked (private mode): keep the toggle for this page view.
       }
       btn.classList.toggle('active', isNowFav);
-      btn.title = isNowFav ? 'Remove from Favorites' : 'Add to Favorites';
       btn.setAttribute('aria-pressed', isNowFav ? 'true' : 'false');
       const cardTitle = btn.dataset.gameTitle ||
         btn.closest('.game-card')?.querySelector('.card-info-title')?.textContent?.trim() ||
         'Game';
-      btn.setAttribute('aria-label', isNowFav ? `Remove ${cardTitle} from Favorites` : `Add ${cardTitle} to Favorites`);
-      announcer.announce(`${cardTitle} ${isNowFav ? 'added to' : 'removed from'} favorites.`, 'polite');
+      const label = i18n.t(isNowFav ? 'common.card_unsave' : 'common.card_save', { title: cardTitle });
+      btn.title = label;
+      btn.setAttribute('aria-label', label);
+      announcer.announce(i18n.t(isNowFav ? 'common.card_saved' : 'common.card_unsaved', { title: cardTitle }), 'polite');
 
       try {
         const rect = btn.getBoundingClientRect();
@@ -555,15 +571,19 @@ export function initGameCards(containerEl) {
 
   Prefetcher.observe(cards);
 
-  if (VideoHoverController.isDesktopEligible()) {
-    cards.forEach(card => {
-      if (card.dataset.cardInitialized === 'true') return;
-      card.dataset.cardInitialized = 'true';
+  playClipsOnHover(cards);
+}
 
-      card.addEventListener('pointerenter', () => VideoHoverController.activate(card));
-      card.addEventListener('pointerleave', () => VideoHoverController.detach(card));
-      card.addEventListener('click', () => VideoHoverController.detach(card));
-      card.addEventListener('contextmenu', () => VideoHoverController.detach(card));
-    });
-  }
+/** Cards show their game in motion while the mouse is on them. */
+export function playClipsOnHover(cards) {
+  if (!VideoHoverController.isDesktopEligible()) return;
+  cards.forEach(card => {
+    if (card.dataset.cardInitialized === 'true') return;
+    card.dataset.cardInitialized = 'true';
+
+    card.addEventListener('pointerenter', () => VideoHoverController.activate(card));
+    card.addEventListener('pointerleave', () => VideoHoverController.detach(card));
+    card.addEventListener('click', () => VideoHoverController.detach(card));
+    card.addEventListener('contextmenu', () => VideoHoverController.detach(card));
+  });
 }

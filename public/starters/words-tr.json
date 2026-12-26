@@ -1,0 +1,311 @@
+{
+ "seo": "{title}: {what}, ücretsiz online",
+ "heading": "{title} hakkında",
+ "keep": "Ücretsiz, indirme ya da hesap gerekmez; rekorun bu cihazda kalır.",
+ "more": "Daha çok küçük oyun",
+ "games": {
+  "cave-bat": {
+   "what": "tek tuşlu mağara oyunu",
+   "about": "Yükselmek için basılı tut, alçalmak için bırak. Mağara gittikçe hızlanır ve daralır; yoldaki her mücevher on puan eder. Tek parmakla, fareyle ya da boşluk tuşuyla oyna."
+  },
+  "roof-runner": {
+   "what": "çatılarda sonsuz koşu",
+   "about": "Bir şehrin çatılarında kendiliğinden koşarsın; sana yalnızca zıplamak kalır, boşluk genişse havada bir kez daha. Dikenlere dikkat et, paraları topla ve hız seni yenmeden ne kadar gidebildiğini gör."
+  },
+  "brick-pop": {
+   "what": "tuğla kırma oyunu",
+   "about": "Raketi oynat, topu düşürme ve duvarı temizle. Bazı tuğlalar birden çok vuruş ister, bazıları hediye bırakır: daha geniş raket ya da iki top daha. Üç canın var ve her bölüm biraz daha hızlı."
+  },
+  "pairs": {
+   "what": "kartlarla hafıza oyunu",
+   "about": "İki kart çevir ve aynı olanları bul. İlk bölümde dört çift var, sonraki her bölümde iki çift daha. Yanlış deneme sonraki çiftin değerini düşürür, bu yüzden çevirmeden önce iyi bak."
+  },
+  "marble-tray": {
+   "what": "bilyeli eğme labirenti",
+   "about": "Telefonunu eğ, sürükle ya da ok tuşlarını kullan ve bilyeyi labirentin sonuna götür. Her delik dört saniyeye mal olur, bitirdiğin her labirent biraz süre geri verir. Süre dolmadan kaç tane yapabilirsin?"
+  },
+  "four-in-line": {
+   "what": "iki kişilik dörtlü sıra",
+   "about": "Taşlarını yedi sütuna bırak ve yatay, dikey ya da çapraz dördü ilk sıralayan sen ol. Bilgisayara karşı oyna ya da bir arkadaşına bağlantı gönder: her hamle bağlantının içinde gider, ne zaman isterseniz oynarsınız."
+  },
+  "puck-duel": {
+   "what": "bir ya da iki kişilik hava hokeyi",
+   "about": "Diski parmağınla, fareyle ya da ok tuşlarıyla karşı kaleye at. Yedi gol atan kazanır. Sen yendikçe hızlanan bilgisayara karşı oyna ya da bir bağlantı gönderip arkadaşınla canlı oyna."
+  },
+  "paper-plane": {
+   "what": "3D kağıt uçak oyunu",
+   "about": "Kağıt uçağını halkalardan geçir: her biri birkaç saniye ekler, onlar olmadan süren biter. Kayalardan kaç. Ne kadar çok halka alırsan o kadar hızlı uçarsın."
+  },
+  "garden-snake": {
+   "what": "yılan oyunu",
+   "about": "Yılanı parmağını kaydırarak ya da ok tuşlarıyla bahçede gezdir. Her elma onu uzatır ve hızlandırır, her beşinciden sonra birkaç saniyeliğine beş sayılan altın bir elma çıkar. Çite ve kendi kuyruğuna dikkat et."
+  },
+  "solitaire": {
+   "what": "Klondike kart oyunu",
+   "about": "Dört rengi astan papaza kadar topla, masada kartları kırmızı ve siyah sırayla diz. Bir karta bas, uyduğu yere gitsin ya da sürükle. Buradaki her el bir kez çözüldü, yani hepsi kazanılabilir ve istediğin kadar geri alabilirsin. Günün ilk eli herkes için aynıdır."
+  },
+  "sudoku": {
+   "what": "üç seviyeli sayı bulmacası",
+   "about": "Tahtayı her satırda, sütunda ve kutuda 1 ile 9 arası sayılar birer kez olacak şekilde doldur. Günün ilk, yıldızlı bulmacası herkes için aynıdır, puanlar karşılaştırılır. Diğerleri hep yenidir. Not al, geri al, ipucu iste: yarım kalan bulmaca seni bekler."
+  },
+  "mole-patch": {
+   "what": "tahmin gerektirmeyen mayın tarlası",
+   "about": "Çimenin altında köstebekler uyuyor. Her sayı çevresindeki karelerde kaç tane olduğunu söyler. Güvenli yeri kaz, her köstebeğin üstüne bir çiçek dik. Her bahçe yalnızca düşünerek çözülür, hiç tahmin etmen gerekmez."
+  },
+  "checkers": {
+   "what": "dama, tek başına ya da arkadaşınla",
+   "about": "Taşlarını koyu karelerde ilerlet ve karşı tarafın hepsinin üstünden atla. Atlayabilen atlamak zorundadır, tahtayı geçen taş dama olur. Üç seviyede bilgisayara karşı oyna, aynı ekranı paylaşın ya da bağlantı gönderip canlı oynayın."
+  },
+  "double-up": {
+   "what": "dörde dörtlük sayı bulmacası",
+   "about": "Kaydır, bütün taşlar kaysın; aynı iki taş iki katı değerde tek taş olur. 2 ve 4 ile başla, 2048 olur mu bak. Bir oyunda üç hamleyi geri alabilirsin ve yarım kalan oyun seni bekler."
+  },
+  "bubble-reef": {
+   "what": "balon patlatma oyunu",
+   "about": "Nişan al, bırak ve aynı renkten üç balonu bir araya getir. Onlara asılı olanlar da düşer ve iki kat sayılır. Hiçbir şey patlatmayan atışlar resifi aşağı indirir, o yüzden duvardan sektirmeyi dene."
+  },
+  "tile-garden": {
+   "what": "çizilmiş taşlarla mahjong solitaire",
+   "about": "Taşları çift çift kaldır. Üstünde bir şey yoksa ve sağı ya da solu açıksa taş alınabilir. Her bahçe temizlenebilecek şekilde dizilir, beş bahçe var ve art arda hızlı çiftler daha çok sayılır."
+  },
+  "reversi": {
+   "what": "taşları çevir, tek başına ya da arkadaşınla",
+   "about": "Diğer rengin bir sırasını iki taşının arasına al, hepsi senin rengine döner. Köşeler bir daha çevrilemez, o yüzden onları hedefle. Üç seviyede bilgisayara karşı oyna, aynı ekranı paylaşın ya da bağlantı gönderip canlı oynayın."
+  },
+  "spider": {
+   "what": "Spider solitaire, bir ile dört renk",
+   "about": "Papazdan asa sıralar kur; tek renkten tam bir sıra masadan kalkar. Bir karta bas, uyduğu yere gitsin ya da sürükle. Bir renkle başla, sonra iki ve dördü dene. İstediğin kadar geri al. Günün ilk eli herkes için aynıdır."
+  },
+  "nonogram": {
+   "what": "sayılardan resim bulmacası",
+   "about": "Her satır ve sütunun yanındaki sayılar, yan yana kaç karenin dolu olduğunu söyler. Onları doldur, boşları işaretle, ortaya bir resim çıksın. Hepsi yalnızca düşünerek çözülür. Günün ilk, yıldızlı resmi herkes için aynıdır."
+  },
+  "word-search": {
+   "what": "gizli kelimeleri bul",
+   "about": "Listedeki her kelimenin üstünden geç ya da ilk ve son harfine bas. Kolayda yana ve aşağı, zorda sekiz yönde giderler. Sekiz konu ve hep yeni bir tahta. Günün ilk, yıldızlı tahtası herkes için aynıdır."
+  },
+  "tower-stack": {
+   "what": "tek tuşla kule yapma",
+   "about": "Blok tam kulenin üstündeyken bas. Taşan kısım kesilir ve sonraki daha küçük olur. Tam isabet hiçbir şey kaybettirmez, art arda olunca daha çok puan verir ve dördünden sonra blok yeniden büyür."
+  },
+  "cloud-hop": {
+   "what": "hep daha yükseğe zıpla",
+   "about": "Kurbağan kendi zıplar; sen onu parmağınla, fareyle ya da ok tuşlarıyla buluttan buluta götürürsün. İnce bulutlar bir zıplayışta erir, mantarlar seni çok yukarı atar, bir yandan çıkan öbür yandan girer. Ne kadar yükseğe çıkarsın?"
+  },
+  "rock-storm": {
+   "what": "uzayda kaya vurma oyunu",
+   "about": "Kaya fırtınasının içinde uç. Gemi kendi ateş eder, sen yönlendirirsin: parmağını ya da fareyi gideceği yerde tut veya ok tuşlarını kullan. Büyük kayalar küçüklere bölünür, bazılarında üçlü atış ya da kalkan vardır. Her dalga bir tane fazla getirir."
+  },
+  "flower-pipes": {
+   "what": "boruları çevir, çiçekleri sula",
+   "about": "Kaynaktan çıkan su her çiçeğe ulaşana kadar borulara basıp çevir. Bitirdiğin her bahçe sana süre kazandırır ve sonraki daha büyüktür. Her zaman bir yol vardır, çünkü her bahçe çözülmüş bir bahçeden doğar."
+  },
+  "freecell": {
+   "what": "bütün kartları açık solitaire",
+   "about": "Bütün kartlar baştan açıktır, yani şans değil düşünmek belirler. Dört boş yer birer kart alır; kırmızı ve siyahı sırayla dizerek aşağı in ve renkleri astan papaza eve götür. Bir karta bas, uyduğu yere gitsin. Günün ilk dağıtımı herkes için aynıdır."
+  },
+  "tic-tac-toe": {
+   "what": "üçü bir sıraya getir, ama bir farkla",
+   "about": "Üçü bir sırada kazanır, ama her tarafın yalnızca üç işareti var: dördüncüyü koyunca en eskisi gider. Böylece kimse berabereye yatamaz. Bilgisayara karşı üç seviyede, tek ekranda iki kişi ya da kendi cihazındaki bir arkadaşınla oyna. Eski usul bir dokunuş uzakta."
+  },
+  "sea-battle": {
+   "what": "gizli gemileri bul",
+   "about": "İki deniz, her birinde beş gemi. Bir kareye ateş et: vurursan bir daha atarsın, ıskalarsan sıra geçer. Bilgisayar üç seviyede avlanır ya da bir bağlantı gönder, iki cihazdan oynayın. Gemiler birbirine hiç değmez; düşününce bu işe yarar."
+  },
+  "balloon-words": {
+   "what": "kelimeyi bul, balonları koru",
+   "about": "Bir kirpi denizin üstünde altı balona asılı, her yanlış harf birini patlatır. Kelimeyi konusundan harf harf bul ve hemen sıradakine geç. Hayvanlardan uzaya sekiz konu var ve uzun kelimeler daha çok puan verir."
+  },
+  "road-hop": {
+   "what": "yolları ve nehirleri geç",
+   "about": "Trafiğin arasından zıpla, nehirleri kütüklerin üstünde geç ve yolda para topla. İlerlemek için dokun, yana gitmek için kaydır ya da ok tuşlarını kullan. Her sırada hızlanır ve çok beklersen bir kartal seni almaya gelir."
+  },
+  "mini-golf": {
+   "what": "on iki delikli mini golf",
+   "about": "Herhangi bir yerden geri çek, nişan al ve bırak. Köşeli, kumlu, sulu ve hareketli duvarlı on iki delik, her birinin kendi parı var. Az vuruş çok puan verir, tek vuruşta girerse ek puan var. Hepsi parında ya da daha iyi biter."
+  },
+  "pool-table": {
+   "what": "masayı tek başına temizle",
+   "about": "On beş topun hepsi, sıra yok, rakip yok: istediğin sırayla ve olabildiğince az vuruşla sok. Bir çizgi beyazın nereye gideceğini ve diğerinin nereye yuvarlanacağını gösterir. Art arda olanlar giderek daha çok sayılır, boş masa ek puan verir."
+  },
+  "hedge-maze": {
+   "what": "böğürtlenleri ye, tilkilere dikkat",
+   "about": "Bir kirpiyi çitlerden bir labirentte gezdir ve üç tilki yakalamadan bütün böğürtlenleri ye. Mantar işi tersine çevirir: altı saniye boyunca tilkiler senden kaçar. Her seviyede çıkmazı olmayan yeni bir labirent çıkar ve tilkiler hızlanır."
+  },
+  "fruit-swap": {
+   "what": "meyveleri değiştir, üçü bir sıraya",
+   "about": "İki komşuyu değiştir, aynı meyveden üç ya da fazlası bir sıraya gelsin. Onlar gider, gerisi düşer ve şansın varsa sıradaki kendiliğinden gelir. Dördü bir sırada, çevresindeki her şeyi alan bir yıldız bırakır. Hamlelerin bitmeden hedefe var, yenilerini kazan."
+  },
+  "fruit-drop": {
+   "what": "meyve bırak, ikisi büyüğü olsun",
+   "about": "Meyveyi istediğin yere bırak. Aynı ikisi değince bir büyüğüne dönüşür, kirazdan kavuna kadar. Kutu çabuk dolar ve çizginin üstünde çok uzun duran turu bitirir. Her meyvenin kendi yüzü var."
+  },
+  "block-fit": {
+   "what": "parçaları yerleştir, sıraları temizle",
+   "about": "Üç parçayı tahtaya sürükle. Dolan satır ya da sütun gider, birkaçı birden çok daha fazla sayılır, art arda temizlemek daha da fazla. Hiçbir şey düşmez ve saat işlemez, yani düşünmek için bütün zaman senin."
+  },
+  "ludo": {
+   "what": "iki ile dört kişilik masa oyunu",
+   "about": "Zar at, dört taşını tahtanın çevresinden eve getir. Altı bir taş çıkarır ve yeniden attırır, başka bir taşın üstüne gelmek onu başa yollar; yıldızda kimse yakalanmaz. Üç bilgisayara karşı ya da tek ekranda iki veya dört kişi oyna."
+  },
+  "five-dice": {
+   "what": "beş zar at, tabloyu doldur",
+   "about": "Her turda üç atış: beğendiğin zarları tut, ötekileri yeniden at. Sonra turu on üç satırdan birine yaz, üç aynıdan art arda beşe kadar, her satır yalnızca bir kez sayılır. İlk altıda 63 puan yaparsan 35 puan daha gelir."
+  },
+  "traffic-run": {
+   "what": "trafiğin içinden geç",
+   "about": "Dört şeritli yolda trafiğin içinden sür, öğleden geceye ve oradan sabaha. Çok yakından geçmek puan verir, art arda her biri daha çok. Durmadan hızlanır ve bir çarpışma yolculuğu bitirir."
+  },
+  "snow-slope": {
+   "what": "kapılardan kayarak in",
+   "about": "Kayaklı bir kirpiyi hiç bitmeyen bir yamaçtan indir. Kapılardan geç, çünkü art arda her biri daha çok sayılır, rampalardan atla, ağaçlardan ve kayalardan uzak dur. Ne kadar inersen o kadar hızlanır ve ağaçlar o kadar sıklaşır."
+  },
+  "hill-cart": {
+   "what": "tepelerde sür, depoyu dolu tut",
+   "about": "Küçük bir arabayı gittikçe çılgınlaşan tepelerde sür. Gaz ve fren iki tuşta ya da iki başparmakta; havada eğil ki tekerleklerin üstüne inesin. Depo boşalmadan paraları ve kırmızı bidonları topla. Havada tam bir takla 100 puan verir."
+  }
+ },
+ "texts": {
+  "'Hold to fly up, let go to sink'": "'Yükselmek için basılı tut, alçalmak için bırak'",
+  "'Press to start'": "'Başlamak için bas'",
+  "'New best!'": "'Yeni rekor!'",
+  "`Best ${best}`": "`Rekor ${best}`",
+  "'Press to try again'": "'Yeniden denemek için bas'",
+  "'Press to jump, press again in the air to jump twice'": "'Zıplamak için bas, havada bir daha basıp ikinci kez zıpla'",
+  "'Press to run again'": "'Yeniden koşmak için bas'",
+  "'Move with your finger, the mouse or the arrow keys'": "'Parmağınla, fareyle ya da ok tuşlarıyla oynat'",
+  "`Score ${score}`": "`Puan ${score}`",
+  "`Level ${level + 1}`": "`Bölüm ${level + 1}`",
+  "'Press to launch'": "'Fırlatmak için bas'",
+  ">Turn two cards. Find all the pairs.<": ">İki kart çevir. Bütün çiftleri bul.<",
+  "`Card ${i + 1}`": "`Kart ${i + 1}`",
+  ">Next level<": ">Sonraki bölüm<",
+  "`Best score ${best}`": "`En iyi puan ${best}`",
+  "'Tilt your phone, drag, or use the arrow keys'": "'Telefonunu eğ, sürükle ya da ok tuşlarını kullan'",
+  "' seconds'": "' saniye'",
+  "'Maze '": "'Labirent '",
+  "'Roll the marble to the green ring'": "'Bilyeyi yeşil halkaya götür'",
+  "'Mazes: '": "'Labirentler: '",
+  "'Best '": "'Rekor '",
+  "'Press to play again'": "'Yeniden oynamak için bas'",
+  "['Yellow', 'Red']": "['Sarı', 'Kırmızı']",
+  "'Your move in Four in Line!'": "'Four in Line oyununda sıra sende!'",
+  "'Look how our Four in Line ended!'": "'Bak, Four in Line oyunumuz nasıl bitti!'",
+  "`Get ${SETTINGS.inLine} in a line.`": "`${SETTINGS.inLine} taşı bir sıraya diz.`",
+  "'Play the computer'": "'Bilgisayara karşı oyna'",
+  "'Play a friend by link'": "'Bağlantıyla arkadaşınla oyna'",
+  "'The board is full. Nobody wins.'": "'Tahta doldu. Kazanan yok.'",
+  "`You win! ${wins} in a row.`": "`Kazandın! Üst üste ${wins}.`",
+  "'You win!'": "'Kazandın!'",
+  "'The computer wins.'": "'Bilgisayar kazandı.'",
+  "'Your friend wins.'": "'Arkadaşın kazandı.'",
+  "`Your move. You are ${SETTINGS.names[me]}.`": "`Sıra sende. Rengin: ${SETTINGS.names[me]}.`",
+  "'The computer thinks.'": "'Bilgisayar düşünüyor.'",
+  "'Sent. When their link comes, open it and play on.'": "'Gönderildi. Onun bağlantısı gelince aç ve devam et.'",
+  "'Now send your move to your friend.'": "'Şimdi hamleni arkadaşına gönder.'",
+  "'Send it again'": "'Yeniden gönder'",
+  "'Send my move'": "'Hamlemi gönder'",
+  "'New game'": "'Yeni oyun'",
+  "'Back'": "'Geri'",
+  "`Column ${c + 1}, ${discs.length} of ${SETTINGS.rows} full`": "`Sütun ${c + 1}, ${SETTINGS.rows} yerden ${discs.length} dolu`",
+  "'Hit the puck into the other goal, with a finger, the mouse or the arrow keys.'": "'Diski parmağınla, fareyle ya da ok tuşlarıyla karşı kaleye at.'",
+  "['You', 'Computer']": "['Sen', 'Bilgisayar']",
+  "'Your friend is gone.'": "'Arkadaşın gitti.'",
+  "`${names[1]} wins`": "`${names[1]} kazandı`",
+  "`. ${wins} in a row! The computer gets faster.`": "`. Üst üste ${wins}! Bilgisayar hızlanıyor.`",
+  "'Play again'": "'Yeniden oyna'",
+  "'Leave'": "'Ayrıl'",
+  "'Play a friend online'": "'Arkadaşınla online oyna'",
+  "'Fly through the rings: each one gives you more time. Steer with a finger, the mouse or the arrow keys.'": "'Halkalardan geç: her biri sana süre kazandırır. Parmağınla, fareyle ya da ok tuşlarıyla yönlendir.'",
+  "`${score} ${score === 1 ? 'ring' : 'rings'}. Your best: ${best}`": "`${score} halka. Rekorun: ${best}`",
+  "'Fly again'": "'Yeniden uç'",
+  "'Out of time'": "'Süre doldu'",
+  "'Bump!'": "'Çarptın!'",
+  "'Take off'": "'Havalan'",
+  "'Swipe or use the arrow keys to turn'": "'Dönmek için kaydır ya da ok tuşlarını kullan'",
+  ">Undo<": ">Geri al<",
+  "'Undo'": "'Geri al'",
+  ">New deal<": ">Yeni el<",
+  "`Moves ${moves}`": "`Hamle ${moves}`",
+  "[['Easy', 42], ['Medium', 34], ['Hard', 28]]": "[['Kolay', 42], ['Orta', 34], ['Zor', 28]]",
+  ">New<": ">Yeni<",
+  "'Notes'": "'Notlar'",
+  "'Hint'": "'İpucu'",
+  "`Solved! ${time}`": "`Çözüldü! ${time}`",
+  "[['Small', 9, 9, 10], ['Medium', 14, 10, 22], ['Large', 20, 12, 44]]": "[['Küçük', 9, 9, 10], ['Orta', 14, 10, 22], ['Büyük', 20, 12, 44]]",
+  "'All moles found!'": "'Hepsi bulundu!'",
+  "'You woke a mole!'": "'Bir köstebeği uyandırdın!'",
+  "'Dig anywhere. Hold to plant a flower on a mole.'": "'İstediğin yeri kaz. Basılı tut: köstebeğin üstüne çiçek.'",
+  "`Moles ${moles - flowers}`": "`Köstebek ${moles - flowers}`",
+  "'Flower'": "'Çiçek'",
+  "'Dig'": "'Kaz'",
+  "'Jump over every piece of the other side. Who can jump, must.'": "'Karşı tarafın bütün taşlarının üstünden atla. Atlayabilen atlar.'",
+  "'You lose'": "'Kaybettin'",
+  "'Red wins!'": "'Kırmızı kazandı!'",
+  "'White wins!'": "'Beyaz kazandı!'",
+  "'A draw'": "'Berabere'",
+  ">Two on this screen<": ">Bu ekranda iki kişi<",
+  "'Your turn'": "'Sıra sende'",
+  "'Wait'": "'Bekle'",
+  "'No move left'": "'Hamle kalmadı'",
+  "'You made it!'": "'Başardın!'",
+  "'Aim, let go, and bring three of one color together'": "'Nişan al, bırak, aynı renkten üçünü birleştir'",
+  ">Hint<": ">İpucu<",
+  ">Shuffle<": ">Karıştır<",
+  "'Garden cleared!'": "'Bahçe temizlendi!'",
+  "'No pair left. Shuffle!'": "'Çift kalmadı. Karıştır!'",
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Kolay', 2], ['Orta', 4], ['Zor', 6]]",
+  "'Find two alike with an open side'": "'Bir yanı açık iki aynı taşı bul'",
+  "'Swipe or use the arrow keys'": "'Kaydır ya da ok tuşlarını kullan'",
+  "'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.'": "'Diğer rengin bir sırasını araya alacak bir taş koy: hepsi senin rengine döner. Taşı çok olan kazanır.'",
+  "[['Easy', 0], ['Medium', 2], ['Hard', 4]]": "[['Kolay', 0], ['Orta', 2], ['Zor', 4]]",
+  "'Black wins!'": "'Siyah kazandı!'",
+  "[['1 suit', 1], ['2 suits', 2], ['4 suits', 4]]": "[['1 renk', 1], ['2 renk', 2], ['4 renk', 4]]",
+  "[['Small', 5], ['Medium', 10], ['Large', 15]]": "[['Küçük', 5], ['Orta', 10], ['Büyük', 15]]",
+  ">Fill<": ">Doldur<",
+  ">Cross<": ">Çarpı<",
+  "'Fill as many side by side as the numbers say'": "'Sayıların dediği kadar yan yana kareyi doldur'",
+  "[['Easy', 8, 6, 2], ['Medium', 10, 9, 4], ['Hard', 12, 12, 8]]": "[['Kolay', 8, 6, 2], ['Orta', 10, 9, 4], ['Zor', 12, 12, 8]]",
+  "'Press when the block is right above the tower'": "'Blok tam kulenin üstündeyken bas'",
+  "'Steer with your finger, the mouse or the arrow keys'": "'Parmağın, fare ya da ok tuşlarıyla yönlendir'",
+  "'Drag to fly, or use the arrow keys. The ship shoots by itself.'": "'Uçmak için sürükle ya da ok tuşlarını kullan. Gemi kendi ateş eder.'",
+  "'Turn the pipes until the water reaches every flower'": "'Su her çiçeğe ulaşana kadar boruları çevir'",
+  "['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA']": "['Hayvanlar', 'KAPLAN TAVŞAN MAYMUN ZEBRA YILAN KARTAL BALİNA DEVE FARE KOYUN PANDA KEDİ']",
+  "['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS']": "['Yemek', 'EKMEK PEYNİR PİZZA ÇORBA SALATA PİRİNÇ BAL MAKARNA KEK YUMURTA CEVİZ KÖFTE']",
+  "['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR']": "['Meyve', 'ELMA LİMON KİRAZ MUZ KAVUN ÜZÜM ŞEFTALİ MANGO ERİK PORTAKAL KİVİ ARMUT']",
+  "['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS']": "['Uzay', 'ROKET GEZEGEN YILDIZ YÖRÜNGE DÜNYA MARS GÖKADA GÜNEŞ UZAYLI VENÜS SATÜRN UYDU']",
+  "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['Denizde', 'GEMİ ÇAPA DALGA MERCAN PLAJ ADA İNCİ BALIK KUM YENGEÇ LİMAN FENER']",
+  "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['Hava', 'FIRTINA YAĞMUR BULUT KAR RÜZGAR SİS GÜNEŞ DOLU SICAK ŞİMŞEK SOĞUK BUZ']",
+  "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Renkler', 'SARI YEŞİL MOR TURUNCU SİYAH BEYAZ GÜMÜŞ ALTIN PEMBE MAVİ GRİ KIRMIZI']",
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Evde', 'MASA SANDALYE PENCERE KAPI LAMBA HALI AYNA KOLTUK MUTFAK MERDİVEN ÇATI YATAK']",
+  "'Three in a line wins: across, down or slanting.'": "'Üçü bir sırada kazanır: yatay, dikey ya da çapraz.'",
+  "'Three in a line wins, but each side has only three marks: the oldest one goes.'": "'Üçü bir sırada kazanır, ama her tarafın üç işareti var: en eskisi gider.'",
+  "'Three marks each'": "'Üçer işaret'",
+  "'The old way'": "'Eski usul'",
+  "[['Easy', 0.4], ['Medium', 0.8], ['Hard', 1]]": "[['Kolay', 0.4], ['Orta', 0.8], ['Zor', 1]]",
+  "'X wins!'": "'X kazandı!'",
+  "'O wins!'": "'O kazandı!'",
+  ">Move my ships<": ">Gemileri değiştir<",
+  "'Find the ships of the other side before yours are found. A hit gives you another shot.'": "'Seninkiler bulunmadan karşı tarafın gemilerini bul. Vurursan bir daha atarsın.'",
+  "['Easy', 'Medium', 'Hard']": "['Kolay', 'Orta', 'Zor']",
+  "'Next word'": "'Sıradaki kelime'",
+  "'Tap to hop, swipe to go sideways'": "'Zıplamak için dokun, yana gitmek için kaydır'",
+  "'Pull back anywhere, aim and let go'": "'Geri çek, nişan al ve bırak'",
+  "'Hole in one!'": "'Tek vuruşta!'",
+  "`Shots ${shots}`": "`Vuruş ${shots}`",
+  "'Eat the berries, mind the foxes'": "'Böğürtlenleri ye, tilkilere dikkat'",
+  "`Score ${points}`": "`Puan ${points}`",
+  "'Swap two neighbors to line up three'": "'İki komşuyu değiştir, üçü sıraya gelsin'",
+  "'Two of a kind become a larger one'": "'Aynı ikisi bir büyüğü olur'",
+  "'Drag the pieces in. A full row or column goes.'": "'Parçaları sürükle. Dolan sıra gider.'",
+  ">Play the computer<": ">Bilgisayara karşı<",
+  ">Four on this screen<": ">Bu ekranda dört kişi<",
+  "'Bring your four pieces home. A six brings one out and rolls again.'": "'Dört taşını eve getir. Altı bir taş çıkarır ve yeniden attırır.'",
+  "'Three rolls a turn. Keep dice, then fill a row.'": "'Her turda üç atış. Zar tut, sonra bir satır doldur.'",
+  "['Three alike', 'Four alike', 'Full house', 'Four in a row', 'Five in a row', 'Five alike', 'Any']": "['Üç aynı', 'Dört aynı', 'Üç ve iki', 'Art arda dört', 'Art arda beş', 'Beş aynı', 'Ne olursa']",
+  "'Roll'": "'Zar at'",
+  "'Steer left and right through the traffic'": "'Trafikte sağa sola sür'",
+  "'Steer down the slope and through the gates'": "'Yamaçtan in, kapılardan geç'",
+  "'Right to go, left to brake. Mind your head!'": "'Sağ gaz, sol fren. Kafana dikkat!'"
+ }
+}

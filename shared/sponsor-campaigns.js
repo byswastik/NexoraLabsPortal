@@ -12,7 +12,8 @@
  * To add a sponsor:
  *   1. Add an entry to SPONSOR_CAMPAIGNS with a short id (a-z, 0-9, dashes), the words, the https
  *      link, the placements, and the dates it runs (start inclusive, end exclusive, UTC).
- *   2. Optional picture: put a 728x90 (wide) and a 320x100 (phone) WebP in public/assets/sponsors/.
+ *   2. Optional picture: put a 728x90 (wide) and a 320x50 (phone) WebP in public/assets/sponsors/.
+ *      Those are the sizes the slot draws (see components/SponsorSlot.js and the Advertise page).
  *   3. Deploy. Views and clicks per day show at /api/admin/sponsors?campaign=<id> with the admin token,
  *      so you can send the sponsor a report.
  *
@@ -20,7 +21,8 @@
  * paid sponsor is booked for a placement, and need the link from the affiliate program.
  */
 
-export const SPONSOR_PLACEMENTS = Object.freeze(['game-below', 'gallery-tile']);
+// 'jam-page' is the weekly theme page (/jam). It has no house banner: with nothing booked it shows none.
+export const SPONSOR_PLACEMENTS = Object.freeze(['game-below', 'gallery-tile', 'jam-page']);
 
 export const SPONSOR_ID_RE = /^[a-z0-9][a-z0-9-]{1,39}$/;
 
@@ -44,7 +46,7 @@ export const SPONSOR_CAMPAIGNS = Object.freeze([
   //   subtext: 'Free export for NexoraPlay creators this month.',
   //   cta: 'Try it',
   //   url: 'https://example.com/nexora',
-  //   image: { wide: '/assets/sponsors/acme-728x90.webp', phone: '/assets/sponsors/acme-320x100.webp' },
+  //   image: { wide: '/assets/sponsors/acme-728x90.webp', phone: '/assets/sponsors/acme-320x50.webp' },
   //   placements: ['game-below', 'gallery-tile'],
   //   start: '2026-12-20',
   //   end: '2027-01-20',

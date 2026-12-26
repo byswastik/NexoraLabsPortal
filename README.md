@@ -1,6 +1,6 @@
 # NexoraPlay
 
-NexoraPlay is a home for the games people make with AI. Drop in one HTML file from any AI tool and it plays at once, offline. Publish it without an account to get a share link, a daily leaderboard and challenge links, and optionally a place in the public gallery. Sixteen bundled games show what a polished browser game feels like.
+NexoraPlay is a home for the games people make with AI. Drop in what any AI tool hands out (an HTML file, a pasted answer, a folder or a zipped project) and it plays at once, offline. Publish it without an account to get a share link, a daily leaderboard and challenge links, and optionally a place in the public gallery, where others can remix it if its maker allows that. Sixteen bundled games show what a polished browser game feels like, and 40 small ones, from solitaire to a hill drive, are there to play at once and to remix.
 
 - Going live: [deployment guide](docs/deployment-guide.md) (Cloudflare free plan; one setup command).
 - What to do after launch: [launch plan](docs/launch-plan.md).

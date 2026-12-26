@@ -384,6 +384,15 @@ assert(registeredIds.includes('STREAK_30'), 'STREAK_30 registered in ACHIEVEMENT
 assert(registeredIds.includes('RANK_10'), 'RANK_10 registered in ACHIEVEMENTS_REGISTRY');
 assert(registeredIds.includes('RANK_20'), 'RANK_20 registered in ACHIEVEMENTS_REGISTRY');
 assert(registeredIds.includes('RANK_50'), 'RANK_50 registered in ACHIEVEMENTS_REGISTRY');
+// Every badge on the wall can be earned: by a number the player's own saves hold, or by code that hands it out
+const { playerFacts } = await import('../portal/utils/achievements.js');
+const { readFileSync } = await import('node:fs');
+const givers = ['../portal/pages/GamePlayer.js', '../portal/creator/GameDetailsSheet.js', '../portal/components/BuildBar.js'].map((f) => readFileSync(new URL(f, import.meta.url), 'utf8')).join('\n');
+const facts = playerFacts();
+for (const b of ACHIEVEMENTS_REGISTRY) {
+  if (b.fact) assert(Number.isFinite(facts[b.fact]), `${b.id} counts "${b.fact}", which nothing measures`);
+  else assert(givers.includes(`detail: '${b.id}'`), `${b.id} is on the wall but nothing hands it out`);
+}
 pass('Zero ghost badges: All streak and rank milestone achievements registered');
 
 // Test first-time high score bug (DEF-19-13)
@@ -396,11 +405,29 @@ assert.strictEqual(localStorage.getItem('nexora_user_profile'), null, 'Profile i
 const badgesList = AchievementsManager.getAchievementsList();
 const highScorerBadge = badgesList.find(b => b.id === 'HIGH_SCORER');
 assert(highScorerBadge && highScorerBadge.unlocked, 'HIGH_SCORER badge unlocked via highscore fallback');
+// A finished build of another player counts for the quest that asks for one, once
+QuestManager.saveQuests([{ id: 'beat_build', type: 'beat_build', target: 1, reward: 250, progress: 0, claimed: false, history: [] }]);
+QuestManager.recordStar();
+assert.strictEqual(QuestManager.getQuests()[0].progress, 0);
+QuestManager.recordBuild();
+QuestManager.recordBuild();
+assert.strictEqual(QuestManager.getQuests()[0].progress, 1);
+localStorage.removeItem('nexora_daily_quests');
 pass('First-time high score race condition resolved (HIGH_SCORER unlocked without profile)');
 
 // =========================================================================
 // TEST SUITE 6: HONEST PERKS & AUDIO MUTE DISCIPLINE (DEF-19-07, DEF-19-08)
 // =========================================================================
+// A win that jumps over a rank's first level still hands out that rank, once.
+localStorage.setItem('nexora_badges', '[]');
+XPManager.triggerLevelUpCelebration(getRankForLevel(12), 4);
+const jumped = XPManager.getBadges().filter((id) => String(id).startsWith('RANK_'));
+assert.deepStrictEqual([...jumped].sort(), ['RANK_10', 'RANK_5'], 'Jumping from level 4 to 12 unlocks both ranks passed and no copies');
+XPManager.triggerLevelUpCelebration(getRankForLevel(13), 12);
+assert.strictEqual(XPManager.getBadges().filter((id) => String(id).startsWith('RANK_')).length, 2, 'A level inside a rank adds no badge');
+const jumpWindow = document.getElementById('nexora-level-up-overlay');
+if (jumpWindow?.parentNode) jumpWindow.parentNode.removeChild(jumpWindow);
+
 console.log('\n[TEST 6] LevelUpModal Honest Perks & Audio Mute Discipline:');
 
 // Render LevelUpModal
@@ -413,7 +440,8 @@ assert(overlay, 'LevelUpModal overlay mounted into DOM');
 assert(!overlay.innerHTML.includes('Profile Frame &amp; Theme Perks'), 'Hollow perk "Profile Frame & Theme Perks" eradicated');
 assert(!overlay.innerHTML.includes('+500 Energy'), 'Hollow energy capacity perks eradicated');
 assert(overlay.innerHTML.includes(testRank.perkTitle), `Authentic perk "${testRank.perkTitle}" rendered`);
-assert(overlay.innerHTML.includes(`Title "${testRank.title}" Displayed on Scores`), 'Authentic title reward rendered');
+assert(overlay.innerHTML.includes(`New badge: ${testRank.title}`), 'The badge a rank really unlocks is named');
+assert(overlay.innerHTML.includes(`Your new title, ${testRank.title}, is on your profile and on the cards you share`), 'Authentic title reward rendered');
 pass('GEMINI.md Invariant 4 verified: Zero hollow perks in LevelUpModal');
 
 // Audio mute discipline check (LevelUpModal multiplexes shared host AudioContext & decouples from nexora_game_muted per Rule 6)

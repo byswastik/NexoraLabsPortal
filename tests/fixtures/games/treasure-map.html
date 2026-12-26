@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Treasure Map</title>
+<script src="https://unpkg.com/dexie@4/dist/dexie.min.js"></script>
+</head>
+<body style="background:#1b1404;color:#ffe9b0;font:24px sans-serif;text-align:center">
+<p id="say">Opening the chest</p>
+<button id="dig" style="font-size:24px;padding:12px 24px">Dig</button>
+<p><a id="again" href="index.html" style="color:#fff">Start again</a> <a id="site" href="https://example.com/me" style="color:#fff">My site</a>
+<button id="lost" onclick="location.href = 'start.html'">Menu</button></p>
+<script type="module">
+import { openDB } from 'https://cdn.jsdelivr.net/npm/idb@8/+esm';
+
+// Three ways a game keeps things: by hand, with idb and with Dexie
+const byHand = await new Promise((ok, no) => {
+  const r = indexedDB.open('treasure', 1);
+  r.onupgradeneeded = () => r.result.createObjectStore('holes', { keyPath: 'id', autoIncrement: true });
+  r.onsuccess = () => ok(r.result);
+  r.onerror = () => no(r.error);
+});
+const chest = await openDB('chest', 1, { upgrade(db) { db.createObjectStore('gold'); } });
+const log = new Dexie('log');
+log.version(1).stores({ lines: '++id, when' });
+
+const holes = () => new Promise((ok) => { byHand.transaction('holes').objectStore('holes').count().onsuccess = (e) => ok(e.target.result); });
+const show = async () => {
+  document.getElementById('say').textContent = `Dig ${await holes()}, gold ${(await chest.get('gold', 'all')) || 0}, lines ${await log.lines.count()}`;
+};
+document.getElementById('dig').addEventListener('click', async () => {
+  await new Promise((ok) => { const tx = byHand.transaction('holes', 'readwrite'); tx.objectStore('holes').add({ x: Math.random() }); tx.oncomplete = ok; });
+  await chest.put('gold', ((await chest.get('gold', 'all')) || 0) + 5, 'all');
+  await log.lines.add({ when: Date.now() });
+  await show();
+});
+show();
+</script>
+</body>
+</html>

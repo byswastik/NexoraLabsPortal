@@ -42,7 +42,12 @@ jobs:
         run: npm run build
 
       - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
 
       - name: Run Product Test Suite (everything except GPU frame-rate gates)
         run: npm run test:product
@@ -79,7 +84,7 @@ jobs:
   playthrough:
     name: Real playthrough (real API, desktop and phone)
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 65
 
     steps:
       - name: Checkout Repository
@@ -98,7 +103,18 @@ jobs:
         run: npm run build
 
       - name: Install Playwright Browsers
-        run: npx playwright install --with-deps chromium
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
+
+      - name: Letters for the Japanese and Hindi pictures
+        # A small font: the big one took over three minutes from a slow mirror
+        continue-on-error: true
+        timeout-minutes: 3
+        run: sudo apt-get install -y --no-install-recommends fonts-ipafont-gothic fonts-lohit-deva
 
       - name: Play the site
         env:
@@ -111,6 +127,328 @@ jobs:
         with:
           name: playthrough-screenshots
           path: playthrough-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  # The same site with nothing but a game controller, and two people with one each.
+  controller:
+    name: Controller only (all 16 games and the site)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
+
+      - name: Play all 16 games with a controller
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/controller-check.js
+
+  # Everything else runs in Chromium. An iPhone has only Safari's engine, and Firefox has its own.
+  other-browsers:
+    name: ${{ matrix.part }} in ${{ matrix.name }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 110
+    continue-on-error: true
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { browser: webkit, name: Safari, part: Games }
+          - { browser: webkit, name: Safari, part: Site }
+          - { browser: firefox, name: Firefox, part: Games }
+          - { browser: firefox, name: Firefox, part: Site }
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install the browser
+        run: npx playwright install --with-deps ${{ matrix.browser }}
+
+      - name: Play every built-in game
+        if: matrix.part == 'Games'
+        env:
+          BROWSER: ${{ matrix.browser }}
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/games-review.js
+
+      - name: Play the site
+        if: matrix.part == 'Site'
+        env:
+          BROWSER: ${{ matrix.browser }}
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/playthrough-audit.js
+
+  games-languages:
+    name: Games in other languages (screenshots, small phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
+
+      - name: Fetch Japanese and Hindi letters for the pictures
+        # Phones and computers bring their own; without one here the pictures show boxes
+        continue-on-error: true
+        timeout-minutes: 3
+        run: sudo apt-get install -y --no-install-recommends fonts-noto-cjk fonts-lohit-deva
+
+      - name: Play every built-in game in other languages
+        env:
+          GAMES_LANGS: hi,fr,tr,es
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/games-review.js
+
+      - name: Record the sound of every game, to compare how loud they are
+        if: always()
+        continue-on-error: true
+        timeout-minutes: 8
+        env:
+          SOUND_ONLY: '1'
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/feel-clips.js
+
+  later-levels:
+    name: Later levels of every game, ${{ matrix.part }} (screenshots, desktop and phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+    # Two halves side by side: one machine no longer gets through all sixteen games in time
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - part: first half
+            games: neon-drift-3d,neon-chess,neon-knight,draw-to-smash,pixel-gridiron,retro-blocks,laser-path
+          - part: second half
+            games: cyber-rogue,glitch-dungeon,grid-overload,synthwave-tennis,cyber-drifter-2099,quantum-pinball,stickman-rope,water-sort,word-block
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Install Playwright Browsers
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
+
+      - name: Jump to the later levels
+        env:
+          GAMES: ${{ matrix.games }}
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/games-later-levels.js
+
+      # Frames for Touge's hover clip, filmed in 3D with the clock held still so they come out smooth
+      - name: Film Touge Legends in 3D
+        if: always() && matrix.part == 'first half'
+        timeout-minutes: 12
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/record-tour.js
+
+  games-review:
+    name: Built-in games review (screenshots, desktop and phone)
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    continue-on-error: true
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
+
+      - name: Play every built-in game
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/games-review.js
+
+      - name: Upload Game Screenshots
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: games-review-screenshots
+          path: games-review-results/
+          if-no-files-found: ignore
+          retention-days: 14
+
+      # Game art changes often, so card pictures and hover clips are re-recorded from the
+      # current games here. The files are reviewed by eye before they are committed.
+      - name: Record fresh card pictures and hover clips
+        if: always()
+        continue-on-error: true
+        run: |
+          ids=$(node --input-type=module -e "import { GAMES_DATABASE } from './portal/metadata/games-db.js'; console.log(GAMES_DATABASE.map(g => g.id).join(' '))")
+          for id in $ids; do
+            node scripts/capture-previews.js --only=$id || echo "capture failed for $id"
+            node scripts/capture-previews.js --only=$id --hero || echo "hero capture failed for $id"
+          done
+          # Pull-request runs print the large card pictures into the log for review.
+          if [ "${{ github.event_name }}" = "pull_request" ]; then
+            for f in card-stills/*-lg.webp; do
+              n=$(basename "$f" .webp)
+              echo "=====INLINE-JPEG card-$n BEGIN====="
+              base64 -w 2000 "$f"
+              echo "=====INLINE-JPEG card-$n END====="
+            done
+            for f in public/hero/*.webp public/previews/*.webm; do
+              [ -f "$f" ] || continue
+              n=$(basename "$f")
+              echo "=====INLINE-JPEG media-$n BEGIN====="
+              base64 -w 2000 "$f"
+              echo "=====INLINE-JPEG media-$n END====="
+            done
+          fi
+
+      - name: Upload card pictures and hover clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: game-card-media
+          path: |
+            card-stills/
+            public/previews/
+            public/hero/
+          if-no-files-found: ignore
+          retention-days: 14
+
+  feel-clips:
+    name: Feel clips (short gameplay clips with sound)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    continue-on-error: true
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22.x
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+
+      - name: Install Dependencies
+        run: npm ci
+
+      - name: Build with readable games, because the drivers below read game internals
+        env:
+          NEXORA_READABLE_GAMES: '1'
+        run: npm run build
+
+      - name: Install Playwright Browsers
+        # The runner image already has Chrome's system libraries, and fetching them again took up to
+        # 14 minutes. Only fetch them if the browser will not start without them.
+        run: |
+          npx playwright install chromium
+          node -e "require('@playwright/test').chromium.launch().then(b => b.close()).catch(e => { console.error(e.message); process.exit(1); })" \
+            || npx playwright install --with-deps chromium
+
+      - name: Record clips with sound
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/feel-clips.js
+
+      - name: Race the drift cup's six tracks
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/drift-tracks.js
+
+      - name: Play the game ladders and seasons
+        env:
+          NEXORA_AUDIT_INLINE: ${{ github.event_name == 'pull_request' && '1' || '0' }}
+        run: node scripts/progress-check.js
+
+      - name: Upload clips
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: feel-clips
+          path: feel-clips/
           if-no-files-found: ignore
           retention-days: 14
 
@@ -142,8 +480,18 @@ jobs:
       - name: Install Playwright Browsers
         run: npx playwright install --with-deps chromium
 
-      - name: Flagship frame-rate gates
-        run: npm run test:gpu
+      - name: Touge Legends 3D frame-rate gate
+        run: node scripts/test-touge-v2.js
+
+      # How much work every game does per frame on a slow phone: a table to read, not a gate
+      - name: Weak phone table
+        if: always()
+        run: node scripts/games-weak-phone.js
+
+      # Its own step, so it still runs when the 3D gate above finds no graphics card
+      - name: Aegis Rampart and Draw & Smash checks
+        if: always()
+        run: node scripts/test-flagships-v2.js
 
       - name: Games QA spec (includes 60fps benchmarks)
         if: always()

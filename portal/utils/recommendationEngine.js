@@ -219,7 +219,7 @@ export class RecommendationEngine {
    * @returns {Array<{ game: Object, score: number }>}
    */
   static _scoreCandidateList(currentGame, allGames, recentIds = [], dislikedIds = new Set()) {
-    const MECHANIC_TAGS = new Set(['2-player', 'physics', 'runner', 'strategy', 'shooter', 'rhythm', 'merge', 'word', 'sports', 'board']);
+    const MECHANIC_TAGS = new Set(['2-player', 'physics', 'platformer', 'boss', 'builder', 'strategy', 'shooter', 'word', 'sports', 'board']);
     const currentId = String(currentGame.id || '').trim();
     const { idf: idfMap, freq: tagFreq } = this._computeTagFreqAndIdf(allGames);
     const currentTags = new Set((currentGame.tags || []).map(t => String(t).toLowerCase().trim()));
@@ -264,7 +264,7 @@ export class RecommendationEngine {
         ? [...gTags].reduce((s, t) => s + (tagFreq.get(t) || totalN), 0) / gTags.size
         : totalN;
       const nicheLift = (1 - Math.min(1, avgTagFreq / Math.max(1, totalN * 0.5))) * 0.07;
-      const ringAnchor = (forwardDist === 1) ? 0.25 : 0;
+      const ringAnchor = (forwardDist === 1) ? 0.16 : 0;
 
       let recencyPenalty = 0;
       const recIndex = recentIds.indexOf(g.id);

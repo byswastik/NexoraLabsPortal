@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cave Bat</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #150f2b; touch-action: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Cave Bat',
+  hint: 'Hold to fly up, let go to sink',
+  lift: 1500,          // how hard the bat pulls up
+  gravity: 1100,       // how hard it falls
+  startSpeed: 260,     // how fast the cave comes at you
+  speedUp: 5,          // how much faster it gets every second
+  startGap: 330,       // how wide the cave is at the start
+  smallestGap: 170,    // how narrow it can get
+  gemEvery: 420        // distance between two gems
+};
+const COLORS = { bat: '#ffd166', gem: '#5ef0c8', text: '#ffffff', dark: '#150f2b' };
+// The caves on the way, one every 200 points: the color of the air, the rock, its edge and its crystals
+const CAVES = [
+  ['#3a2a7a', '#4b358f', '#8f78e8', '#c9a8ff'],
+  ['#0e4d5e', '#1b5a68', '#4fc4c9', '#8ff5e4'],
+  ['#6b2a35', '#7a3230', '#ff9a5c', '#ffd27a'],
+  ['#24557f', '#3a6fa0', '#b8e6ff', '#ffffff'],
+  ['#2f5a2c', '#3c6b34', '#a5de6b', '#f6ff9c']
+];
+
+// ---------- The screen: 600 high and as wide as the window; on a narrow one there is more above and below ----------
+const canvas = document.getElementById('game');
+const g = canvas.getContext('2d');
+const H = 600;
+let W = 900, scale = 1, above = 0;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = Math.round(innerWidth * sharp);
+  canvas.height = Math.round(innerHeight * sharp);
+  scale = Math.min(canvas.height / H, canvas.width / 640);
+  W = canvas.width / scale;
+  above = (canvas.height / scale - H) / 2;
+}
+addEventListener('resize', resize);
+resize();
+
+// ---------- Sound: short beeps, started by the first press ----------
+let audio = null;
+function beep(from, to, seconds, volume = 0.12, type = 'triangle') {
+  if (!audio) return;
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  v.gain.setValueAtTime(volume, t);
+  v.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + seconds);
+}
+
+// ---------- The run ----------
+let state = 'start', best = 0, bat, walls, gems, sparks, way, time, score, overAt = 0;
+try { best = Number(localStorage.getItem('caveBatBest')) || 0; } catch (e) { /* no storage */ }
+
+function reset() {
+  bat = { y: 300, speed: 0, flap: 0 };
+  walls = [];       // one slice of cave every 40 steps: the middle of the way and its width
+  gems = [];
+  sparks = [];
+  way = 0;
+  time = 0;
+  score = 0;
+  for (let i = 0; i < 80; i += 1) addSlice();
+}
+
+function addSlice() {
+  const i = walls.length, x = i * 40;
+  const wide = Math.max(SETTINGS.smallestGap, SETTINGS.startGap - x * 0.012);
+  const calm = Math.min(1, x / 1600); // the first bit is straight
+  const middle = 300 + calm * (Math.sin(x * 0.0041) * 110 + Math.sin(x * 0.0097 + 2) * 60);
+  walls.push({ middle: Math.max(wide / 2 + 20, Math.min(H - wide / 2 - 20, middle)), wide });
+  if (x > 700 && x % SETTINGS.gemEvery < 40) gems.push({ x, y: middle + Math.sin(x) * wide * 0.28, taken: false });
+}
+
+/** The roof and the floor at a place in the cave. */
+function caveAt(x) {
+  const i = Math.floor(x / 40), part = x / 40 - i;
+  while (walls.length < i + 3) addSlice();
+  const a = walls[i], b = walls[i + 1];
+  const middle = a.middle + (b.middle - a.middle) * part, wide = a.wide + (b.wide - a.wide) * part;
+  return { roof: middle - wide / 2, floor: middle + wide / 2 };
+}
+
+function setScore(n) {
+  score = n;
+  if (window.NexoraCartridge) window.NexoraCartridge.reportScore(score);
+}
+
+// ---------- Input: mouse, finger or any key ----------
+let held = false;
+function press() {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+  if (state === 'start' || (state === 'over' && performance.now() - overAt > 500)) {
+    reset();
+    state = 'play';
+    beep(300, 600, 0.15);
+  }
+  held = true;
+}
+addEventListener('pointerdown', press);
+addEventListener('pointerup', () => { held = false; });
+addEventListener('pointercancel', () => { held = false; });
+addEventListener('keydown', (e) => {
+  if (e.repeat || !['Space', 'ArrowUp', 'KeyW', 'Enter'].includes(e.code)) return;
+  e.preventDefault();
+  press();
+});
+addEventListener('keyup', () => { held = false; });
+
+// ---------- One step of the game ----------
+const BAT_X = 170;
+function update(dt) {
+  time += dt;
+  way += (SETTINGS.startSpeed + time * SETTINGS.speedUp) * dt;
+  // In the first moment the bat glides, so nobody drops before they have found the button
+  const pull = SETTINGS.gravity * Math.max(0, Math.min(1, time - 0.6));
+  bat.speed += (held ? -SETTINGS.lift : pull) * dt;
+  bat.speed = Math.max(-460, Math.min(520, bat.speed));
+  bat.y += bat.speed * dt;
+  bat.flap += dt * (held ? 26 : 9);
+  const meters = Math.floor(way / 50) + gems.filter((m) => m.taken).length * 10;
+  if (meters !== score) setScore(meters);
+  for (const m of gems) {
+    if (!m.taken && Math.hypot(m.x - way - BAT_X, m.y - bat.y) < 36) {
+      m.taken = true;
+      beep(700, 1400, 0.18);
+      burst(m.x, m.y, COLORS.gem);
+    }
+  }
+  const cave = caveAt(way + BAT_X);
+  if (bat.y - 15 < cave.roof || bat.y + 15 > cave.floor) {
+    state = 'over';
+    overAt = performance.now();
+    beep(260, 50, 0.5, 0.2, 'sawtooth');
+    burst(way + BAT_X, bat.y, COLORS.bat);
+    if (score > best) {
+      best = score;
+      try { localStorage.setItem('caveBatBest', best); } catch (e) { /* no storage */ }
+    }
+  }
+}
+
+function burst(x, y, color) {
+  for (let i = 0; i < 22; i += 1) {
+    const a = Math.random() * 7, v = 60 + Math.random() * 240;
+    sparks.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.7, color });
+  }
+}
+
+// ---------- Drawing ----------
+/** A number from 0 to 1 that is always the same for the same place. */
+const rough = (i) => Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+function draw() {
+  g.setTransform(scale, 0, 0, scale, 0, above * scale);
+  const [air, rock, edge, crystal] = CAVES[Math.floor(score / 200) % CAVES.length];
+  g.fillStyle = COLORS.dark;
+  g.fillRect(0, -above, W, H + above * 2);
+  // The bat carries the light
+  const light = g.createRadialGradient(BAT_X, bat.y, 20, BAT_X, bat.y, 620);
+  light.addColorStop(0, edge);
+  light.addColorStop(0.3, air);
+  light.addColorStop(1, COLORS.dark);
+  g.fillStyle = light;
+  g.fillRect(0, -above, W, H + above * 2);
+
+  // Far away hang and stand stones that pass more slowly
+  g.fillStyle = COLORS.dark;
+  g.globalAlpha = 0.4;
+  g.beginPath();
+  for (let i = Math.floor(way * 0.35 / 90) - 1; i * 90 - way * 0.35 < W + 90; i += 1) {
+    const x = i * 90 - way * 0.35, long = 150 + rough(i) * 170, up = i % 2 === 0;
+    g.moveTo(x - 50, up ? 0 : H);
+    g.quadraticCurveTo(x - 8, up ? long * 0.5 : H - long * 0.5, x, up ? long : H - long);
+    g.quadraticCurveTo(x + 8, up ? long * 0.5 : H - long * 0.5, x + 50, up ? 0 : H);
+  }
+  g.fill();
+  g.globalAlpha = 1;
+
+  for (const side of ['roof', 'floor']) {
+    const out = side === 'roof' ? -1 : 1, end = side === 'roof' ? -above - 10 : H + above + 10;
+    // The rock grows darker the deeper it lies
+    for (const [deep, color] of [[0, rock], [34, 'rgba(10, 6, 30, 0.35)'], [90, 'rgba(10, 6, 30, 0.45)']]) {
+      g.beginPath();
+      g.moveTo(-10, end);
+      for (let x = -10; x <= W + 20; x += 20) g.lineTo(x, caveAt(Math.max(0, way + x))[side] + out * deep * (1 + 0.3 * Math.sin((way + x) / 37)));
+      g.lineTo(W + 20, end);
+      g.closePath();
+      g.fillStyle = color;
+      g.fill();
+      if (deep) continue;
+      g.lineWidth = 6;
+      g.strokeStyle = edge;
+      g.stroke();
+    }
+    // Crystals stick in it
+    g.fillStyle = crystal;
+    for (let i = Math.floor(way / 130); i * 130 < way + W + 40; i += 1) {
+      if (rough(i + out * 9) < 0.45) continue;
+      const x = i * 130 - way, y = caveAt(Math.max(0, way + x))[side] + out * 20;
+      for (const [dx, long] of [[-9, 13], [0, 22], [9, 15]]) {
+        g.globalAlpha = 0.5 + 0.3 * Math.sin(performance.now() / 500 + i + dx);
+        g.beginPath(); g.moveTo(x + dx - 5, y); g.lineTo(x + dx * 1.7, y + out * long); g.lineTo(x + dx + 5, y); g.lineTo(x + dx, y - out * 6); g.fill();
+      }
+    }
+    g.globalAlpha = 1;
+  }
+
+  g.fillStyle = COLORS.gem;
+  for (const m of gems) {
+    const x = m.x - way;
+    if (m.taken || x < -20 || x > W + 20) continue;
+    const s = 11 + Math.sin(performance.now() / 200 + m.x) * 2;
+    g.beginPath();
+    g.moveTo(x, m.y - s); g.lineTo(x + s * 0.8, m.y); g.lineTo(x, m.y + s); g.lineTo(x - s * 0.8, m.y);
+    g.fill();
+  }
+
+  for (const p of sparks) {
+    g.globalAlpha = Math.max(0, p.life / 0.7);
+    g.fillStyle = p.color;
+    g.fillRect(p.x - way - 3, p.y - 3, 6, 6);
+  }
+  g.globalAlpha = 1;
+  if (state !== 'over') drawBat(BAT_X, bat.y);
+  drawWords();
+}
+
+function drawBat(x, y) {
+  const up = Math.sin(bat.flap) * 16;
+  g.save();
+  g.translate(x, y);
+  g.rotate(Math.max(-0.4, Math.min(0.5, bat.speed / 900)));
+  g.fillStyle = COLORS.bat;
+  for (const side of [-1, 1]) {
+    g.beginPath();
+    g.moveTo(side * 6, -4);
+    g.quadraticCurveTo(side * 24, -18 - up, side * 42, -4 - up);
+    g.quadraticCurveTo(side * 30, 0, side * 24, 10 - up * 0.4);
+    g.quadraticCurveTo(side * 16, 4, side * 6, 10);
+    g.fill();
+  }
+  g.beginPath(); g.ellipse(0, 0, 14, 16, 0, 0, 7); g.fill();
+  g.beginPath(); g.moveTo(-11, -9); g.lineTo(-8, -25); g.lineTo(-1, -13); g.lineTo(8, -25); g.lineTo(11, -9); g.fill();
+  g.fillStyle = COLORS.dark;
+  g.beginPath(); g.arc(-5, -3, 3, 0, 7); g.arc(5, -3, 3, 0, 7); g.fill();
+  g.restore();
+}
+
+function words(text, y, size, color = COLORS.text) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.56))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.fillStyle = color;
+  g.fillText(text, W / 2, y);
+}
+
+function drawWords() {
+  if (state === 'play') { words(String(score), 74, 46); return; }
+  g.fillStyle = 'rgba(12, 8, 30, 0.55)';
+  g.fillRect(0, -above, W, H + above * 2);
+  if (state === 'start') {
+    words(SETTINGS.name, 250, 84, COLORS.bat);
+    words(SETTINGS.hint, 312, 26);
+    words('Press to start', 392, 32, COLORS.gem);
+  } else {
+    words(String(score), 262, 110, COLORS.bat);
+    words(score >= best ? 'New best!' : `Best ${best}`, 316, 30);
+    words('Press to try again', 392, 32, COLORS.gem);
+  }
+}
+
+// ---------- The loop: the same speed on every screen ----------
+let last = performance.now();
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000);
+  last = now;
+  if (state === 'play') update(dt);
+  else if (state === 'start') { bat.y = 300 + Math.sin(now / 400) * 18; bat.flap += dt * 14; way += 60 * dt; }
+  for (const p of sparks) { p.x += p.vx * dt; p.y += p.vy * dt; p.life -= dt; }
+  sparks = sparks.filter((p) => p.life > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

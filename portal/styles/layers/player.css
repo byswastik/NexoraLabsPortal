@@ -1,6 +1,44 @@
 @layer player {
   .player-wrapper {
+    position: relative;
     max-width: 1480px;
+    /* A large monitor gets a larger game: as wide as its height allows, with the list still beside it */
+    max-width: clamp(1480px, calc((100dvh - 204px) * 16 / 9 + 344px), 2100px);
+  }
+
+  /* A soft copy of the game's art glows behind the top of the page, from a tiny
+     pre-blurred picture (public/glow) stretched wide, so no CSS blur has to run. */
+  .player-ambient {
+    position: absolute;
+    top: -70px;
+    inset-inline: 0;
+    height: 760px;
+    z-index: -1;
+    overflow: hidden;
+    pointer-events: none;
+    mask-image: radial-gradient(ellipse 70% 60% at 42% 40%, #000 30%, transparent 100%);
+  }
+
+  /* To the edge of the screen, not of the page's column, where it ended in a straight line */
+  @supports (overflow-x: clip) {
+    @media (min-width: 1481px) {
+      .player-ambient {
+        inset-inline: calc(50% - 50vw);
+        mask-image: radial-gradient(ellipse 60% 60% at 50% 40%, #000 30%, transparent 100%);
+      }
+    }
+  }
+
+  .player-ambient-img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.2);
+    opacity: 0.42;
+  }
+
+  html[data-theme="sunlit"] .player-ambient-img {
+    opacity: 0.24;
   }
 
   .back-btn-container {
@@ -54,12 +92,13 @@
   }
 
   .challenge-banner-icon {
-    font-size: 1.25rem;
+    display: inline-flex;
+    flex: none;
+    color: var(--accent-primary);
   }
 
   .challenge-banner-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 800;
     color: var(--accent-primary);
@@ -87,17 +126,17 @@
 
   .challenge-status-badge.status-consumed {
     border-color: var(--accent-emerald);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .challenge-status-badge.status-tampered {
     border-color: var(--accent-coral);
-    color: var(--accent-coral);
+    color: var(--bad-ink);
   }
 
   .challenge-status-badge.status-expired {
     border-color: var(--accent-amber);
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   /* ── Stage Grid & Iframe Container ───────────────────────────────────── */
@@ -132,6 +171,17 @@
     justify-content: center;
   }
 
+  /* The bar under the game is on the first screen too, also on a small laptop (header and way back take 138px, the bar tells its own height) */
+  @media (min-width: 768px) {
+    .iframe-container {
+      max-height: min(76vh, max(340px, calc(100dvh - 146px - var(--bar-room, 58px))));
+    }
+
+    .iframe-container.portrait-mode {
+      max-height: min(78vh, max(340px, calc(100dvh - 146px - var(--bar-room, 58px))));
+    }
+  }
+
   .iframe-container.portrait-mode::before {
     content: "";
     position: absolute;
@@ -156,11 +206,22 @@
     box-shadow: var(--shadow-md);
   }
 
+  /* Our own upright games paint a whole room, city or library around the board, and two boards need the width */
+  @media (min-width: 900px) and (min-height: 520px) and (orientation: landscape) {
+    .iframe-container.portrait-mode.wide-on-computers > .game-iframe {
+      width: 100%;
+      aspect-ratio: auto;
+      border-radius: 0;
+      box-shadow: none;
+    }
+  }
+
   .pocket-console-hud {
     display: none;
   }
 
   .game-iframe {
+    color-scheme: only light; /* as the games say of themselves: a frame of another scheme loses its see-through ground */
     width: 100%;
     height: 100%;
     border: none;
@@ -199,37 +260,8 @@
 
   .player-loading-label {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.96rem;
     font-weight: 600;
-  }
-
-  .speedrun-hud-overlay {
-    position: absolute;
-    top: 12px;
-    inset-inline-start: 12px;
-    z-index: 25;
-    padding: 6px 12px;
-    border-radius: 12px;
-    background: rgba(11, 13, 18, 0.84);
-    border: 1px solid rgba(255, 255, 255, 0.14);
-    backdrop-filter: blur(8px);
-    pointer-events: none;
-  }
-
-  .speedrun-hud-label {
-    font-size: 0.62rem;
-    font-weight: 700;
-    color: #94a3b8;
-    letter-spacing: 0.06em;
-  }
-
-  .speedrun-time-val {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 1.1rem;
-    font-weight: 700;
-    color: #34d399;
   }
 
   .pseudo-fs-exit-btn {
@@ -247,6 +279,28 @@
     color: #ffffff;
     font-size: 0.78rem;
     font-weight: 700;
+  }
+
+  /* An iPhone hands out how it is held only after a press on the page itself */
+  .tilt-ask {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    z-index: 24;
+    width: max-content;
+    max-width: calc(100% - 24px);
+    padding: 11px 20px;
+    border: 0;
+    border-radius: var(--radius-pill);
+    background: var(--accent-fill);
+    color: #ffffff;
+    font-family: inherit;
+    font-size: 0.92rem;
+    font-weight: 700;
+    line-height: 1.25;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
+    transform: translateX(-50%);
+    cursor: pointer;
   }
 
   .canvas-a11y-bar {
@@ -316,11 +370,12 @@
 
   .player-game-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.12rem;
     font-weight: 800;
     letter-spacing: -0.02em;
     color: var(--text-high);
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .player-category-chip {
@@ -331,6 +386,28 @@
     font-size: 0.72rem;
     font-weight: 700;
     text-transform: capitalize;
+  }
+
+  .player-tool-chip {
+    text-transform: none;
+  }
+
+  .player-stars-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: var(--radius-pill);
+    background: rgba(250, 204, 21, 0.16);
+    color: var(--star-ink);
+    font-size: 0.72rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .player-stars-chip--new {
+    background: var(--bg-surface-alt);
+    color: var(--text-medium);
   }
 
   .player-rating-group {
@@ -350,9 +427,25 @@
     justify-content: center;
   }
 
+  .player-rating-btn.has-count {
+    width: auto;
+    padding-inline: 12px;
+    gap: 6px;
+  }
+
+  .player-like-count {
+    font-size: 0.82rem;
+    font-weight: 700;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .player-like-count:empty {
+    display: none;
+  }
+
   .player-rating-btn.active {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     border-color: var(--accent-primary);
   }
 
@@ -372,6 +465,165 @@
     color: var(--accent-primary);
   }
 
+  /* Icon-only tools: the words stay for screen readers, the bar stays one calm row. */
+  .control-bar .control-btn.control-btn--icon {
+    width: 38px;
+    height: 38px;
+    padding: 0;
+    justify-content: center;
+  }
+
+  .control-btn--icon > span:not(.control-btn-count) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  /* While a clip is filmed the button counts the seconds, on every width */
+  .control-bar .control-btn.control-btn--clip[data-filming] {
+    width: auto;
+    padding-inline: 14px;
+    background: #c81e3a;
+    color: #ffffff;
+  }
+
+  .control-bar .control-btn.control-btn--clip[data-filming] span {
+    position: static;
+    width: auto;
+    height: auto;
+    margin: 0;
+    overflow: visible;
+    clip: auto;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .clip-film {
+    display: block;
+    width: 100%;
+    height: auto;
+    max-height: 56dvh;
+    object-fit: contain;
+    border-radius: var(--radius-md);
+    background: #000000;
+  }
+
+  /* The way to the phone is only for people who are not on one */
+  @media (pointer: coarse), (max-width: 640px) {
+    .control-bar .control-btn.control-btn--phone {
+      display: none;
+    }
+  }
+
+  .phone-code {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 12px;
+    width: min(92vw, 340px);
+    max-height: calc(100dvh - 36px);
+    overflow-y: auto;
+    padding: 20px;
+    text-align: center;
+    background: var(--surface-modal);
+    color: var(--text-high);
+    border: var(--border-strong);
+    border-radius: var(--radius-lg);
+    box-shadow: var(--shadow-modal);
+  }
+
+  .phone-code-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    align-self: stretch;
+  }
+
+  .phone-code-head h2 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: 1.2rem;
+    font-weight: 800;
+    text-align: start;
+  }
+
+  .phone-code-card svg {
+    display: block;
+    width: 232px;
+    height: 232px;
+    border-radius: var(--radius-md);
+  }
+
+  .phone-code-name {
+    margin: 0;
+    font-weight: 700;
+    overflow-wrap: anywhere;
+  }
+
+  .phone-code-how {
+    margin: 0;
+    font-size: 0.9rem;
+    line-height: 1.5;
+    color: var(--text-secondary);
+  }
+
+  .control-bar .control-btn--icon svg {
+    width: 18px;
+    height: 18px;
+  }
+
+  /* On a laptop the bar keeps to one line; who made our own games is said further down as well */
+  @media (min-width: 1121px) and (max-width: 1500px) {
+    .player-wrapper:not(.cartridge-player-wrapper) .control-bar .player-tool-chip {
+      display: none;
+    }
+  }
+
+  /* Wide screens: a hair less air keeps the name, the ratings and the tools on one line */
+  @media (min-width: 1121px) {
+    .control-bar {
+      gap: 8px;
+      padding-inline: 14px;
+    }
+
+    .control-bar .control-btn.control-btn--icon {
+      width: 34px;
+      height: 34px;
+    }
+  }
+
+  .control-group-divider {
+    width: 1px;
+    height: 22px;
+    margin: 0 4px;
+    background: rgba(127, 127, 160, 0.3);
+  }
+
+  .control-bar .control-btn--keep[aria-pressed="true"] {
+    color: var(--star-ink);
+    border-color: currentColor;
+  }
+
+  .control-bar .control-btn--like[aria-pressed="true"] {
+    color: var(--bad-ink);
+    border-color: var(--accent-coral);
+  }
+
+  html[data-theme="oled"] .control-bar .control-btn--primary {
+    background: var(--accent-fill);
+    border-color: transparent;
+    color: #ffffff;
+  }
+
+  html[data-theme="oled"] .control-bar .control-btn--fs {
+    background: var(--accent-play);
+    border-color: transparent;
+    color: var(--on-play);
+  }
+
   /* ── Quick Play Side Rail ────────────────────────────────────────────── */
   .player-side-rail {
     background: var(--bg-surface);
@@ -386,7 +638,6 @@
     align-items: center;
     gap: 8px;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.92rem;
     font-weight: 800;
     color: var(--text-high);
@@ -400,6 +651,9 @@
     max-height: 68vh;
     overflow-y: auto;
     padding-inline-end: 2px;
+    padding-bottom: 28px;
+    /* Fade the last row out so a cut-off card reads as "scroll for more". */
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 36px), transparent);
   }
 
   .quick-play-card {
@@ -437,7 +691,6 @@
 
   .quick-play-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.84rem;
     font-weight: 700;
     color: var(--text-high);
@@ -452,9 +705,9 @@
   }
 
   .quick-play-rating {
-    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-weight: 700;
-    color: var(--accent-amber);
+    color: var(--star-ink);
   }
 
   /* ── Theater, Cinema & Pseudo-Fullscreen Modes ───────────────────────── */
@@ -484,45 +737,30 @@
     z-index: 48;
   }
 
-  body.cinema-lights-out .cinema-backdrop,
   body.cinema-lights-active .cinema-backdrop {
     display: block;
   }
 
-  body.cinema-lights-out .iframe-container,
   body.cinema-lights-active .iframe-container,
-  body.cinema-lights-out .control-bar,
   body.cinema-lights-active .control-bar {
     position: relative;
     z-index: 50;
   }
 
-  body.cinema-lights-out .control-bar,
   body.cinema-lights-active .control-bar {
     background: rgba(15, 23, 42, 0.94);
     color: #f8fafc;
     border-color: rgba(255, 255, 255, 0.14);
   }
 
-  body.cinema-lights-out .control-bar .player-title-heading,
-  body.cinema-lights-active .control-bar .player-title-heading,
-  body.cinema-lights-out .control-bar .player-record-label,
-  body.cinema-lights-active .control-bar .player-record-label,
-  body.cinema-lights-out .control-bar .player-record-val,
-  body.cinema-lights-active .control-bar .player-record-val {
-    color: #f8fafc;
-  }
-
-  body.cinema-lights-out .control-bar .control-btn,
   body.cinema-lights-active .control-bar .control-btn {
     background: rgba(30, 41, 59, 0.9);
     border-color: rgba(148, 163, 184, 0.28);
     color: #e2e8f0;
   }
 
-  body.cinema-lights-out .control-bar .control-btn.active,
   body.cinema-lights-active .control-bar .control-btn.active {
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     border-color: var(--accent-primary);
     color: #ffffff;
   }
@@ -552,14 +790,6 @@
 
   #player-viewport-frame.is-pseudo-fullscreen {
     z-index: 99990;
-  }
-
-  .touch-controller {
-    z-index: 100000;
-  }
-
-  .touch-controller.hidden {
-    display: none;
   }
 
   /* ── Banner Slot, Controls Card, Meta, FAQ & Related ─────────────────── */
@@ -593,7 +823,6 @@
     align-items: center;
     gap: 8px;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 1.05rem;
     font-weight: 800;
     letter-spacing: -0.015em;
@@ -603,20 +832,10 @@
 
   .player-section-subhead {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 700;
     color: var(--text-high);
     margin: 14px 0 6px;
-  }
-
-  .controls-opt-badge {
-    font-size: 0.72rem;
-    font-weight: 700;
-    padding: 3px 10px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-primary-soft);
-    color: var(--accent-primary);
   }
 
   .controls-diagram-grid {
@@ -679,20 +898,12 @@
   }
 
   .controls-binding-label,
-  .controls-touch-summary {
-    font-size: 0.84rem;
-    color: var(--text-medium);
-  }
-
   .touch-control-badge {
-    display: inline-block;
-    padding: 5px 12px;
-    border-radius: var(--radius-pill);
-    background: var(--accent-primary-soft);
-    color: var(--accent-primary);
-    font-size: 0.82rem;
-    font-weight: 700;
-    margin-bottom: 8px;
+    color: var(--text-high);
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.5;
+    margin-bottom: 6px;
   }
 
   .controls-hotkeys-bar {
@@ -706,6 +917,14 @@
     color: var(--text-dim);
   }
 
+  /* Phones and touch screens: keyboard keys and page shortcuts mean nothing there, so show touch only. */
+  @media (hover: none) and (pointer: coarse), (max-width: 640px) {
+    .controls-group-box--keys,
+    .controls-hotkeys-bar {
+      display: none;
+    }
+  }
+
   .player-meta-grid {
     display: grid;
     grid-template-columns: 1.5fr 1fr;
@@ -717,31 +936,6 @@
     color: var(--text-medium);
     font-size: 0.92rem;
     line-height: 1.6;
-  }
-
-  .player-highscore-box {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 12px 16px;
-    border-radius: var(--radius-sm);
-    background: var(--bg-surface-alt);
-    margin-top: 16px;
-  }
-
-  .player-record-label {
-    font-size: 0.76rem;
-    font-weight: 700;
-    color: var(--text-dim);
-    text-transform: uppercase;
-  }
-
-  .player-record-val {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-size: 1.15rem;
-    font-weight: 800;
-    color: var(--accent-primary);
   }
 
   .player-meta-label {
@@ -763,7 +957,7 @@
     padding: 2px 8px;
     border-radius: var(--radius-pill);
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
     font-size: 0.7rem;
     font-weight: 700;
   }
@@ -793,7 +987,6 @@
 
   .faq-item h3 {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-size: 0.94rem;
     font-weight: 700;
     color: var(--text-high);
@@ -810,9 +1003,10 @@
     margin-top: 20px;
   }
 
+  /* auto-fit: a short list of games stretches across the row instead of leaving an empty gap at the end */
   .related-scroller {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(175px, 1fr));
+    grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
     grid-auto-rows: 175px;
     gap: 14px;
     margin-top: 14px;
@@ -826,125 +1020,42 @@
     }
   }
 
-  /* ── Virtual Touch Overlay Inside Stage ──────────────────────────────── */
-  .touch-hud-overlay {
-    position: absolute;
-    inset: 0;
-    z-index: 15;
-    pointer-events: none;
-  }
-
-  .tc-container {
-    position: absolute;
-    inset: 0;
-    pointer-events: none;
-    opacity: var(--tc-opacity, 0.72);
-  }
-
-  .tc-joystick-zone {
-    position: absolute;
-    inset-inline-start: 0;
-    bottom: 0;
-    width: 46%;
-    height: 62%;
-    pointer-events: auto;
-    touch-action: none;
-    user-select: none;
-  }
-
-  .tc-container.flipped .tc-joystick-zone {
-    inset-inline-start: auto;
-    inset-inline-end: 0;
-  }
-
-  .tc-joystick-base {
-    position: absolute;
-    left: var(--tc-base-x, 50%);
-    top: var(--tc-base-y, 50%);
-    width: 112px;
-    height: 112px;
-    border-radius: 50%;
-    transform: translate(-50%, -50%);
-    background: rgba(15, 23, 42, 0.42);
-    border: 2px solid rgba(255, 255, 255, 0.3);
-    display: none;
-    align-items: center;
-    justify-content: center;
-    pointer-events: none;
-  }
-
-  .tc-joystick-base.tc-active {
-    display: flex;
-  }
-
-  .tc-joystick-knob {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 48px;
-    height: 48px;
-    border-radius: 50%;
-    background: rgba(255, 255, 255, 0.88);
-    box-shadow: var(--shadow-md);
-    transform: translate(calc(-50% + var(--tc-knob-x, 0px)), calc(-50% + var(--tc-knob-y, 0px)));
-    pointer-events: none;
-  }
-
-  .tc-actions {
-    position: absolute;
-    inset-inline-end: 18px;
-    bottom: 24px;
-    display: flex;
+  /* Four pictures from inside the game: one row on a computer, a strip to swipe on a phone */
+  .game-shots {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 14px;
-    align-items: flex-end;
-    pointer-events: auto;
-    touch-action: none;
-    user-select: none;
+    margin-top: 14px;
   }
 
-  .tc-container.flipped .tc-actions {
-    inset-inline-end: auto;
-    inset-inline-start: 18px;
+  .game-shot {
+    display: block;
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    border-radius: var(--radius-md);
+    background: #0c0a16;
   }
 
-  .tc-btn {
-    width: 58px;
-    height: 58px;
-    border-radius: 50%;
-    border: 2px solid rgba(255, 255, 255, 0.35);
-    background: rgba(15, 23, 42, 0.65);
-    color: #ffffff;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    font-weight: 800;
-    touch-action: none;
-    user-select: none;
-  }
+  @media (max-width: 900px) {
+    .game-shots {
+      grid-template-columns: none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(78%, 420px);
+      gap: 10px;
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
 
-  .tc-action-a {
-    background: rgba(37, 99, 235, 0.78);
-  }
+    .game-shots::-webkit-scrollbar {
+      display: none;
+    }
 
-  .tc-controls {
-    position: absolute;
-    top: 12px;
-    inset-inline-end: 12px;
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    pointer-events: auto;
-  }
-
-  .tc-hud-btn {
-    padding: 5px 10px;
-    border-radius: var(--radius-pill);
-    background: rgba(15, 23, 42, 0.78);
-    color: #ffffff;
-    border: 1px solid rgba(255, 255, 255, 0.22);
-    font-size: 0.72rem;
-    font-weight: 700;
+    .game-shot {
+      scroll-snap-align: start;
+    }
   }
 
   @media (max-width: 1024px) {
@@ -952,29 +1063,6 @@
     #ctrl-cinema-btn {
       display: none;
     }
-  }
-
-  @media (hover: hover) and (pointer: fine) {
-    #ctrl-touch-btn {
-      display: none;
-    }
-  }
-
-  .touch-joystick-zone,
-  .touch-action-zone {
-    position: absolute;
-    bottom: 18px;
-    pointer-events: auto;
-  }
-
-  .touch-joystick-zone {
-    inset-inline-start: 18px;
-  }
-
-  .touch-action-zone {
-    inset-inline-end: 18px;
-    display: flex;
-    gap: 10px;
   }
 
   @media (max-width: 1120px) {
@@ -987,6 +1075,16 @@
     }
   }
 
+  /* Tablets: nine games make three full rows; a tenth would stand alone. */
+  @media (min-width: 700px) and (max-width: 1120px) {
+    .player-side-rail-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .player-side-rail-grid > :nth-child(n + 10) {
+      display: none;
+    }
+  }
+
   @media (max-width: 768px) {
     .player-meta-grid {
       grid-template-columns: 1fr;
@@ -994,6 +1092,36 @@
     .iframe-container {
       border-radius: var(--radius-md);
       max-height: 68vh;
+    }
+  }
+
+  /* Upright phones: a 16:9 frame is barely 220px tall and cuts off a game's own title and
+     Play button. Give wide games a taller window there; the games scale to fit it. */
+  @media (max-width: 640px) and (orientation: portrait) {
+    .iframe-container:not(.portrait-mode):not(.cartridge-iframe-container) {
+      aspect-ratio: auto;
+      height: min(74svh, 660px);
+      max-height: none;
+      /* Edge to edge, so the game gets the phone's full width, as when it runs on its own. */
+      width: 100vw;
+      margin-inline: calc(50% - 50vw);
+      border-radius: 0;
+    }
+
+    /* Upright games take the whole width too, and never reach below the screen's edge. */
+    .iframe-container.portrait-mode:not(.cartridge-iframe-container):not(:fullscreen) {
+      aspect-ratio: auto;
+      height: min(100svh - 56px, 720px);
+      max-height: none;
+      width: 100vw;
+      margin-inline: calc(50% - 50vw);
+      border-radius: 0;
+    }
+
+    .iframe-container.portrait-mode:not(.cartridge-iframe-container) > .game-iframe {
+      width: 100%;
+      aspect-ratio: auto;
+      border-radius: 0;
     }
   }
 
@@ -1059,6 +1187,7 @@
     border-radius: var(--radius-sm);
     box-sizing: border-box;
     cursor: pointer;
+    -webkit-user-select: none;
     user-select: none;
     overflow: hidden;
     transition: background 0.18s ease, border-color 0.18s ease;
@@ -1081,8 +1210,10 @@
     width: 36px;
     height: 36px;
     border-radius: var(--radius-sm);
+    background: var(--accent-primary-soft);
     background: color-mix(in srgb, var(--accent-primary) 14%, transparent);
     color: var(--accent-primary);
+    border: var(--border-subtle);
     border: 1px solid color-mix(in srgb, var(--accent-primary) 32%, transparent);
     display: flex;
     align-items: center;
@@ -1100,7 +1231,6 @@
 
   .nexora-slot-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     font-weight: 700;
     font-size: 0.88rem;
     color: var(--text-primary);
@@ -1122,7 +1252,7 @@
     padding: 7px 14px;
     font-size: 0.75rem;
     font-weight: 700;
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     border-radius: var(--radius-xs);
     white-space: nowrap;
@@ -1158,31 +1288,52 @@
 
   /* ── Player States, Badges & Extensions ──────────────────────────────── */
   .player-not-found-card {
-    padding: 40px;
+    margin-bottom: 20px;
+    padding: clamp(24px, 6vw, 40px);
     text-align: center;
   }
 
   .player-not-found-title {
+    margin-bottom: 10px;
     font-family: var(--font-display);
-    word-spacing: 0.08em;
-    color: var(--accent-primary);
-    margin-bottom: 12px;
+    font-size: clamp(1.4rem, 5.4vw, 2rem);
+    line-height: 1.2;
+    color: var(--text-high);
   }
 
   .player-not-found-desc {
+    max-width: 52ch;
+    margin: 0 auto 20px;
     color: var(--text-medium);
-    margin-bottom: 24px;
   }
 
   .player-back-btn {
+    gap: 8px;
     border: none;
-    padding-inline-start: 0;
+    padding-inline: 4px 12px;
     font-size: 0.95rem;
     background: transparent;
   }
 
+  .player-back-btn svg {
+    flex-shrink: 0;
+    transition: transform 160ms var(--ease-out-expo);
+  }
+
+  .player-back-btn:hover svg {
+    transform: translateX(-3px);
+  }
+
+  [dir="rtl"] .player-back-btn svg {
+    transform: scaleX(-1);
+  }
+
+  [dir="rtl"] .player-back-btn:hover svg {
+    transform: scaleX(-1) translateX(-3px);
+  }
+
   .challenge-banner-title.is-victory {
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .challenge-target-val {
@@ -1192,7 +1343,7 @@
   .challenge-status-badge.status-crushed {
     background: rgba(5, 150, 105, 0.14);
     border-color: var(--accent-emerald);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .challenge-status-badge.status-verifying {
@@ -1209,7 +1360,7 @@
 
   #ctrl-favorite-btn.active,
   #ctrl-dislike-btn.active {
-    color: var(--accent-coral);
+    color: var(--bad-ink);
     border-color: var(--accent-coral);
     background: rgba(244, 63, 94, 0.12);
   }
@@ -1256,12 +1407,12 @@
 
   .controls-platform-badge--desktop {
     background: var(--accent-primary-soft);
-    color: var(--accent-primary);
+    color: var(--accent-ink);
   }
 
   .controls-platform-badge--touch {
     background: rgba(5, 150, 105, 0.12);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
   }
 
   .controls-fallback-note {
@@ -1297,6 +1448,23 @@
     justify-content: space-between;
   }
 
+  /* Both cards of the pair start on the same line; the pair itself carries the gap above */
+  .player-meta-grid > .player-meta-col {
+    margin-top: 0;
+    padding: 22px;
+  }
+
+  .empty-state-panel > .player-section-heading {
+    justify-content: center;
+    margin: 0 0 8px;
+    text-align: center;
+    text-wrap: balance;
+  }
+
+  .player-meta-col--about .player-section-heading {
+    margin-bottom: 6px;
+  }
+
   .player-timeout-card {
     padding: 24px;
     text-align: center;
@@ -1304,14 +1472,8 @@
     margin: auto;
   }
 
-  .player-timeout-icon {
-    font-size: 2rem;
-    margin-bottom: 8px;
-  }
-
   .player-timeout-title {
     font-family: var(--font-display);
-    word-spacing: 0.08em;
     color: var(--text-high);
     margin-bottom: 8px;
   }
@@ -1327,170 +1489,45 @@
     border-radius: var(--radius-pill);
   }
 
-  /* ── Next Game Recommendation Drawer ─────────────────────────────────── */
-  .next-game-drawer-dock {
-    position: fixed;
-    bottom: 18px;
-    inset-inline: 16px;
-    max-width: 680px;
-    margin: 0 auto;
-    z-index: 80;
-    opacity: 0;
-    transform: translateY(28px);
-    transition: transform 280ms var(--ease-out-expo), opacity 240ms ease;
-    pointer-events: none;
-  }
-
-  .next-game-drawer-dock.slide-in {
-    opacity: 1;
-    transform: translateY(0);
-    pointer-events: auto;
-  }
-
-  .next-game-drawer-dock.slide-out {
-    opacity: 0;
-    transform: translateY(28px);
-    pointer-events: none;
-  }
-
-  .next-game-drawer-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 14px;
-    padding: 12px 16px;
-    border-radius: var(--radius-lg);
-    background: var(--bg-surface);
-    color: var(--text-high);
-    border: var(--border-strong);
-    box-shadow: var(--shadow-modal);
-    transform: translateY(var(--drawer-drag-y, 0px));
-  }
-
-  .next-game-drawer-inner.is-dragging {
-    transition: none;
-  }
-
-  .next-game-drawer-inner.is-snapping {
-    transition: transform 0.2s ease-out;
-  }
-
-  .next-drawer-left {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    min-width: 0;
-    flex: 1 1 auto;
-  }
-
-  .countdown-circle-container {
-    position: relative;
-    width: 52px;
-    height: 52px;
-    flex-shrink: 0;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-
-  .countdown-circle-svg {
-    width: 52px;
-    height: 52px;
-    transform: rotate(-90deg);
-  }
-
-  .countdown-circle-track {
-    fill: none;
-    stroke: var(--bg-surface-alt);
-    stroke-width: 4;
-  }
-
-  .countdown-circle-progress {
-    fill: none;
-    stroke: var(--accent-primary);
-    stroke-width: 4;
-    stroke-linecap: round;
-  }
-
-  .countdown-number-label {
-    position: absolute;
-    font-family: var(--font-mono);
-    font-size: 0.78rem;
-    font-weight: 700;
-    color: var(--text-high);
-  }
-
-  .next-drawer-info {
-    min-width: 0;
-  }
-
-  .next-drawer-badge-row {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    margin-bottom: 2px;
-  }
-
-  .next-drawer-tagline {
-    font-size: 0.68rem;
-    font-weight: 800;
-    letter-spacing: 0.05em;
-    color: var(--accent-primary);
-  }
-
-  .next-drawer-cat {
-    font-size: 0.68rem;
-    font-weight: 700;
-    color: var(--text-dim);
-  }
-
-  .next-drawer-title {
-    font-family: var(--font-display);
-    word-spacing: 0.08em;
-    font-size: 0.98rem;
-    font-weight: 800;
-    color: var(--text-high);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .next-drawer-tags {
-    font-size: 0.74rem;
-    color: var(--text-dim);
-  }
-
-  .next-drawer-teaser {
-    position: relative;
-    width: 72px;
-    height: 54px;
-    flex-shrink: 0;
-  }
-
-  .next-teaser-img {
-    width: 72px;
-    height: 54px;
-    object-fit: cover;
-    border-radius: 8px;
-  }
-
-  .next-drawer-actions {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    flex-shrink: 0;
-  }
-
+  /* Phone: the creator game bar stays one row, Share keeps its icon only. */
   @media (max-width: 640px) {
-    .next-game-drawer-inner {
-      flex-wrap: wrap;
-    }
-    .next-drawer-teaser {
+    .cartridge-control-bar .control-group-divider {
       display: none;
     }
-    .next-drawer-actions {
+
+    /* Like, the save star and six icons share one row from 360px up; the icons grow into what is left. */
+    .cartridge-control-bar .control-group {
+      gap: 3px;
       width: 100%;
-      justify-content: flex-end;
+    }
+
+    .cartridge-control-bar .control-btn {
+      min-height: 38px;
+      padding-inline: 8px;
+    }
+
+    .cartridge-control-bar .control-btn.control-btn--icon {
+      flex: 1 1 31px;
+      width: auto;
+      max-width: 44px;
+      height: 38px;
+    }
+
+    .cartridge-control-bar #cartridge-share-btn {
+      flex: 1 1 31px;
+      max-width: 44px;
+      height: 38px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    .cartridge-control-bar #cartridge-share-btn > span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
     }
   }
 
@@ -1512,9 +1549,46 @@
     border-radius: var(--radius-pill);
     background: rgba(16, 185, 129, 0.14);
     border: 1px solid rgba(16, 185, 129, 0.45);
-    color: var(--accent-emerald);
+    color: var(--good-ink);
     font-size: 0.78rem;
     font-weight: 700;
+  }
+
+  /* On a phone both fit one line, and the line saved goes to the game */
+  @media (max-width: 640px) {
+    .cartridge-top-bar {
+      flex-wrap: nowrap;
+      gap: 6px;
+      margin-bottom: 8px;
+    }
+
+    .cartridge-top-bar .player-back-link {
+      flex: none;
+      justify-content: center;
+      width: 44px;
+      min-height: 40px;
+      padding: 0;
+    }
+
+    .cartridge-top-bar .player-back-link span {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0 0 0 0);
+      white-space: nowrap;
+    }
+
+    .cartridge-sandbox-pill {
+      min-width: 0;
+      padding: 6px 11px;
+      font-size: 0.74rem;
+      line-height: 1.25;
+    }
+
+    .cartridge-sandbox-pill svg {
+      flex: none;
+    }
   }
 
   .cartridge-stage-shell {
@@ -1530,7 +1604,7 @@
   @media (max-width: 640px) and (orientation: portrait) {
     .iframe-container.cartridge-iframe-container {
       aspect-ratio: auto;
-      height: min(68svh, 600px);
+      height: min(73svh, 640px);
       max-height: none;
     }
   }
@@ -1541,6 +1615,8 @@
   }
 
   .cartridge-author-label {
+    min-width: 0;
+    overflow-wrap: anywhere;
     font-size: 0.8rem;
     color: var(--text-dim);
     font-weight: 600;
@@ -1554,6 +1630,13 @@
     margin-bottom: 20px;
   }
 
+  .cartridge-error-panel h1 {
+    margin: 0;
+    font-family: var(--font-display);
+    font-size: clamp(1.4rem, 1.1rem + 1.2vw, 1.8rem);
+    letter-spacing: -0.02em;
+  }
+
   .cartridge-error-actions {
     display: flex;
     flex-wrap: wrap;
@@ -1561,57 +1644,280 @@
     margin-top: 6px;
   }
 
+  /* A game made for a window of one size is drawn at that size and then made smaller (--game-fit);
+     --pad-room is what the buttons under it take, --game-share how much of the width the game uses. */
+  .cartridge-iframe-container {
+    background: var(--game-back, #0b0f19);
+  }
+
+  .cartridge-iframe-container > .game-iframe {
+    position: absolute;
+    top: 0;
+    left: calc((100% - 100% * var(--game-share, 1)) / 2);
+    width: calc(100% * var(--game-share, 1) / var(--game-fit, 1));
+    height: calc((100% - var(--pad-room, 0px)) / var(--game-fit, 1));
+    max-width: none;
+    transform: scale(var(--game-fit, 1));
+    transform-origin: 0 0;
+  }
+
+  .cartridge-keys {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 6px 12px;
+    margin: 12px 4px 0;
+    font-size: 0.85rem;
+    font-weight: 600;
+    color: var(--text-dim);
+  }
+
+  .cartridge-keys bdi {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 12px;
+  }
+
+  /* On a phone the same keys are the buttons under the game */
+  @media (pointer: coarse), (max-width: 640px) {
+    .cartridge-keys {
+      display: none;
+    }
+  }
+
   .cartridge-touch-overlay {
     position: absolute;
-    inset-inline: 10px;
-    bottom: 10px;
+    inset-inline: 0;
+    bottom: 0;
     z-index: 18;
     display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    pointer-events: none;
-  }
-
-  .cartridge-dpad-cluster,
-  .cartridge-action-cluster {
-    display: flex;
     align-items: center;
-    gap: 5px;
-    pointer-events: auto;
+    justify-content: space-between;
+    gap: 8px;
+    height: 176px;
+    padding: 12px 14px;
+    /* Left is left in every language */
+    direction: ltr;
+    pointer-events: none;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
   }
 
-  .cartridge-dpad-vertical {
+  .cartridge-touch-overlay.hidden {
+    display: none;
+  }
+
+  .pad-cross,
+  .pad-key {
+    pointer-events: auto;
+    touch-action: none;
+    color: #eef2ff;
+    background: rgba(23, 27, 46, 0.72);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+  }
+
+  .pad-cross {
+    position: relative;
+    flex: none;
+    width: 148px;
+    height: 148px;
+    border-radius: 50%;
+  }
+
+  .pad-cross[hidden] {
+    display: block;
+    visibility: hidden;
+    width: 0;
+  }
+
+  .pad-cross--flat {
+    height: 84px;
+    border-radius: 42px;
+  }
+
+  .pad-way {
+    position: absolute;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 12px;
+  }
+
+  .pad-way::before {
+    content: "";
+    border: 9px solid transparent;
+    border-bottom: 14px solid currentColor;
+    border-top: 0;
+  }
+
+  .pad-way--up { top: 4px; left: calc(50% - 22px); }
+  .pad-way--down { bottom: 4px; left: calc(50% - 22px); }
+  .pad-way--left { left: 4px; top: calc(50% - 22px); }
+  .pad-way--right { right: 4px; top: calc(50% - 22px); }
+  .pad-way--down::before { transform: rotate(180deg); }
+  .pad-way--left::before { transform: rotate(-90deg); }
+  .pad-way--right::before { transform: rotate(90deg); }
+
+  .pad-way.is-down {
+    color: #ffd166;
+  }
+
+  .pad-key {
+    display: grid;
+    place-items: center;
+    padding: 0;
+    font: 800 0.95rem/1 var(--font-display);
+  }
+
+  .pad-aside {
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 8px;
+    align-self: center;
   }
 
-  .cartridge-pad-btn {
-    width: clamp(34px, 8.5vw, 42px);
-    height: clamp(34px, 8.5vw, 42px);
-    border-radius: 50%;
-    border: 1px solid rgba(255, 255, 255, 0.32);
-    background: rgba(15, 23, 42, 0.58);
-    color: #ffffff;
-    font-weight: 800;
-    font-size: 0.82rem;
-    display: inline-flex;
+  .pad-key--aside {
+    min-width: 58px;
+    height: 40px;
+    padding-inline: 10px;
+    border-radius: 20px;
+    font-size: 0.78rem;
+  }
+
+  .pad-acts {
+    display: grid;
+    grid-auto-flow: column;
+    grid-template-rows: auto auto;
     align-items: center;
+    justify-items: center;
+    gap: 8px;
+  }
+
+  .pad-acts[data-count="1"],
+  .pad-acts[data-count="2"] {
+    grid-template-rows: auto;
+  }
+
+  .pad-key--act {
+    width: 66px;
+    height: 66px;
+    border-radius: 50%;
+    background: rgba(109, 93, 252, 0.82);
+  }
+
+  .pad-acts[data-count="1"] .pad-key--act {
+    width: 96px;
+    height: 96px;
+  }
+
+  /* Two players: a cross at either end, and each one's buttons beside it. */
+  .pad-between {
+    flex: 1;
+    display: grid;
+    grid-template-columns: auto auto;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    min-width: 0;
+  }
+
+  .pad-between .pad-aside {
+    grid-column: 1 / -1;
+    flex-direction: row;
     justify-content: center;
-    touch-action: none;
-    user-select: none;
   }
 
-  .cartridge-pad-btn--action {
-    width: clamp(42px, 10vw, 50px);
-    height: clamp(42px, 10vw, 50px);
-    background: rgba(37, 99, 235, 0.78);
+  .pad-between .pad-key--act,
+  .pad-between .pad-acts[data-count="1"] .pad-key--act {
+    width: clamp(40px, 11.5vw, 52px);
+    height: clamp(40px, 11.5vw, 52px);
+    font-size: 0.72rem;
   }
 
-    .cartridge-pad-btn--secondary {
-    width: clamp(36px, 8.8vw, 44px);
-    height: clamp(36px, 8.8vw, 44px);
-    background: rgba(100, 116, 139, 0.72);
+  .pad-duel {
+    gap: 6px;
+  }
+
+  .pad-duel:has(.pad-key--act) .pad-cross {
+    width: clamp(84px, 28vw, 116px);
+    height: clamp(84px, 28vw, 116px);
+  }
+
+  .pad-duel:has(.pad-key--act) .pad-cross--flat {
+    height: 72px;
+  }
+
+  .pad-key.is-down {
+    color: #11131a;
+    background: #ffd166;
+  }
+
+  /* Sideways every line of height goes to the game: what stood above it comes after it, and the keys
+     that start a game go into the corner with the others instead of standing in the picture. */
+  @media (max-height: 500px) and (orientation: landscape) {
+    .cartridge-player-wrapper {
+      display: flex;
+      flex-direction: column;
+    }
+
+    .cartridge-player-wrapper > * {
+      min-width: 0;
+    }
+
+    .cartridge-player-wrapper > .cartridge-stage-shell {
+      order: -2;
+    }
+
+    .cartridge-player-wrapper > .cartridge-top-bar {
+      order: -1;
+      margin-block: 10px;
+    }
+
+    .cartridge-touch-overlay {
+      align-items: flex-end;
+    }
+
+    .pad-aside {
+      position: absolute;
+      right: 14px;
+      bottom: 118px;
+      flex-direction: row;
+    }
+
+    .pad-between {
+      align-self: flex-end;
+    }
+
+    .pad-between .pad-aside {
+      right: 0;
+      bottom: 14px;
+      left: 0;
+      pointer-events: none;
+    }
+
+    .cartridge-touch-overlay:has([data-count="3"], [data-count="4"]) .pad-aside {
+      bottom: 162px;
+    }
+  }
+
+  /* Upright there is room below the game, so the buttons cover nothing of it. */
+  @media (orientation: portrait) {
+    .cartridge-iframe-container.has-pad {
+      --pad-room: 176px;
+    }
+
+    .iframe-container.cartridge-iframe-container.has-pad:not(:fullscreen):not(.is-pseudo-fullscreen) {
+      aspect-ratio: auto;
+      height: min(88svh, 780px);
+      max-height: none;
+    }
+
+    .has-pad > .cartridge-touch-overlay {
+      background: #0b0f19;
+    }
   }
 
   @media (max-width: 767px), (max-height: 460px) and (orientation: landscape) {
@@ -1641,41 +1947,91 @@
       border-radius: var(--radius-md);
     }
 
+    body.on-game-page .player-stage-main {
+      position: relative;
+    }
+
+    /* Sideways there is no height to spare, but width is: the buttons stand in a column
+       beside the game, so they never cover its title or its score. */
     body.on-game-page .pocket-console-hud {
       position: absolute;
-      top: 8px;
-      inset-inline-start: 8px;
+      top: 4px;
+      inset-inline-start: 0;
       z-index: 30;
-      height: 38px;
-      display: inline-flex;
+      display: flex;
+      flex-direction: column;
       align-items: center;
-      gap: 4px;
-      padding: 3px 6px;
-      border-radius: var(--radius-pill);
-      background: rgba(11, 13, 18, 0.72);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      gap: 6px;
+      width: 44px;
+    }
+
+    body.on-game-page .pocket-hud-title {
+      display: none;
     }
 
     body.on-game-page .pocket-hud-btn {
-      width: 32px;
-      height: 32px;
+      width: 44px;
+      height: 44px;
+      flex: none;
       border-radius: 50%;
       border: none;
       background: transparent;
-      color: #f8fafc;
+      color: var(--text-high);
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-size: 0.92rem;
-      font-weight: 700;
       text-decoration: none;
       cursor: pointer;
     }
 
     body.on-game-page .pocket-hud-btn:hover {
-      background: rgba(255, 255, 255, 0.16);
+      background: rgba(139, 123, 255, 0.2);
     }
+  }
+
+  @media (max-height: 460px) and (orientation: landscape) {
+    body.on-game-page .page-container.player-wrapper {
+      padding-inline: calc(4px + env(safe-area-inset-left, 0px)) calc(4px + env(safe-area-inset-right, 0px));
+    }
+
+    body.on-game-page .iframe-container:not(:fullscreen) {
+      width: calc(100% - 48px);
+      margin-inline: 48px 0;
+    }
+  }
+
+  /* Upright, the same buttons sit in a bar above the game, so they never cover its title. */
+  @media (max-width: 767px) and (orientation: portrait) {
+    body.on-game-page .pocket-console-hud {
+      position: static;
+      flex-direction: row;
+      gap: 2px;
+      width: auto;
+      height: 48px;
+      padding: 0 4px;
+    }
+
+    body.on-game-page .pocket-hud-title {
+      display: block;
+      flex: 1;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--text-high);
+    }
+
+    body.on-game-page .pocket-hud-btn {
+      width: 44px;
+      height: 44px;
+    }
+  }
+
+  /* A swipe down in a game must not pull the page into a reload and throw the run away */
+  html:has(body.on-game-page) {
+    overscroll-behavior-y: contain;
   }
 }

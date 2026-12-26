@@ -37,12 +37,19 @@ export function renderFooter() {
             <li><a href="/category/puzzle" data-link class="footer-link">${escapeHtml(i18n.t('navigation.puzzle'))}</a></li>
             <li><a href="/category/arcade" data-link class="footer-link">${escapeHtml(i18n.t('navigation.arcade'))}</a></li>
             <li><a href="/category/2-player" data-link class="footer-link">${escapeHtml(i18n.t('navigation.two_player'))}</a></li>
+            <li><a href="/mini" data-link class="footer-link">${escapeHtml(i18n.t('pages.mini_all'))}</a></li>
+            <li><a href="/builds" data-link class="footer-link">${escapeHtml(i18n.t('builds.title'))}</a></li>
+            <li><a href="/word" data-link class="footer-link">${escapeHtml(i18n.t('word.title'))}</a></li>
+            <li><a href="/night" data-link class="footer-link">${escapeHtml(i18n.t('night.title'))}</a></li>
             <li><a href="/favorites" data-link class="footer-link">${escapeHtml(i18n.t('home.favorites'))}</a></li>
+            <li><a href="/jam" data-link class="footer-link">${escapeHtml(i18n.t('jams.this_week_link'))}</a></li>
+            <li><a href="/feed.xml" class="footer-link" type="application/atom+xml">${escapeHtml(i18n.t('jams.feed_link'))}</a></li>
+            <li><a href="/picks.xml" class="footer-link" type="application/atom+xml">${escapeHtml(i18n.t('jams.picks_feed_link'))}</a></li>
           </ul>
         </div>
 
         <div class="footer-col">
-          <div class="footer-col-title">${escapeHtml(i18n.t('footer.privacy'))}</div>
+          <div class="footer-col-title">${escapeHtml(i18n.t('footer.legal'))}</div>
           <ul class="footer-link-list">
             <li><a href="/privacy" data-link class="footer-link">${escapeHtml(i18n.t('footer.privacy'))}</a></li>
             <li><a href="/terms" data-link class="footer-link">${escapeHtml(i18n.t('footer.terms'))}</a></li>

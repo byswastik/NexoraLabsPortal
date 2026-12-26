@@ -1,10 +1,12 @@
 # NexoraPlay Edge Redirects & SPA Rewrites (Cloudflare Pages)
 # 1. Legacy archived slugs redirect permanently (301) to closest real successor /game/<slug> (avoids Soft 404s)
 # 2. Legacy /manifest.json redirects cleanly to /manifest.webmanifest
-# 3. Dynamic non-prerendered SPA routes rewrite (200) to / while missing static files
+# 3. Dynamic non-prerendered SPA routes rewrite (200) to a built page while missing static files
 #    (e.g. /games/active/missing/index.html) serve public/404.html with HTTP 404.
 #    Never rewrite to /index.html: Pages answers that with a 308 to the home page, which sent
 #    /explore, /me and /create to the home page and made /cartridge/* and /legal/* 404.
+#    /create is the home page with the studio open. The others get the plain frame that
+#    scripts/generate-seo.js builds at /app-shell/, so the home page never shows first.
 
 /game/subway-runner              /game/neon-knight                  301
 /game/suika-merge                /game/draw-to-smash                301
@@ -49,47 +51,172 @@
 /game/tower-defense-neon         /game/neon-knight                  301
 /game/void-ping                  /game/synthwave-tennis             301
 
+# Tags without games of their own any more
+/tag/runner                      /tag/platformer                      301
+/es/tag/runner                   /es/tag/platformer                   301
+/pt-br/tag/runner                /pt-br/tag/platformer                301
+/de/tag/runner                   /de/tag/platformer                   301
+/fr/tag/runner                   /fr/tag/platformer                   301
+/tr/tag/runner                   /tr/tag/platformer                   301
+/ar/tag/runner                   /ar/tag/platformer                   301
+/ja/tag/runner                   /ja/tag/platformer                   301
+/hi/tag/runner                   /hi/tag/platformer                   301
+/tag/merge                       /tag/puzzle                          301
+/es/tag/merge                    /es/tag/puzzle                       301
+/pt-br/tag/merge                 /pt-br/tag/puzzle                    301
+/de/tag/merge                    /de/tag/puzzle                       301
+/fr/tag/merge                    /fr/tag/puzzle                       301
+/tr/tag/merge                    /tr/tag/puzzle                       301
+/ar/tag/merge                    /ar/tag/puzzle                       301
+/ja/tag/merge                    /ja/tag/puzzle                       301
+/hi/tag/merge                    /hi/tag/puzzle                       301
+/tag/rhythm                      /tag/arcade                          301
+/es/tag/rhythm                   /es/tag/arcade                       301
+/pt-br/tag/rhythm                /pt-br/tag/arcade                    301
+/de/tag/rhythm                   /de/tag/arcade                       301
+/fr/tag/rhythm                   /fr/tag/arcade                       301
+/tr/tag/rhythm                   /tr/tag/arcade                       301
+/ar/tag/rhythm                   /ar/tag/arcade                       301
+/ja/tag/rhythm                   /ja/tag/arcade                       301
+/hi/tag/rhythm                   /hi/tag/arcade                       301
+
 # Unified Web App Manifest canonical redirect
 /manifest.json                   /manifest.webmanifest              301
 
 # Dynamic SPA routes without pre-rendered static directories (served alongside public/404.html)
-/cartridge/*                     /                        200
-/es/cartridge/*                  /                        200
-/pt-br/cartridge/*               /                        200
-/de/cartridge/*                  /                        200
-/fr/cartridge/*                  /                        200
-/tr/cartridge/*                  /                        200
-/ar/cartridge/*                  /                        200
-/ja/cartridge/*                  /                        200
+/cartridge/*                     /app-shell/              200
+/es/cartridge/*                  /es/app-shell/           200
+/pt-br/cartridge/*               /pt-br/app-shell/        200
+/de/cartridge/*                  /de/app-shell/           200
+/fr/cartridge/*                  /fr/app-shell/           200
+/tr/cartridge/*                  /tr/app-shell/           200
+/ar/cartridge/*                  /ar/app-shell/           200
+/ja/cartridge/*                  /ja/app-shell/           200
+/hi/cartridge/*                  /hi/app-shell/           200
 
-/category/offline-ready          /                        200
-/es/category/offline-ready       /                        200
-/pt-br/category/offline-ready    /                        200
-/de/category/offline-ready       /                        200
-/fr/category/offline-ready       /                        200
-/tr/category/offline-ready       /                        200
-/ar/category/offline-ready       /                        200
-/ja/category/offline-ready       /                        200
+/category/offline-ready          /app-shell/              200
+/es/category/offline-ready       /es/app-shell/           200
+/pt-br/category/offline-ready    /pt-br/app-shell/        200
+/de/category/offline-ready       /de/app-shell/           200
+/fr/category/offline-ready       /fr/app-shell/           200
+/tr/category/offline-ready       /tr/app-shell/           200
+/ar/category/offline-ready       /ar/app-shell/           200
+/ja/category/offline-ready       /ja/app-shell/           200
+/hi/category/offline-ready       /hi/app-shell/           200
 
-/legal/*                         /                        200
-/es/legal/*                      /                        200
-/pt-br/legal/*                   /                        200
-/de/legal/*                      /                        200
-/fr/legal/*                      /                        200
-/tr/legal/*                      /                        200
-/ar/legal/*                      /                        200
-/ja/legal/*                      /                        200
+/legal/*                         /app-shell/              200
+/es/legal/*                      /es/app-shell/           200
+/pt-br/legal/*                   /pt-br/app-shell/        200
+/de/legal/*                      /de/app-shell/           200
+/fr/legal/*                      /fr/app-shell/           200
+/tr/legal/*                      /tr/app-shell/           200
+/ar/legal/*                      /ar/app-shell/           200
+/ja/legal/*                      /ja/app-shell/           200
+/hi/legal/*                      /hi/app-shell/           200
 
 # /create has no pre-rendered page, so a direct load or refresh needs the SPA shell too.
 /create                          /                        200
-/es/create                       /                        200
-/pt-br/create                    /                        200
-/de/create                       /                        200
-/fr/create                       /                        200
-/tr/create                       /                        200
-/ar/create                       /                        200
-/ja/create                       /                        200
+/es/create                       /es/                     200
+/pt-br/create                    /pt-br/                  200
+/de/create                       /de/                     200
+/fr/create                       /fr/                     200
+/tr/create                       /tr/                     200
+/ar/create                       /ar/                     200
+/ja/create                       /ja/                     200
+/hi/create                       /hi/                     200
 
 # Creator games: gallery, "my games" and moderation are client-side pages.
-/me                              /                        200
-/admin                           /                        200
+/es/me                           /es/app-shell/           200
+/pt-br/me                        /pt-br/app-shell/        200
+/de/me                           /de/app-shell/           200
+/fr/me                           /fr/app-shell/           200
+/tr/me                           /tr/app-shell/           200
+/ar/me                           /ar/app-shell/           200
+/ja/me                           /ja/app-shell/           200
+/hi/me                           /hi/app-shell/           200
+/me                              /app-shell/              200
+/admin                           /app-shell/              200
+
+# These pages are written by Functions. When the free plan's requests for a day are used up, Cloudflare
+# hands out files only ("fail open"); with these lines the pages then still open, and say so.
+/g/*                             /app-shell/              200
+/es/g/*                          /es/app-shell/           200
+/pt-br/g/*                       /pt-br/app-shell/        200
+/de/g/*                          /de/app-shell/           200
+/fr/g/*                          /fr/app-shell/           200
+/tr/g/*                          /tr/app-shell/           200
+/ar/g/*                          /ar/app-shell/           200
+/ja/g/*                          /ja/app-shell/           200
+/hi/g/*                          /hi/app-shell/           200
+/u/*                             /app-shell/              200
+/es/u/*                          /es/app-shell/           200
+/pt-br/u/*                       /pt-br/app-shell/        200
+/de/u/*                          /de/app-shell/           200
+/fr/u/*                          /fr/app-shell/           200
+/tr/u/*                          /tr/app-shell/           200
+/ar/u/*                          /ar/app-shell/           200
+/ja/u/*                          /ja/app-shell/           200
+/hi/u/*                          /hi/app-shell/           200
+/made-with/*                     /app-shell/              200
+/es/made-with/*                  /es/app-shell/           200
+/pt-br/made-with/*               /pt-br/app-shell/        200
+/de/made-with/*                  /de/app-shell/           200
+/fr/made-with/*                  /fr/app-shell/           200
+/tr/made-with/*                  /tr/app-shell/           200
+/ar/made-with/*                  /ar/app-shell/           200
+/ja/made-with/*                  /ja/app-shell/           200
+/hi/made-with/*                  /hi/app-shell/           200
+/jam/*                           /app-shell/              200
+/es/jam/*                        /es/app-shell/           200
+/pt-br/jam/*                     /pt-br/app-shell/        200
+/de/jam/*                        /de/app-shell/           200
+/fr/jam/*                        /fr/app-shell/           200
+/tr/jam/*                        /tr/app-shell/           200
+/ar/jam/*                        /ar/app-shell/           200
+/ja/jam/*                        /ja/app-shell/           200
+/hi/jam/*                        /hi/app-shell/           200
+/jam                             /app-shell/              200
+/es/jam                          /es/app-shell/           200
+/pt-br/jam                       /pt-br/app-shell/        200
+/de/jam                          /de/app-shell/           200
+/fr/jam                          /fr/app-shell/           200
+/tr/jam                          /tr/app-shell/           200
+/ar/jam                          /ar/app-shell/           200
+/ja/jam                          /ja/app-shell/           200
+/hi/jam                          /hi/app-shell/           200
+/explore                         /app-shell/              200
+/es/explore                      /es/app-shell/           200
+/pt-br/explore                   /pt-br/app-shell/        200
+/de/explore                      /de/app-shell/           200
+/fr/explore                      /fr/app-shell/           200
+/tr/explore                      /tr/app-shell/           200
+/ar/explore                      /ar/app-shell/           200
+/ja/explore                      /ja/app-shell/           200
+/hi/explore                      /hi/app-shell/           200
+/best-ai-for-games               /app-shell/              200
+/es/best-ai-for-games            /es/app-shell/           200
+/pt-br/best-ai-for-games         /pt-br/app-shell/        200
+/de/best-ai-for-games            /de/app-shell/           200
+/fr/best-ai-for-games            /fr/app-shell/           200
+/tr/best-ai-for-games            /tr/app-shell/           200
+/ar/best-ai-for-games            /ar/app-shell/           200
+/ja/best-ai-for-games            /ja/app-shell/           200
+/hi/best-ai-for-games            /hi/app-shell/           200
+/advertise                       /app-shell/              200
+/es/advertise                    /es/app-shell/           200
+/pt-br/advertise                 /pt-br/app-shell/        200
+/de/advertise                    /de/app-shell/           200
+/fr/advertise                    /fr/app-shell/           200
+/tr/advertise                    /tr/app-shell/           200
+/ar/advertise                    /ar/app-shell/           200
+/ja/advertise                    /ja/app-shell/           200
+/hi/advertise                    /hi/app-shell/           200
+/crew/*                          /                        200
+/es/crew/*                       /es/                     200
+/pt-br/crew/*                    /pt-br/                  200
+/de/crew/*                       /de/                     200
+/fr/crew/*                       /fr/                     200
+/tr/crew/*                       /tr/                     200
+/ar/crew/*                       /ar/                     200
+/ja/crew/*                       /ja/                     200
+/hi/crew/*                       /hi/                     200

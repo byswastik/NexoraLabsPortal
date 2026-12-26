@@ -4,9 +4,11 @@
  * Upgraded with global synthesized click SFX wrappers, neural profile modals, achievements registries, and theme Matrix loads.
  */
 
+import './utils/savedState.js';
+import { watchCovers } from './creator/coverPack.js';
 import { Router } from './router/router.js';
-import { renderSidebar, initSidebar, updateSidebarActive, AVATAR_SVGS } from './components/Sidebar.js';
-import { renderHeader, initHeader, updateHeaderActive, initWindowControlsOverlay } from './components/Header.js';
+import { renderSidebar, initSidebar, updateSidebarActive } from './components/Sidebar.js';
+import { renderHeader, initHeader, updateHeaderActive } from './components/Header.js';
 import { renderMobileNav, initMobileNav, updateMobileNavActive } from './components/MobileNav.js';
 import { initPwaPrompt } from './components/PwaPrompt.js';
 import { XPManager } from './utils/xpManager.js';
@@ -16,9 +18,19 @@ import { renderFooter } from './components/Footer.js';
 import { initConsentManager } from './components/ConsentBanner.js';
 import { i18n } from './utils/i18n.js';
 import { GamepadNavigation } from './components/GamepadNavigation.js';
-import { getPortalHostAudioContext, synthDrone, playConsoleBeep, isUiSoundActive } from './utils/audioSynth.js';
+import { learnKeyLayout } from './utils/keyLayout.js';
+import { listenToOtherTabs } from './utils/otherTabs.js';
+import { watchTheDay, NEW_DAY } from './utils/newDay.js';
+import { getPortalHostAudioContext, synthDrone, playConsoleBeep } from './utils/audioSynth.js';
 import { analytics } from './utils/analytics.js';
-import { FocusTrap, announcer } from './utils/a11y.js';
+import { FocusTrap, announcer, isWriting } from './utils/a11y.js';
+import { icon } from './utils/icons.js';
+import { StarRoad } from './utils/starRoad.js';
+import { PLAIN_AVATARS, PERSON_ICON, heroes, heroPicture, currentAvatar, wearAvatar, renamePlayer, newHeroes } from './utils/playerProfile.js';
+import { buildProgressBackup, readProgressBackup, restoreProgress } from './utils/progress.js';
+import { downloadText } from './utils/download.js';
+import { showToast } from './components/Toast.js';
+import { part, PART_MISSING } from './utils/part.js';
 
 /**
  * Global Portal Shell Crash & Unhandled Rejection Boundaries (Domain 18)
@@ -93,11 +105,19 @@ installGlobalErrorBoundaries();
 const ROUTES = [
   { path: '/', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
   { path: '/game/:id', loader: () => import('./pages/GamePlayer.js').then(m => m.GamePlayerView) },
+  { path: '/mini', loader: () => import('./pages/Mini.js').then(m => m.MiniView) },
+  { path: '/mini/:mini', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/cartridge/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/c/:id', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/g/:gameId', loader: () => import('./pages/CartridgePlay.js').then(m => m.CartridgePlayView) },
   { path: '/explore', loader: () => import('./pages/Explore.js').then(m => m.ExploreView) },
+  { path: '/jam', loader: () => import('./pages/Jam.js').then(m => m.JamView) },
+  { path: '/jam/:week', loader: () => import('./pages/Jam.js').then(m => m.JamView) },
   { path: '/made-with/:tool', loader: () => import('./pages/Explore.js').then(m => m.ExploreView) },
+  { path: '/best-ai-for-games', loader: () => import('./pages/ToolRanking.js').then(m => m.ToolRankingView) },
+  { path: '/builds', loader: () => import('./pages/Builds.js').then(m => m.BuildsView) },
+  { path: '/word', loader: () => import('./pages/Word.js').then(m => m.WordView) },
+  { path: '/night', loader: () => import('./pages/Night.js').then(m => m.NightView) },
   { path: '/me', loader: () => import('./pages/MyGames.js').then(m => m.MyGamesView) },
   { path: '/u/:creatorId', loader: () => import('./pages/CreatorProfile.js').then(m => m.CreatorProfileView) },
   { path: '/admin', loader: () => import('./pages/Admin.js').then(m => m.AdminView) },
@@ -106,6 +126,7 @@ const ROUTES = [
   { path: '/search', loader: () => import('./pages/Search.js').then(m => m.SearchView) },
   { path: '/favorites', loader: () => import('./pages/Favorites.js').then(m => m.FavoritesView) },
   { path: '/advertise', loader: () => import('./pages/Advertise.js').then(m => m.AdvertiseView) },
+  { path: '/crew/:code', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
   { path: '/create', loader: () => import('./pages/Home.js').then(m => m.HomeView) },
   { path: '/privacy', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },
   { path: '/terms', loader: () => import('./pages/Legal.js').then(m => m.LegalView) },
@@ -153,6 +174,7 @@ window.addEventListener('nexora:route', (e) => {
   const hasGameIframe = !!document.querySelector('iframe');
   const isGameRoute = (e.detail?.path || '').startsWith('/game/') ||
     (e.detail?.path || '').startsWith('/cartridge/') ||
+    (e.detail?.path || '').startsWith('/mini/') ||
     (e.detail?.path || '').startsWith('/c/') ||
     (e.detail?.path || '').startsWith('/g/') ||
     (typeof window !== 'undefined' && (window.location.hash || window.location.pathname || '').includes('/game/')) ||
@@ -173,72 +195,24 @@ function applySavedTheme() {
     savedTheme = localStorage.getItem('nexora_theme');
   } catch (_) {}
 
-  const normalized = (savedTheme === 'oled' || ['matrix', 'cyberpunk', 'synthwave', 'oceanic', 'frost'].includes(savedTheme))
-    ? 'oled'
-    : 'sunlit';
+  // Night Arcade (oled) is the default; Sunlit only when the player picked it.
+  const normalized = (savedTheme === 'sunlit' || savedTheme === 'hyperpop' || savedTheme === 'cyan')
+    ? 'sunlit'
+    : 'oled';
 
   document.documentElement.setAttribute('data-theme', normalized);
   document.body.setAttribute('data-theme', normalized);
   document.body.classList.forEach(cls => { if (cls.startsWith('theme-')) document.body.classList.remove(cls); });
   document.body.classList.add(`theme-${normalized}`);
+  document.querySelector('meta[name="color-scheme"]')?.setAttribute('content', normalized === 'oled' ? 'dark' : 'only light');
   const metaTheme = document.querySelector('meta[name="theme-color"]');
-  if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0b0d12' : '#f4f6fb');
+  if (metaTheme) metaTheme.setAttribute('content', normalized === 'oled' ? '#0a0912' : '#f4f6fb');
 }
 
 
-/**
- * Global Host Audio Bus Coordinator: Toggles game audio mute and broadcasts to active iframes.
- * Decoupled strictly from portal ambient synth (nexora_ambient_on) per GEMINI.md Rule 6.
- */
-window.toggleGlobalMute = function() {
-  let isCurrentlyMuted = false;
-  try {
-    isCurrentlyMuted = localStorage.getItem('nexora_game_muted') === 'true';
-  } catch (_) {}
-  const newMuted = !isCurrentlyMuted;
-  try {
-    localStorage.setItem('nexora_game_muted', String(newMuted));
-  } catch (_) {}
-
-  const muteBtn = document.getElementById('ctrl-mute-btn');
-  const volIcon = document.getElementById('volume-icon');
-  if (muteBtn) {
-    muteBtn.setAttribute('aria-pressed', String(newMuted));
-    const label = muteBtn.querySelector('span');
-    if (label) label.textContent = newMuted ? 'Unmute' : 'Mute';
-  }
-  if (volIcon) {
-    volIcon.innerHTML = newMuted
-      ? `<path d="M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.21.05-.42.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73 4.27 3zM12 4L9.91 6.09 12 8.18V4z"/>`
-      : `<path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/>`;
-  }
-
-  // Broadcast to all active iframes (GamePlayer sandbox) with cryptographic session nonce (DEF-AUD-01)
-  document.querySelectorAll('iframe').forEach(frame => {
-    try {
-      if (frame.contentWindow) {
-        let frameNonce = null;
-        try {
-          const frameUrl = new URL(frame.src, window.location.href);
-          frameNonce = frameUrl.searchParams.get('nonce');
-        } catch (_) {}
-        const msg = {
-          type: 'NEXORA_SDK_MUTE_TOGGLE',
-          payload: { isMuted: newMuted }
-        };
-        if (frameNonce) msg.nonce = frameNonce;
-        frame.contentWindow.postMessage(msg, '*');
-      }
-    } catch (_) {}
-  });
-
-  announcer.announce(newMuted ? 'Mute: Audio Silenced' : 'Unmute: Audio Restored', 'polite');
-  return newMuted;
-};
-
 // Global click capturer listener to trigger interact SFX (defer cold AudioContext off sub-150ms game-launch path)
 document.addEventListener('click', (e) => {
-  const interactive = e.target.closest('a, button, .theme-dot, .avatar-card, .profile-card');
+  const interactive = e.target?.closest?.('a, button, .theme-dot, .avatar-card, .profile-card');
   if (interactive) {
     const sfxType = interactive.classList.contains('profile-card') ? 'modal' : 'click';
     const isGameLaunch = !window._nexoraUIAudioCtx && interactive.matches('a[href^="/game/"]');
@@ -281,6 +255,24 @@ window.closeProfileModal = function({ restoreFocus = true } = {}) {
   window._profileModalOpenerId = null;
 };
 
+/** Badges come the moment they are earned, not the next time the profile is opened. */
+function initBadges() {
+  AchievementsManager.syncAutomaticAchievements({ quiet: true });
+  newHeroes();
+  let timer = 0;
+  const soon = (e) => {
+    if (e?.detail?.elsewhere) return; // the tab it happened in gives the badge
+    clearTimeout(timer);
+    timer = setTimeout(() => {
+      AchievementsManager.syncAutomaticAchievements();
+      const [hero] = newHeroes();
+      if (hero) showToast(i18n.t('notices.hero', { game: hero.title }), { icon: 'medal' });
+    }, 1200);
+  };
+  ['nexora_highscore_updated', 'nexora_xp_updated', 'nexora_quests_updated', StarRoad.CHANGE_EVENT].forEach((name) => window.addEventListener(name, soon));
+  window.addEventListener('nexora:feat', (e) => AchievementsManager.earn(String(e.detail || '')));
+}
+
 window.openProfileModal = function(options = {}) {
   // Prevent duplicated panels
   if (document.getElementById('profile-modal')) return;
@@ -303,33 +295,37 @@ window.openProfileModal = function(options = {}) {
     return;
   }
 
-  // Compile Avatars grid markup
-  const activeAvatarIdx = profile.avatarIdx || 0;
-  const avatarGridMarkup = AVATAR_SVGS.map((svg, index) => `
-    <button type="button"
-            class="avatar-card ${index === activeAvatarIdx ? 'active' : ''}"
-            data-avatar-idx="${index}"
-            aria-pressed="${index === activeAvatarIdx ? 'true' : 'false'}"
-            aria-label="Select Avatar ${index + 1}">
-      ${svg}
-    </button>
-  `).join('');
+  const wearing = currentAvatar(profile);
+  const heroList = heroes();
+  const heroesHeld = heroList.filter(h => h.unlocked).length;
+  const avatarGridMarkup = PLAIN_AVATARS.map((svg, index) => `
+    <button type="button" class="avatar-card ${index === wearing.plain ? 'active' : ''}" data-plain="${index}"
+            aria-pressed="${index === wearing.plain}" aria-label="${escapeHtml(i18n.t('profile.avatar_n', { n: index + 1 }))}">${svg}</button>
+  `).concat([...heroList].sort((a, b) => Number(b.unlocked) - Number(a.unlocked)).map(h => (h.unlocked ? `
+    <button type="button" class="avatar-card avatar-card--hero ${h.id === wearing.hero ? 'active' : ''}" data-hero="${escapeHtml(h.id)}"
+            aria-pressed="${h.id === wearing.hero}" aria-label="${escapeHtml(h.title)}" title="${escapeHtml(h.title)}">${heroPicture(h.id, 56)}</button>
+  ` : `
+    <button type="button" class="avatar-card avatar-card--hero is-locked" data-locked="${escapeHtml(h.id)}"
+            aria-label="${escapeHtml(i18n.t('profile.hero_locked', { game: h.title, score: i18n.formatNumber(h.bronze) }))}">${heroPicture(h.id, 56)}${icon('lock', 14)}</button>
+  `))).join('');
 
-  // Render achievements dynamically from unified registry (P1-05)
+  // Earned badges first, then the ones still to earn, the nearest one first.
   const badgesList = AchievementsManager.getAchievementsList();
-  const badgesGridMarkup = badgesList.map(badge => `
-    <div class="badge-card ${badge.unlocked ? 'unlocked' : ''}" title="${badge.unlocked ? 'Achievement unlocked!' : 'Achievement locked'}">
+  const earned = badgesList.filter(b => b.unlocked).length;
+  const near = (b) => (b.need === 1 ? 0.4 : b.have / b.need); // one go is all these take
+  const badgesGridMarkup = [...badgesList].sort((a, b) => Number(b.unlocked) - Number(a.unlocked) || (a.unlocked ? 0 : near(b) - near(a))).map(badge => `
+    <li class="badge-card ${badge.unlocked ? 'unlocked' : ''}">
       <div class="badge-icon-wrapper" aria-hidden="true">
-        <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor">
-          <path d="${badge.icon}"/>
-        </svg>
+        ${icon(badge.icon, 20)}
       </div>
       <div class="badge-title">${escapeHtml(badge.title)}</div>
       <div class="badge-desc">${escapeHtml(badge.desc)}</div>
-    </div>
+      ${!badge.unlocked && badge.need > 1 && badge.have > 0 ? `
+      <div class="badge-progress"><span class="badge-progress-track" aria-hidden="true"><span class="badge-progress-fill" data-pct="${Math.floor((badge.have / badge.need) * 100)}"></span></span>${i18n.formatNumber(badge.have)} / ${i18n.formatNumber(badge.need)}</div>` : ''}
+      <span class="sr-only">${escapeHtml(i18n.t(badge.unlocked ? 'profile.unlocked' : 'profile.locked'))}</span>
+    </li>
   `).join('');
 
-  // Build full Overlay modal HTML
   const modal = document.createElement('div');
   modal.id = 'profile-modal';
   modal.className = 'profile-modal-overlay';
@@ -338,33 +334,50 @@ window.openProfileModal = function(options = {}) {
   modal.setAttribute('aria-labelledby', 'profile-modal-title');
   modal.innerHTML = `
     <div class="profile-modal-box">
-      <button type="button" class="profile-modal-close" id="profile-modal-close" aria-label="Close Player Profile" title="Close Player Profile">
+      <button type="button" class="profile-modal-close" id="profile-modal-close" aria-label="${escapeHtml(i18n.t('profile.close'))}" title="${escapeHtml(i18n.t('profile.close'))}">
         <svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
       </button>
 
-      <span class="profile-eyebrow">Player Profile</span>
-      <h2 id="profile-modal-title" class="profile-modal-title">
-        ${escapeHtml(profile.username || 'Player')}
-      </h2>
-
-      <!-- Avatar Selection Grid -->
-      <div>
-        <div class="avatar-selection-title">Select Player Avatar</div>
-        <div class="avatar-grid" role="group" aria-label="Player Avatars">
-          ${avatarGridMarkup}
+      <div class="profile-head">
+        <span class="profile-face" id="profile-face" aria-hidden="true">${wearing.markup}</span>
+        <div>
+          <h2 id="profile-modal-title" class="profile-eyebrow">${escapeHtml(i18n.t('profile.title'))}</h2>
+          <label class="profile-name-edit">
+            <input type="text" id="profile-modal-name" maxlength="15" size="15" autocomplete="nickname" spellcheck="false"
+                   value="${escapeHtml(profile.username || '')}" aria-label="${escapeHtml(i18n.t('sidebar.username_aria'))}">
+            ${icon('pencil', 16)}
+          </label>
         </div>
       </div>
 
-      <!-- Badges selection matrix -->
       <div>
-        <div class="avatar-selection-title">Player Achievements &amp; Badges</div>
-        <div class="achievements-grid">
+        <h3 class="avatar-selection-title" id="profile-avatars-heading">${escapeHtml(i18n.t('profile.pick_avatar'))}</h3>
+        <div class="avatar-grid" role="group" aria-labelledby="profile-avatars-heading">
+          ${avatarGridMarkup}
+        </div>
+        <p class="avatar-note" id="avatar-note" aria-live="polite">${escapeHtml(i18n.t('profile.heroes_note', { have: heroesHeld, total: heroList.length }))}</p>
+      </div>
+
+      <div>
+        <h3 class="avatar-selection-title">${escapeHtml(i18n.t('profile.badges'))} <span class="profile-badge-count">${escapeHtml(i18n.t('profile.badges_count', { done: earned, total: badgesList.length }))}</span></h3>
+        <ul class="achievements-grid">
           ${badgesGridMarkup}
+        </ul>
+      </div>
+
+      <div class="profile-backup">
+        <h3 class="avatar-selection-title">${escapeHtml(i18n.t('profile.backup_title'))}</h3>
+        <p>${escapeHtml(i18n.t('profile.backup_body'))}</p>
+        <div class="profile-backup-actions">
+          <button type="button" class="btn-cyber-outline" id="profile-backup-save">${escapeHtml(i18n.t('profile.backup_save'))}</button>
+          <button type="button" class="btn-cyber-outline" id="profile-backup-open">${escapeHtml(i18n.t('profile.backup_open'))}</button>
+          <input type="file" class="sr-only" id="profile-backup-file" accept=".json,application/json" tabindex="-1" aria-hidden="true">
         </div>
       </div>
     </div>
   `;
 
+  modal.querySelectorAll('.badge-progress-fill').forEach((bar) => bar.style.setProperty('--badge-pct', `${bar.dataset.pct}%`));
   document.body.appendChild(modal);
 
   // Delegated avatar selection & backdrop dismissal click listener
@@ -374,10 +387,47 @@ window.openProfileModal = function(options = {}) {
       window.closeProfileModal({ restoreFocus: true });
       return;
     }
-    const card = e.target.closest('.avatar-card');
-    if (card && card.dataset.avatarIdx !== undefined) {
-      window.updateProfileAvatar(parseInt(card.dataset.avatarIdx, 10));
+    const card = e.target?.closest?.('.avatar-card');
+    if (!card) return;
+    if (card.dataset.locked) {
+      const hero = heroList.find(h => h.id === card.dataset.locked);
+      document.getElementById('avatar-note').innerHTML = `${escapeHtml(i18n.t('profile.hero_locked', { game: hero.title, score: i18n.formatNumber(hero.bronze) }))}
+        <a href="/game/${encodeURIComponent(hero.id)}" data-link id="avatar-play">${escapeHtml(i18n.t('common.play_now'))}</a>`;
+      document.getElementById('avatar-play').addEventListener('click', () => window.closeProfileModal({ restoreFocus: false }));
+      return;
     }
+    chooseAvatar(card);
+  });
+
+  const nameBox = modal.querySelector('#profile-modal-name');
+  nameBox.addEventListener('change', () => {
+    nameBox.value = renamePlayer(nameBox.value);
+    const inMenu = document.getElementById('profile-name-input');
+    if (inMenu) inMenu.value = nameBox.value;
+    showToast(i18n.t('sidebar.name_updated', { name: nameBox.value }));
+  });
+  nameBox.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !isWriting(e)) nameBox.blur(); });
+
+  modal.querySelector('#profile-backup-save').addEventListener('click', async () => {
+    downloadText(`nexoraplay-progress-${new Date().toISOString().slice(0, 10)}.json`, await buildProgressBackup());
+    showToast(i18n.t('profile.backup_saved'));
+  });
+  const backupFile = modal.querySelector('#profile-backup-file');
+  modal.querySelector('#profile-backup-open').addEventListener('click', () => backupFile.click());
+  backupFile.addEventListener('change', async () => {
+    const text = await (backupFile.files?.[0]?.text() || Promise.resolve('')).catch(() => '');
+    backupFile.value = '';
+    const backup = readProgressBackup(text);
+    if (!backup) {
+      showToast(i18n.t('profile.backup_bad'));
+      return;
+    }
+    const when = backup.savedAt ? backup.savedAt.toLocaleDateString(document.documentElement.lang || undefined, { dateStyle: 'medium' }) : '';
+    const { askFirst } = await part(() => import('./components/AskSheet.js'));
+    if (!await askFirst({ title: i18n.t('profile.backup_open'), text: i18n.t('profile.backup_confirm', { date: when }), button: i18n.t('ask.replace') })) return;
+    await restoreProgress(backup);
+    showToast(i18n.t('profile.backup_done'));
+    setTimeout(() => window.location.reload(), 700);
   });
 
   // Bind close action
@@ -399,49 +449,28 @@ window.openProfileModal = function(options = {}) {
     onEscape: () => window.closeProfileModal({ restoreFocus: true })
   });
   window._profileModalTrap.activate();
-  announcer.announce('Player profile dialog opened', 'polite');
+  announcer.announce(i18n.t('profile.opened'), 'polite');
 };
 
-/**
- * Global player avatar switcher hook (permanent function to preserve V8 hidden class shape)
- */
-window.updateProfileAvatar = function(idx) {
-  if (typeof window.playConsoleBeep === 'function') {
-    window.playConsoleBeep('click');
-  }
-  
-  // Save to localStorage
-  try {
-    const pStr = localStorage.getItem('nexora_user_profile') || '{}';
-    const p = JSON.parse(pStr);
-    p.avatarIdx = idx;
-    localStorage.setItem('nexora_user_profile', JSON.stringify(p));
-    
-    // Flash dynamic toast
-    import('./components/Toast.js').then(module => {
-      module.showToast(`Player avatar updated.`);
-    }).catch(() => {});
+/** Puts on the avatar of a pressed tile, everywhere it shows, without rebuilding the open window. */
+function chooseAvatar(card) {
+  window.playConsoleBeep?.('click');
+  wearAvatar(card.dataset.hero ? { hero: card.dataset.hero } : { plain: Number(card.dataset.plain) });
+  document.querySelectorAll('#profile-modal .avatar-card[aria-pressed]').forEach(tile => {
+    tile.classList.toggle('active', tile === card);
+    tile.setAttribute('aria-pressed', String(tile === card));
+  });
+  showAvatar();
+  showToast(i18n.t('sidebar.avatar_updated'));
+}
 
-    // Update avatar selection state in place so FocusTrap & focus stay intact
-    const modal = document.getElementById('profile-modal');
-    if (modal) {
-      modal.querySelectorAll('.avatar-card').forEach(btn => {
-        const isMatch = parseInt(btn.dataset.avatarIdx, 10) === idx;
-        btn.classList.toggle('active', isMatch);
-        btn.setAttribute('aria-pressed', isMatch ? 'true' : 'false');
-      });
-    }
-
-    const sidebarMount = document.getElementById('portal-sidebar-mount');
-    if (sidebarMount) {
-      sidebarMount.innerHTML = renderSidebar(window.location.pathname);
-      initSidebar();
-      if (modal && window._profileModalOpenerId) {
-        window._profileModalOpener = document.getElementById(window._profileModalOpenerId) || window._profileModalOpener;
-      }
-    }
-  } catch(e) {}
-};
+/** The face in the menu, the profile window and the top bar. The top bar shows heroes only. */
+function showAvatar() {
+  const { markup, hero } = currentAvatar();
+  document.querySelectorAll('#profile-face, #profile-avatar-btn').forEach(spot => { spot.innerHTML = markup; });
+  const pill = document.getElementById('header-face');
+  if (pill) pill.innerHTML = hero ? markup : PERSON_ICON;
+}
 
 /**
  * Initializes the persistent outer layout scaffolding of Nexora OS
@@ -481,9 +510,21 @@ function syncGamePageBodyClass(pathname = typeof window !== 'undefined' ? window
 }
 
 /**
- * Studio font self-hosting helper (no external Google Fonts network dependency)
+ * A page comes finished from the server, so its buttons are there before their code is. A press in that
+ * moment is not lost: it is made up for as soon as the page listens.
  */
-function activateAsyncFonts() {}
+function catchEarlyPresses() {
+  let early = null;
+  const note = (e) => {
+    const button = e.target.closest?.('#app-viewport-mount button[id]');
+    if (button) early = { id: button.id, at: performance.now() };
+  };
+  document.addEventListener('click', note, true);
+  window.addEventListener('nexora:route', () => {
+    document.removeEventListener('click', note, true);
+    if (early && performance.now() - early.at < 6000) document.getElementById(early.id)?.click();
+  }, { once: true });
+}
 
 /**
  * Platform Bootstrapper Entry Point
@@ -494,7 +535,17 @@ function boot() {
   }
 
   syncGamePageBodyClass();
-  
+
+  // A translated page arrives with the language in its links, for search engines and for a press before
+  // this code is here. From now on the router adds it, and everything that reads a link expects it plain.
+  const language = window.location.pathname.match(/^\/(es|pt-br|de|fr|tr|ar|ja|hi)(?=\/|$)/)?.[0];
+  if (language) {
+    document.querySelectorAll(`a[data-link][href^="${language}"]`).forEach((a) => {
+      const to = a.getAttribute('href').slice(language.length);
+      if (/^([/?#]|$)/.test(to)) a.setAttribute('href', to.startsWith('/') ? to : `/${to}`);
+    });
+  }
+
   // Initialize observability listeners, Core Web Vitals observers, and restore local telemetry ring buffer
   analytics.init();
   analytics.loadPersistedRingBuffer?.().catch?.(() => {});
@@ -535,6 +586,7 @@ function boot() {
   
   // Check streak
   XPManager.checkStreak();
+  initBadges();
 
   const sidebarMount = document.getElementById('portal-sidebar-mount');
   const headerMount = document.getElementById('portal-header-mount');
@@ -552,16 +604,27 @@ function boot() {
   }
 
   // 3. Initialize Router and bind matching routes
+  watchCovers(document.body);
   const router = new Router(ROUTES, appViewport);
+  // Marks the moment SPA links are handled by the router, for tests and tooling that click links.
+  document.documentElement.dataset.router = 'ready';
 
   // Initialize Spatial Gamepad Navigation for 10-foot couch & console browsing (DEF-27-01)
   window.gamepadNav = new GamepadNavigation(router);
+  learnKeyLayout();
+  listenToOtherTabs();
+  window.addEventListener(NEW_DAY, (e) => {
+    if (!e.detail?.turned) return;
+    XPManager.checkStreak();
+    window.dispatchEvent(new CustomEvent('nexora_quests_updated', { detail: { elsewhere: true } }));
+  });
+  watchTheDay();
   window.gamepadNav.init();
 
   // Defer heavy non-critical overlays to idle callback (DEF-BOOT-04)
   const initCommandPalette = () => {
     if (window.commandPalette) return Promise.resolve(window.commandPalette);
-    return import('./components/CommandPalette.js').then(m => {
+    return part(() => import('./components/CommandPalette.js')).then(m => {
       if (!window.commandPalette) window.commandPalette = new m.CommandPalette(router);
       return window.commandPalette;
     }).catch(err => {
@@ -570,9 +633,17 @@ function boot() {
     });
   };
 
+  // Once a minute at most: several parts can go missing on the same bad line
+  let toldAt = 0;
+  window.addEventListener(PART_MISSING, () => {
+    if (Date.now() - toldAt < 60000 || navigator.userActivation?.isActive === false) return; // nobody pressed anything: a part fetched ahead
+    toldAt = Date.now();
+    showToast(i18n.t('errs.no_answer'));
+  });
+
   const initDailyQuests = () => {
     if (window.dailyQuestsModal) return Promise.resolve(window.dailyQuestsModal);
-    return import('./components/DailyQuestsModal.js').then(m => {
+    return part(() => import('./components/DailyQuestsModal.js')).then(m => {
       if (!window.dailyQuestsModal) window.dailyQuestsModal = new m.DailyQuestsModal();
       return window.dailyQuestsModal;
     }).catch(err => {
@@ -583,7 +654,7 @@ function boot() {
 
   const initCartridgeStudio = () => {
     if (window.cartridgeStudioModal) return Promise.resolve(window.cartridgeStudioModal);
-    return import('./components/CartridgeStudioModal.js').then(m => {
+    return part(() => import('./components/CartridgeStudioModal.js')).then(m => {
       if (!window.cartridgeStudioModal) window.cartridgeStudioModal = new m.CartridgeStudioModal(router);
       return window.cartridgeStudioModal;
     }).catch(err => {
@@ -595,10 +666,18 @@ function boot() {
   window.openCommandPalette = () => initCommandPalette().then(cp => cp && cp.open());
   window.openDailyQuests = () => initDailyQuests().then(dq => dq && dq.open());
   window.openCartridgeStudio = () => initCartridgeStudio().then(cs => cs && cs.open());
+  /** A game that came from outside the page: shared to the app, or opened with it. */
+  window.bringGame = (input) => initCartridgeStudio().then(cs => {
+    if (!cs) return;
+    if (!cs.isOpen()) cs.open();
+    return cs.bring(input);
+  });
 
   const initIdleComponents = () => {
     initCommandPalette();
     initDailyQuests();
+    // The browser keeps a launch until somebody asks for it, so this can wait for a quiet moment
+    if ('launchQueue' in window) import('./creator/sharedGame.js').then((m) => m.followLaunches(window.bringGame)).catch(() => {});
   };
 
   if ('requestIdleCallback' in window) {
@@ -633,7 +712,6 @@ function boot() {
     initHeader(router);
   }
 
-  initWindowControlsOverlay();
 
   if (mobileNavMount) {
     mobileNavMount.innerHTML = renderMobileNav(window.location.pathname);
@@ -688,9 +766,32 @@ function boot() {
     }
   });
 
+  // The site's code may stay on the device for a year, and a plain reload takes it from there: a damaged
+  // piece would come back for ever. So every piece this page used is asked for again first.
+  const fetchCodeAnew = async () => {
+    const files = [...new Set(performance.getEntriesByType('resource').map((e) => e.name))]
+      .filter((url) => url.startsWith(`${window.location.origin}/assets/`) && url.endsWith('.js'));
+    const stores = 'caches' in window ? await caches.keys().catch(() => []) : [];
+    await Promise.race([
+      Promise.all(files.map(async (url) => {
+        await Promise.all(stores.map(async (name) => (await caches.open(name)).delete(url))).catch(() => {});
+        await fetch(url, { cache: 'reload' }).catch(() => {});
+      })),
+      new Promise((done) => setTimeout(done, 5000))
+    ]);
+  };
+
+  // "Try again" where something did not load (portal/components/FailedPanel.js)
+  document.addEventListener('click', (e) => {
+    const again = e.target.closest?.('[data-try-again]');
+    if (again?.dataset.tryAgain === 'code') fetchCodeAnew().then(() => window.location.reload());
+    else if (again) window.location.reload();
+    const follow = e.target.closest?.('[data-follow]');
+    if (follow) import('./creator/following.js').then((m) => showToast(m.pressFollow(follow)));
+  });
+
   // Performance Prefetching: Pre-warm GamePlayer view & shared engine assets on card hover (120ms) or pointerdown (DEF-BOOT-09, DEF-39-07)
   let prefetchTimer = null;
-  const prefetchedGameAssets = new Set();
   const warmGameAssets = (card) => {
     if (!card || (navigator.connection && navigator.connection.saveData)) return;
     const gameRoute = ROUTES.find(r => r.path === '/game/:id');
@@ -707,41 +808,28 @@ function boot() {
     const pathname = rawUrl.split('?')[0].split('#')[0];
     const gameId = pathname.split('/').filter(Boolean).pop();
     if (!gameId) return;
-    for (const url of [
-      `/games/active/${gameId}/index.html`,
-      '/games/shared/nexora-sdk.js',
-      '/games/shared/nexora-engine.js'
-    ]) {
-      if (!prefetchedGameAssets.has(url)) {
-        prefetchedGameAssets.add(url);
-        if (typeof fetch === 'function') {
-          fetch(url, { credentials: 'same-origin' }).catch(() => {});
-        }
-      }
-      if (!document.querySelector(`link[rel="prefetch"][href="${url}"]`)) {
-        const link = document.createElement('link');
-        link.rel = 'prefetch';
-        link.href = url;
-        document.head.appendChild(link);
-      }
-    }
+    // Once each, and given up when they hang: the cards themselves fetch ahead through the same list
+    import('./utils/prefetcher.js').then(({ Prefetcher }) => {
+      Prefetcher.prefetchGame(gameId);
+      ['lang', 'sdk', 'screens', 'feel'].forEach((name) => Prefetcher.enqueueUrl(`/games/shared/nexora-${name}.js`));
+    }).catch(() => {});
   };
 
   document.addEventListener('mouseover', (e) => {
     if (navigator.connection && navigator.connection.saveData) return;
-    const card = e.target.closest('a[href^="/game/"]');
+    const card = e.target?.closest?.('a[href^="/game/"]');
     if (!card) return;
     clearTimeout(prefetchTimer);
     prefetchTimer = setTimeout(() => warmGameAssets(card), 120);
   }, { capture: true, passive: true });
 
   document.addEventListener('pointerdown', (e) => {
-    const card = e.target.closest('a[href^="/game/"]');
+    const card = e.target?.closest?.('a[href^="/game/"]');
     if (card) warmGameAssets(card);
   }, { capture: true, passive: true });
 
   document.addEventListener('mouseout', (e) => {
-    const card = e.target.closest('a[href^="/game/"]');
+    const card = e.target?.closest?.('a[href^="/game/"]');
     if (card && (!e.relatedTarget || !card.contains(e.relatedTarget))) {
       clearTimeout(prefetchTimer);
     }
@@ -788,39 +876,29 @@ function boot() {
   if (!isViteDev && 'serviceWorker' in navigator) {
     const initServiceWorker = () => {
       navigator.serviceWorker.register('/sw.js')
-        .then((reg) => {
-          reg.addEventListener('updatefound', () => {
-            const newWorker = reg.installing;
-            if (newWorker) {
-              newWorker.addEventListener('statechange', () => {
-                if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
-                  console.log('[SW] New version available');
-                }
-              });
-            }
-          });
-        })
         .catch((err) => {
           console.warn('[SW] Registration failed:', err);
         });
 
-      // Handle controller change cleanly (DEF-P2-10)
+      // A new release took over while this page was open: the next link loads the new pages.
+      // The very first worker is no news, the page it finds is as new as itself.
+      let hadWorker = Boolean(navigator.serviceWorker.controller);
       navigator.serviceWorker.addEventListener('controllerchange', () => {
-        console.log('[SW] Controller changed to new version');
+        if (hadWorker) router.newRelease = true;
+        hadWorker = true;
       });
 
-      // Synchronize offline vault in background after idle
-      const scheduleVaultSync = () => {
-        import('./utils/prefetcher.js').then(({ Prefetcher }) => {
-          Prefetcher.syncAllGames();
-        }).catch(() => {});
+      // Once the page has settled: the other games for people who come back, see offlineGames.js
+      const later = () => {
+        import('./utils/offlineGames.js').then(m => m.saveAllQuietly()).catch(() => {});
+        // The language of this visit was loaded before the worker listened: pass it by once more (from
+        // the browser's own store), so the site also speaks it without internet.
+        for (const { name } of performance.getEntriesByType?.('resource') || []) {
+          if (/\/assets\/locale-[^/]+\.js$/.test(name)) fetch(name).then((res) => res.text()).catch(() => {});
+        }
       };
-
-      if ('requestIdleCallback' in window) {
-        window.requestIdleCallback(scheduleVaultSync, { timeout: 8000 });
-      } else {
-        setTimeout(scheduleVaultSync, 5000);
-      }
+      if ('requestIdleCallback' in window) window.requestIdleCallback(later, { timeout: 8000 });
+      else setTimeout(later, 5000);
     };
 
     if (document.readyState === 'complete') {
@@ -828,39 +906,17 @@ function boot() {
     } else {
       window.addEventListener('load', initServiceWorker, { once: true });
     }
-
-    // Expose manual vault sync helper for UI triggers and testing
-    window.nexoraVaultSync = () => {
-      import('./utils/prefetcher.js').then(({ Prefetcher }) => {
-        Prefetcher.syncAllGames(undefined, { force: true });
-      }).catch(() => {});
-    };
-
-    // Listen for progress/readiness messages from SW (DEF-06-02)
-    navigator.serviceWorker.addEventListener('message', (event) => {
-      const data = event.data || {};
-      if (data.type === 'VAULT_SYNC_PROGRESS' && data.payload?.currentSlug) {
-        try {
-          if (data.payload.success) {
-            localStorage.setItem(`nexora_cached_${data.payload.currentSlug}`, 'true');
-          } else {
-            localStorage.removeItem(`nexora_cached_${data.payload.currentSlug}`);
-          }
-        } catch (_) {}
-      } else if (data.type === 'NEXORA_OFFLINE_VAULT_READY' || data.type === 'VAULT_SYNC_COMPLETE') {
-        try {
-          if (data.payload?.cachedCount > 0 || data.type === 'VAULT_SYNC_COMPLETE') {
-            localStorage.setItem('nexora_vault_synced_at', String(Date.now()));
-          }
-        } catch (_) {}
-      }
-    });
   }
 }
 
-// Bootstrap once DOM content is allocated
+// Start once the page is parsed and the visitor's language file (if not English) is in.
+function start() {
+  catchEarlyPresses();
+  i18n.loadLocale(i18n.resolveInitialLocale()).finally(boot);
+}
+
 if (document.readyState === 'loading') {
-  document.addEventListener('DOMContentLoaded', boot);
+  document.addEventListener('DOMContentLoaded', start);
 } else {
-  boot();
+  start();
 }

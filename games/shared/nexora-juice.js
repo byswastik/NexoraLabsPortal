@@ -236,6 +236,7 @@
       this.x = x;
       this.y = y;
       this.text = String(text);
+      this.textWidth = undefined;
       this.color = color || '#fbbf24';
       this.maxLife = duration || 0.8;
       this.life = this.maxLife;
@@ -602,9 +603,18 @@
       );
     }
 
+    /** Left and right edge of the canvas in the units being drawn in, or false when it cannot be told. */
+    _visibleSpan(ctx) {
+      if (typeof ctx.getTransform !== 'function' || !ctx.canvas || !ctx.canvas.width) return false;
+      const m = ctx.getTransform();
+      if (!m || !(m.a > 0) || Math.abs(m.b) > 0.1 || Math.abs(m.c) > 0.1) return false; // a camera shake tilts a little
+      return { left: -m.e / m.a, right: (ctx.canvas.width - m.e) / m.a };
+    }
+
     spawnScore(x, y, text, color = '#fbbf24', options = {}) {
       const item = this._getFloatingScore();
       item.reset(x, y, text, color, options.duration, options.vy, options.startScale, options.fontSize);
+      item.within = options.within || null; // [left, right]: words stay on this strip, like a table
       return item;
     }
 
@@ -656,7 +666,8 @@
               }
             } catch (_) {}
           }
-          if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+          if (!hapticTriggered && typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function'
+          && !(navigator.userActivation && !navigator.userActivation.hasBeenActive)) {
             try {
               navigator.vibrate(Math.round(trauma * 80));
             } catch (_) {}
@@ -1069,24 +1080,37 @@
       ctx.strokeStyle = 'rgba(0, 0, 0, 0.88)';
       ctx.lineWidth = 3;
 
+      let view = null;
       for (let i = 0; i < this.scorePoolSize; i++) {
         const sc = this.scorePool[i];
         if (!sc.active || sc.alpha <= 0.01) continue;
 
         ctx.globalAlpha = sc.alpha;
-        const scaleFactor = (sc.baseSize ? (sc.baseSize / 20) : 1) * sc.scale;
+        let scaleFactor = (sc.baseSize ? (sc.baseSize / 20) : 1) * sc.scale;
+        // A long message (or its translation) near an edge moves in, and shrinks if it is wider than the screen.
+        let drawX = sc.x;
+        if (view === null) view = this._visibleSpan(ctx);
+        if (view && typeof ctx.measureText === 'function') {
+          if (sc.textWidth === undefined) sc.textWidth = ctx.measureText(sc.text)?.width || 0;
+          const left = sc.within ? Math.max(view.left, sc.within[0]) : view.left;
+          const right = sc.within ? Math.min(view.right, sc.within[1]) : view.right;
+          const room = right - left - 12;
+          if (sc.textWidth * scaleFactor > room) scaleFactor = room / sc.textWidth;
+          const half = (sc.textWidth * scaleFactor) / 2 + 6;
+          drawX = Math.max(left + half, Math.min(right - half, drawX));
+        }
         if (Math.abs(scaleFactor - 1.0) < 0.02) {
-          ctx.strokeText(sc.text, sc.x, sc.y);
+          ctx.strokeText(sc.text, drawX, sc.y);
           ctx.fillStyle = sc.color;
-          ctx.fillText(sc.text, sc.x, sc.y);
+          ctx.fillText(sc.text, drawX, sc.y);
         } else {
-          ctx.translate(sc.x, sc.y);
+          ctx.translate(drawX, sc.y);
           ctx.scale(scaleFactor, scaleFactor);
           ctx.strokeText(sc.text, 0, 0);
           ctx.fillStyle = sc.color;
           ctx.fillText(sc.text, 0, 0);
           ctx.scale(1 / scaleFactor, 1 / scaleFactor);
-          ctx.translate(-sc.x, -sc.y);
+          ctx.translate(-drawX, -sc.y);
         }
       }
       ctx.restore();

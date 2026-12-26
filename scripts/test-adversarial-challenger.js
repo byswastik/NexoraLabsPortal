@@ -659,7 +659,16 @@ async function main() {
     juice.update(5.0);
     runner.assert(juice.trauma >= 0, '3.10: juice update survives extreme dt edge cases (0s, negative, 5.0s spike) without error');
 
-    // 3.11: High-throughput benchmark: simulate 1,000 frames with 250 active particles
+    // 3.11: High-throughput benchmark: simulate 1,000 frames with 250 active particles.
+    // Warm up first so the timing measures steady-state throughput, not the JIT
+    // compiling update() on a cold start (which pushed shared CI runners to 0.11ms).
+    for (let i = 0; i < 250; i++) {
+      juice.spawn(100, 100, { vx: 50, vy: 50, life: 10.0 });
+    }
+    for (let i = 0; i < 300; i++) {
+      juice.update(0.016);
+    }
+    // Respawn so the timed run starts from the same 250 fresh particles as before
     for (let i = 0; i < 250; i++) {
       juice.spawn(100, 100, { vx: 50, vy: 50, life: 10.0 });
     }

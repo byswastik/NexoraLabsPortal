@@ -141,7 +141,7 @@ async function run() {
     assert.strictEqual(esNavs, 0, `Expected 0 redundant navigations when pressing B on /es/, got ${esNavs}`);
     console.log('✔ [PASS] DEF-38-03: Home boot skips .skip-link & localized /es/ B-press is a clean no-op');
 
-    // 2. DEF-38-01, DEF-38-02, DEF-38-04: Slot-1-only Couch HUD activation, PAUSE_GAME / RESUME_GAME & NextGameDrawer focus
+    // 2. DEF-38-01, DEF-38-02, DEF-38-04: Slot-1-only Couch HUD activation, PAUSE_GAME / RESUME_GAME
     await page.evaluate(() => {
       window.__disconnectPad(0);
       window.__connectPad(1); // Only Slot 1 connected (Slot 0 is null!)
@@ -177,11 +177,9 @@ async function run() {
     await frame.evaluate(() => window.NexoraSDK?.gameOver(800));
     await new Promise(r => setTimeout(r, 350));
     const goFocus = await page.evaluate(() => ({
-      drawerAutoOpened: Boolean(document.getElementById('nexora-next-game-drawer')?.classList.contains('slide-in')),
       staysOnGame: window.location.pathname.includes('/game/'),
       frameExists: Boolean(document.getElementById('nexora-game-frame'))
     }));
-    assert.strictEqual(goFocus.drawerAutoOpened, false, 'NEXORA_GAME_OVER must not hijack player with auto-open NextGameDrawer');
     assert.strictEqual(goFocus.staysOnGame, true, 'NEXORA_GAME_OVER must keep player in-game');
     assert.strictEqual(goFocus.frameExists, true, 'Game iframe remains mounted on GAME_OVER');
     await page.evaluate(() => window.__disconnectPad(1));
@@ -194,14 +192,16 @@ async function run() {
     await page.keyboard.press('Space');
     await new Promise(r => setTimeout(r, 150));
 
-    // Touch upper/right court (P2) -> must move player2.x and leave player1.x untouched!
-    await page.mouse.move(1050, 120);
+    // The right half is player 2's own view from the far end: their right is the court's left
+    await page.mouse.move(1180, 420);
     await page.mouse.down();
     await page.mouse.up();
+    // The player runs to the touched spot rather than jumping there
+    await page.waitForFunction(() => player2.x < -100, null, { timeout: 3000 }).catch(() => {});
     const tennisPos = await page.evaluate(() => ({ mode: gameMode, p1x: Math.round(player1.x), p2x: Math.round(player2.x) }));
     assert.strictEqual(tennisPos.mode, '2p', 'KeyM must toggle 2p mode on start screen');
     assert.strictEqual(tennisPos.p1x, 0, `Touching P2 court must not hijack player1.x (got ${tennisPos.p1x})`);
-    assert.ok(tennisPos.p2x > 100, `Touching P2 court must move player2.x (got ${tennisPos.p2x})`);
+    assert.ok(tennisPos.p2x < -100, `Touching P2 court must move player2.x (got ${tennisPos.p2x})`);
     console.log('✔ [PASS] DEF-38-06: synthwave-tennis 2P split-court touch isolates P2 from P1 & KeyM toggles 2P');
 
     // 4. DEF-38-08 & DEF-38-10: neon-chess Gamepad P0 btnY toggles 2P & P0 D-pad+A executes e2->e4
@@ -270,7 +270,7 @@ async function run() {
     assert.strictEqual(stGpState.modalActive, false, 'Gamepad P0 A (Space) must start synthwave-tennis match and hide #modal-start');
     assert.strictEqual(stGpState.mode2pActive, true, 'KeyM must activate #btn-mode-2p in synthwave-tennis');
     assert.strictEqual(stGpState.p1x, 0, `Gamepad P1 input must not move player1.x (got ${stGpState.p1x})`);
-    assert.ok(stGpState.p2x < -20, `Gamepad P1 left must drive player2.x negative (got ${stGpState.p2x})`);
+    assert.ok(stGpState.p2x > 20, `Left on the second pad is left on player 2's own half, so player2.x grows (got ${stGpState.p2x})`);
 
     await page.goto(`${baseUrl}/games/active/neon-chess/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelector('canvas')?.width > 0);

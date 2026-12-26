@@ -4,6 +4,8 @@ import path from 'path';
 import { fileURLToPath } from 'url';
 import { i18n, NexoraI18n, SUPPORTED_LOCALES, DEFAULT_LOCALE, TRANSLATIONS, t } from '../portal/utils/i18n.js';
 import { Router } from '../portal/router/router.js';
+import vm from 'vm';
+import { buildLists, GAME_LANGS } from '../scripts/build-game-lang.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -12,7 +14,7 @@ const rootDir = path.resolve(__dirname, '..');
 console.log('--- RUNNING DOMAIN 26 i18n & RTL VERIFICATION SUITE ---');
 
 // 1. Verify 8 core locales exist
-const expectedLocales = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+const expectedLocales = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
 expectedLocales.forEach(loc => {
   assert(SUPPORTED_LOCALES[loc], `Missing supported locale: ${loc}`);
   assert(TRANSLATIONS[loc], `Missing translations dictionary for: ${loc}`);
@@ -29,11 +31,11 @@ assert.strictEqual(i18n.isRTL(), false, 'isRTL() must return false for English')
 assert.strictEqual(i18n.getDirection(), 'ltr', 'getDirection() must return "ltr" for English');
 console.log('✓ RTL direction handling validated for Arabic and English.');
 
-// 3. Verify core keys across all 8 languages
+// 3. Verify core keys across all 9 languages
 const requiredKeys = [
   'navigation.dashboard', 'navigation.collection', 'navigation.arcade',
   'navigation.action', 'navigation.puzzle', 'navigation.racing',
-  'header.quests', 'header.shuffle', 'header.install', 'header.search_placeholder',
+  'header.quests', 'header.install', 'header.search_placeholder',
   'hud.mute', 'hud.reload', 'hud.fullscreen', 'hud.theater', 'hud.lights_out',
   'hud.share', 'hud.back_to_dashboard',
   'modals.quests_title', 'modals.challenge_title', 'modals.install_title', 'modals.cookie_title',
@@ -47,24 +49,24 @@ expectedLocales.forEach(loc => {
     assert(val && val !== k, `Missing translation for ${k} in locale ${loc}`);
   });
 });
-console.log(`✓ All ${requiredKeys.length} required keys verified across all 8 languages (${requiredKeys.length * 8} checks).`);
+console.log(`✓ All ${requiredKeys.length} required keys verified across all 9 languages (${requiredKeys.length * 9} checks).`);
 
 // 4. Shorthand lookups
 i18n.setLocale('es');
-assert.strictEqual(i18n.t('dashboard'), 'Panel');
-assert.strictEqual(i18n.t('game_over'), 'Fin del Juego');
-assert.strictEqual(i18n.t('try_again'), 'Intentar de Nuevo');
+assert.strictEqual(i18n.t('dashboard'), 'Inicio');
+assert.strictEqual(i18n.t('game_over'), 'Fin del juego');
+assert.strictEqual(i18n.t('try_again'), 'Intentar de nuevo');
 console.log('✓ Shorthand flat key lookups validated.');
 
 // 5. Pluralization & Interpolation
 i18n.setLocale('en');
 const singular = i18n.t('quests_modal.shields', { count: 1 });
 const plural = i18n.t('quests_modal.shields', { count: 5 });
-assert.strictEqual(singular, '1 Shield');
-assert.strictEqual(plural, '5 Shields');
+assert.strictEqual(singular, '1 streak shield');
+assert.strictEqual(plural, '5 streak shields');
 
 const interpolated = i18n.t('quests_modal.active_streak', { count: 7 });
-assert.strictEqual(interpolated, '7-Day Active Login Streak');
+assert.strictEqual(interpolated, '7-day streak');
 console.log('✓ CLDR pluralization and safe parameter interpolation validated.');
 
 // 6. Router locale path decomposition
@@ -147,12 +149,14 @@ console.log('✓ ShareCardModal typography stack and BiDi direction verified.');
 // 11. Verify Real Multi-Locale Pre-rendered Filesystem Presence (DEF-12-01 & DEF-26-01)
 const distDir = path.join(rootDir, 'dist');
 if (fs.existsSync(distDir)) {
-  const verifiedLocales = ['es', 'ar', 'ja', 'de', 'fr', 'pt-br', 'tr'];
+  const verifiedLocales = ['es', 'ar', 'ja', 'de', 'fr', 'pt-br', 'tr', 'hi'];
   verifiedLocales.forEach(loc => {
     const locHome = path.join(distDir, loc, 'index.html');
     assert(fs.existsSync(locHome), `Localized home route must exist on disk: dist/${loc}/index.html`);
     const locGame = path.join(distDir, loc, 'game', 'cyber-drifter-2099', 'index.html');
     assert(fs.existsSync(locGame), `Localized game route must exist on disk: dist/${loc}/game/cyber-drifter-2099/index.html`);
+    // Without these, Pages redirects /es and /es/game/x to the address with a slash first
+    assert(fs.existsSync(`${path.dirname(locHome)}.html`) && fs.existsSync(`${path.dirname(locGame)}.html`), `/${loc} and its game pages must be served without a redirect`);
   });
   console.log('✓ Physical existence of localized pre-rendered HTML routes validated (no phantom 404s).');
 }
@@ -172,11 +176,11 @@ console.log('✓ Media play button preservation in RTL validated.');
 const gameHtmlPath = path.join(rootDir, 'dist', 'game', 'neon-drift-3d', 'index.html');
 if (fs.existsSync(gameHtmlPath)) {
   const gameHtml = fs.readFileSync(gameHtmlPath, 'utf8');
-  assert(gameHtml.includes('Frequently Asked Questions'), 'Pre-rendered HTML must contain visible Frequently Asked Questions section');
+  assert(gameHtml.includes('Frequently asked questions'), 'Pre-rendered HTML must contain visible Frequently asked questions section');
   assert(gameHtml.includes('How do you play'), 'Pre-rendered HTML must contain visible Question 1 text matching FAQPage schema');
   assert(gameHtml.includes('free to play without download?'), 'Pre-rendered HTML must contain visible Question 2 text matching FAQPage schema');
-  assert(gameHtml.includes('offline on school Chromebook or mobile?'), 'Pre-rendered HTML must contain visible Question 3 text matching FAQPage schema');
-  assert(gameHtml.includes('width="400" height="300"'), 'Pre-rendered thumbnail must specify natural 400x300 dimensions (DEF-SEO-09)');
+  assert(gameHtml.includes('offline or on my phone?'), 'Pre-rendered HTML must contain visible Question 3 text matching FAQPage schema');
+  assert(/src="\/thumbs\/neon-drift-3d-lg\.webp"[^>]*width="800" height="600"/.test(gameHtml), 'The cover on the pre-rendered stage must name its natural 800x600 size (DEF-SEO-09)');
   console.log('✓ Visible FAQ text alignment with FAQPage structured data schema verified.');
 }
 
@@ -188,6 +192,53 @@ assert(!robotsContent.includes('Disallow: /games/\n'), 'robots.txt must NOT disa
 assert(robotsContent.includes('Allow: /games/active/'), 'robots.txt must explicitly allow /games/active/ for Googlebot Chromium WRS');
 assert(robotsContent.includes('Allow: /assets/'), 'robots.txt must explicitly allow /assets/');
 console.log('✓ robots.txt crawler accessibility and WRS rendering directives verified.');
+
+// The games speak the same languages: tables are complete, the built lists are current, every game loads them
+const { lists: gameLists, problems: gameLangProblems, count: gameLines } = buildLists();
+assert.deepStrictEqual(gameLangProblems, [], 'every line in scripts/game-lang must have all languages and the same {n} words');
+assert.deepStrictEqual([...GAME_LANGS].sort(), expectedLocales.filter(l => l !== 'en').sort(), 'games must cover every portal language');
+GAME_LANGS.forEach(loc => {
+  assert.strictEqual(fs.readFileSync(path.join(rootDir, `games/shared/lang/${loc}.js`), 'utf8'), gameLists[loc], `games/shared/lang/${loc}.js is out of date: run node scripts/build-game-lang.js`);
+});
+const gamesDir = path.join(rootDir, 'games/active');
+fs.readdirSync(gamesDir).filter(id => fs.existsSync(path.join(gamesDir, id, 'index.html'))).forEach(id => {
+  const html = fs.readFileSync(path.join(gamesDir, id, 'index.html'), 'utf8');
+  const at = html.indexOf('/games/shared/nexora-lang.js');
+  assert(at > 0 && at < html.indexOf('/games/shared/nexora-sdk.js'), `${id} must load nexora-lang.js before anything draws words`);
+});
+const gameInLanguage = (loc, game = 'neon-chess') => {
+  const drawn = [];
+  class Ctx { fillText(text) { drawn.push(text); } }
+  const page = {
+    location: { search: `?seed=AB12&lang=${loc}`, pathname: `/games/active/${game}/index.html` },
+    CanvasRenderingContext2D: Ctx,
+    MutationObserver: class { observe() {} },
+    document: { readyState: 'loading', documentElement: { appendChild() {} }, createElement: () => ({}), write() {}, addEventListener() {} }
+  };
+  page.window = page;
+  vm.createContext(page);
+  vm.runInContext(fs.readFileSync(path.join(rootDir, 'games/shared/nexora-lang.js'), 'utf8'), page);
+  if (loc !== 'en') vm.runInContext(gameLists[loc], page);
+  return (text) => { new Ctx().fillText(text); return drawn.pop(); };
+};
+const german = gameInLanguage('de');
+assert.strictEqual(german('Paused'), 'Pause');
+assert.strictEqual(german('Best 12,480'), 'Rekord 12.480', 'numbers are written the way German writes them');
+assert.strictEqual(german('Level 3: Under the Roof'), 'Level 3: Unter dem Dach', 'words inside a line are translated too');
+assert.strictEqual(german('12,480'), '12.480');
+assert.strictEqual(german('+1,234,567'), '+1.234.567');
+assert.strictEqual(german('3, 4 or 12,34 and 1.61'), '3, 4 or 12,34 and 1.61', 'only thousands change');
+assert.strictEqual(gameInLanguage('fr')('Best 12,480'), 'Record 12\u00a0480');
+assert.strictEqual(gameInLanguage('ja')('12,480'), '12,480');
+assert.strictEqual(gameInLanguage('en')('12,480'), '12,480');
+assert.strictEqual(gameInLanguage('hi')('+1,234,567'), '+12,34,567', 'India counts in lakhs');
+assert.strictEqual(gameInLanguage('hi')('12,480 9,020'), '12,480 9,020');
+assert.strictEqual(german('Anything new'), 'Anything new', 'a line without a translation stays as it is');
+assert.strictEqual(german('Draw'), 'Remis', 'a game may give a word its own meaning');
+assert.strictEqual(gameInLanguage('de', 'draw-to-smash')('Draw'), 'Zeichnen');
+assert.strictEqual(gameInLanguage('en')('Paused'), 'Paused');
+assert(gameInLanguage('ar')('Paused').startsWith('\u200f'), 'Arabic lines keep their punctuation on the right side');
+console.log(`✓ All games speak ${GAME_LANGS.length + 1} languages (${gameLines} lines each).`);
 
 console.log('\n======================================================');
 console.log('ALL DOMAIN 26 i18n & RTL SUITE TESTS PASSED PERFECTLY!');

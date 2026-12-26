@@ -71,11 +71,15 @@ export function createEdgeCache() {
   const store = new Map();
   return {
     store,
+    /** How often the cache was asked: the free plan allows one request 50 calls. */
+    calls: 0,
     async match(req) {
+      this.calls++;
       const e = store.get(typeof req === 'string' ? req : req.url);
       return e ? new Response(e.body.slice(0), { status: e.status, headers: new Headers(e.headers) }) : undefined;
     },
     async put(req, res) {
+      this.calls++;
       store.set(typeof req === 'string' ? req : req.url, {
         status: res.status,
         headers: Array.from(res.headers.entries()),
@@ -83,6 +87,7 @@ export function createEdgeCache() {
       });
     },
     async delete(req) {
+      this.calls++;
       return store.delete(typeof req === 'string' ? req : req.url);
     }
   };

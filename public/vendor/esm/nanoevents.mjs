@@ -1,0 +1,1 @@
+var i=()=>({emit(t,...r){for(let s=this.events[t]||[],e=0,h=s.length;e<h;e++)s[e](...r)},events:{},on(t,r){var s;return((s=this.events)[t]||(s[t]=[])).push(r),()=>{this.events[t]=this.events[t]?.filter(e=>r!==e)}}});export{i as createNanoEvents};

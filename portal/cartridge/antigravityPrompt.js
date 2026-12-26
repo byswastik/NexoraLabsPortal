@@ -202,7 +202,7 @@ export const DEMO_THREEJS_CARTRIDGE_HTML = `<!DOCTYPE html>
           if (AC) audioCtx = new AC();
         }
         if (!audioCtx) return;
-        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
         const osc = audioCtx.createOscillator();
         const gain = audioCtx.createGain();
         osc.type = 'triangle';

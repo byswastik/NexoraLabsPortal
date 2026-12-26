@@ -17,8 +17,27 @@
     font-family: var(--font-body);
     line-height: 1.5;
     overflow-x: hidden;
+    overflow-wrap: break-word;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* Even line lengths in headings and short notes, so no word sits alone on a line. */
+  h1, h2, h3 {
+    text-wrap: balance;
+  }
+
+  /* Large letters stand closer than running text; Arabic and Hindi need room for their marks */
+  h1, h2 {
+    line-height: 1.2;
+  }
+
+  :is(h1, h2):is(:lang(ar), :lang(hi)) {
+    line-height: 1.4;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 
   img, picture, svg, video, canvas {
@@ -41,12 +60,21 @@
 }
 
 @layer tokens {
+  /* Each font has a second, tiny file with the Turkish letters; only pages that show one load it */
   @font-face {
     font-family: 'Plus Jakarta Sans';
     src: url('/fonts/plus-jakarta-sans-latin.woff2') format('woff2');
     font-weight: 500 800;
     font-style: normal;
     font-display: swap;
+  }
+  @font-face {
+    font-family: 'Plus Jakarta Sans';
+    src: url('/fonts/plus-jakarta-sans-turkish.woff2') format('woff2');
+    font-weight: 500 800;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+011E-011F, U+0130, U+015E-015F;
   }
 
   @font-face {
@@ -56,6 +84,14 @@
     font-style: normal;
     font-display: swap;
   }
+  @font-face {
+    font-family: 'Inter';
+    src: url('/fonts/inter-turkish.woff2') format('woff2');
+    font-weight: 400 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+011E-011F, U+0130, U+015E-015F;
+  }
 
   @font-face {
     font-family: 'JetBrains Mono';
@@ -64,11 +100,22 @@
     font-style: normal;
     font-display: swap;
   }
+  @font-face {
+    font-family: 'JetBrains Mono';
+    src: url('/fonts/jetbrains-mono-turkish.woff2') format('woff2');
+    font-weight: 600 700;
+    font-style: normal;
+    font-display: swap;
+    unicode-range: U+011E-011F, U+0130, U+015E-015F;
+  }
 
+  /* Phones that darken every site (Samsung Internet, Chrome's dark theme for sites) leave a page alone that names its
+     colours. It also gives lists and scroll bars the right shade. */
   :root,
   html[data-theme="sunlit"] {
-    --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
-    --font-body: 'Inter', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
+    color-scheme: only light;
+    --font-display: 'Plus Jakarta Sans', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
+    --font-body: 'Inter', 'Noto Sans Arabic', 'Tahoma', 'Arial', 'Noto Sans JP', 'Nirmala UI', 'Kohinoor Devanagari', 'Noto Sans Devanagari', 'Hiragino Sans', 'Yu Gothic UI', 'Meiryo', -apple-system, BlinkMacSystemFont, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --spring-snappy: linear(0, 0.45, 0.88, 1.03, 1.01, 1);
@@ -89,14 +136,23 @@
     --text-primary: #0f172a;
     --text-medium: #334155;
     --text-secondary: #475569;
-    --text-dim: #64748b;
+    --text-dim: #586375; /* 5.4:1 or better on every light surface (WCAG AA) */
 
     --accent-primary: #2563eb;
     --accent-primary-hover: #1d4ed8;
+    --accent-ink: #1d4ed8; /* accent words on an accent tint */
+    --good-ink: #046c4e;
+    --bad-ink: #be123c;
+    --accent-fill: #2563eb; /* behind white words: 4.5 to 1 or better */
+    --accent-fill-hover: #1d4ed8;
     --accent-primary-soft: rgba(37, 99, 235, 0.12);
     --accent-coral: #f43f5e;
     --accent-amber: #d97706;
     --accent-emerald: #059669;
+    --accent-play: #f59e0b;
+    --star-ink: #92400e; /* star counts as text: dark amber, readable on light surfaces */
+    --accent-play-hover: #fbbf24;
+    --on-play: #1a1000;
 
     /* Semantic compatibility tokens (no neon cyberpunk haze) */
     --accent-cyan: #2563eb;
@@ -125,46 +181,92 @@
   }
 
   html[data-theme="oled"] {
-    /* Master Theme 2: Midnight OLED (Carbon Dark) */
-    --bg: #0b0d12;
-    --bg-canvas: #0b0d12;
-    --bg-surface: #141821;
-    --bg-surface-alt: #1b202c;
-    --bg-surface-hover: #242b3b;
-    --bg-surface-glass: rgba(20, 24, 33, 0.88);
-    --bg-glass: rgba(20, 24, 33, 0.85);
-    --surface-modal: #141821;
-    --surface-elevated: #181d27;
+    color-scheme: dark;
+    /* Master Theme 2: Night Arcade (default). Deep violet-black with a warm play colour. */
+    --bg: #0a0912;
+    --bg-canvas: #0a0912;
+    --bg-surface: #14121f;
+    --bg-surface-alt: #1c1930;
+    --bg-surface-hover: #272342;
+    --bg-surface-glass: rgba(20, 18, 31, 0.86);
+    --bg-glass: rgba(14, 12, 24, 0.82);
+    --surface-modal: #16142a;
+    --surface-elevated: #1a1730;
 
-    --text-high: #f8fafc;
-    --text-primary: #f8fafc;
-    --text-medium: #cbd5e1;
-    --text-secondary: #94a3b8;
-    --text-dim: #94a3b8;
+    --text-high: #f7f5ff;
+    --text-primary: #f7f5ff;
+    --text-medium: #d4cfe8;
+    --text-secondary: #a8a2c4;
+    --text-dim: #a19bbd;
 
-    --accent-primary: #60a5fa;
-    --accent-primary-hover: #93c5fd;
-    --accent-primary-soft: rgba(96, 165, 250, 0.16);
-    --accent-coral: #fb7185;
-    --accent-amber: #fbbf24;
-    --accent-emerald: #34d399;
+    --accent-primary: #8b7bff;
+    --accent-primary-hover: #a597ff;
+    --accent-ink: #b1a5ff;
+    --good-ink: #3ee0a1;
+    --bad-ink: #ff6b8b;
+    --accent-fill: #6652ea;
+    --accent-fill-hover: #705ef2;
+    --accent-primary-soft: rgba(139, 123, 255, 0.18);
+    --accent-coral: #ff6b8b;
+    --accent-amber: #ffc53d;
+    --accent-emerald: #3ee0a1;
+    --accent-play: #ffc53d;
+    --star-ink: #ffc53d;
+    --accent-play-hover: #ffd76e;
+    --on-play: #1a1000;
 
-    --accent-cyan: #60a5fa;
-    --accent-cyan-bright: #93c5fd;
-    --accent-cyan-dim: rgba(96, 165, 250, 0.16);
-    --accent-magenta: #fb7185;
-    --accent-pink: #fb7185;
-    --focus-ring: #60a5fa;
+    --accent-cyan: #8b7bff;
+    --accent-cyan-bright: #a597ff;
+    --accent-cyan-dim: rgba(139, 123, 255, 0.18);
+    --accent-magenta: #ff6b8b;
+    --accent-pink: #ff6b8b;
+    --focus-ring: #ffc53d;
 
-    --border-subtle: 1px solid rgba(255, 255, 255, 0.08);
-    --border-strong: 1px solid rgba(255, 255, 255, 0.16);
-    --border-glass: 1px solid rgba(255, 255, 255, 0.1);
+    --border-subtle: 1px solid rgba(255, 255, 255, 0.07);
+    --border-strong: 1px solid rgba(255, 255, 255, 0.15);
+    --border-glass: 1px solid rgba(255, 255, 255, 0.09);
 
-    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.35);
-    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.50);
-    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 10px 28px rgba(0, 0, 0, 0.48);
-    --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 16px 38px rgba(0, 0, 0, 0.65);
-    --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.72);
+    --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.4);
+    --shadow-md: 0 10px 28px rgba(0, 0, 0, 0.55);
+    --shadow-card: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 10px 28px rgba(0, 0, 0, 0.5);
+    --shadow-card-hover: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 18px 42px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(139, 123, 255, 0.45);
+    --shadow-modal: 0 28px 72px rgba(0, 0, 0, 0.75);
     --glow-cyan-sm: none;
+  }
+
+  /* "Increase contrast" on a phone or a computer: words nearly as bright as they get, edges that are lines */
+  @media (prefers-contrast: more) {
+    html[data-theme="oled"] {
+      --text-medium: #ffffff;
+      --text-secondary: #e6e2f6;
+      --text-dim: #dad5ee;
+      --accent-ink: #d6d0ff;
+      --border-subtle: 1px solid rgba(255, 255, 255, 0.42);
+      --border-strong: 1px solid rgba(255, 255, 255, 0.62);
+      --border-glass: 1px solid rgba(255, 255, 255, 0.5);
+    }
+
+    html[data-theme="sunlit"] {
+      --text-medium: #0f172a;
+      --text-secondary: #1e293b;
+      --text-dim: #293548;
+      --accent-ink: #1e3a8a;
+      --border-subtle: 1px solid rgba(15, 23, 42, 0.5);
+      --border-strong: 1px solid rgba(15, 23, 42, 0.7);
+      --border-glass: 1px solid rgba(15, 23, 42, 0.55);
+    }
+  }
+
+  /* And nothing shines through bars and windows, there and with "Reduce transparency" */
+  @media (prefers-contrast: more), (prefers-reduced-transparency: reduce) {
+    html[data-theme="oled"] {
+      --bg-surface-glass: #14121f;
+      --bg-glass: #0e0c18;
+    }
+
+    html[data-theme="sunlit"] {
+      --bg-surface-glass: #ffffff;
+      --bg-glass: #ffffff;
+    }
   }
 }

@@ -3,9 +3,9 @@
  *
  * Serves the workspace via a local node:http server on 127.0.0.1:0 and drives
  * each curated game in headless Chromium to record:
- *   - public/previews/<id>.webm   (360x270 active gameplay loop, >4 KB & <450 KB)
- *   - public/thumbs/<id>.webp     (400x300 zoomed 78% central focal crop, <40 KB)
- *   - public/thumbs/<id>-lg.webp  (800x600 zoomed 78% central focal crop, <80 KB)
+ *   - public/previews/<id>.webm   (360x270 active gameplay loop, >4 KB & raw; trimmed later)
+ *   - card-stills/<id>.webp     (400x300 zoomed 78% central focal crop, <40 KB)
+ *   - card-stills/<id>-lg.webp  (800x600 zoomed 78% central focal crop, <80 KB)
  */
 
 import http from 'node:http';
@@ -15,12 +15,18 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
 import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
+import { pilot } from './drift-pilot.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const ROOT_DIR = path.resolve(__dirname, '..');
 const PREVIEWS_DIR = path.join(ROOT_DIR, 'public', 'previews');
-const THUMBS_DIR = path.join(ROOT_DIR, 'public', 'thumbs');
+// Stills for review only: the cards show drawn covers (scripts/make-covers.py), never these.
+const THUMBS_DIR = path.join(ROOT_DIR, 'card-stills');
+const HERO_DIR = path.join(ROOT_DIR, 'public', 'hero');
+// Wide home-page banner pictures: the whole 16:9 frame of a running game, no crop.
+const HERO_SIZE = { width: 1600, height: 900 };
+const HERO_MAX_BYTES = 170 * 1024;
 
 const MIME_TYPES = {
   '.html': 'text/html; charset=utf-8',
@@ -134,20 +140,43 @@ function isValidWebm(buf) {
   );
 }
 
-async function encodeCroppedWebp(helperPage, pngBuffer, width, height, maxBytes) {
+// Games whose hero is small on screen publish window.__nexoraCardFocus in preview
+// mode ({ nx, ny, frame }: hero position as a fraction of the viewport and the
+// share of the frame to keep). The card picture is then cut around the hero,
+// so the character fills the card the way store key art does.
+function cardCropFor(focus) {
+  const ok = focus && Number.isFinite(focus.nx) && Number.isFinite(focus.ny)
+    && focus.nx > -0.1 && focus.nx < 1.1 && focus.ny > -0.1 && focus.ny < 1.1;
+  if (!ok) return { frame: 0.78, nx: 0.5, ny: 0.5 };
+  const frame = Math.min(0.78, Math.max(0.3, Number(focus.frame) || 0.55));
+  return { frame, nx: focus.nx, ny: focus.ny };
+}
+
+const CLOSE_UP_CARD_GAMES = new Set(['glitch-dungeon', 'stickman-rope', 'cyber-drifter-2099']);
+
+async function readCardFocus(page) {
+  return page.evaluate(() => {
+    const f = window.__nexoraCardFocus;
+    return f ? { nx: f.nx, ny: f.ny, frame: f.frame } : null;
+  }).catch(() => null);
+}
+
+async function encodeCroppedWebp(helperPage, pngBuffer, width, height, maxBytes, cropOverride = null) {
   const b64 = pngBuffer.toString('base64');
+  const crop = cropOverride || cardCropFor(pngBuffer.cardFocus);
   const qualities = [0.85, 0.78, 0.70, 0.62, 0.54, 0.45];
 
   for (const quality of qualities) {
     const webpBase64 = await helperPage.evaluate(
-      ({ b64, width, height, quality }) => {
+      ({ b64, width, height, quality, crop }) => {
         return new Promise((resolve, reject) => {
           const img = new Image();
           img.onload = () => {
-            const cropW = Math.round(img.width * 0.78);
-            const cropH = Math.round(img.height * 0.78);
-            const cropX = Math.round((img.width - cropW) / 2);
-            const cropY = Math.round((img.height - cropH) / 2);
+            const cropW = Math.round(img.width * crop.frame);
+            const cropH = Math.round(img.height * crop.frame);
+            // Centre on the hero, then keep the cut inside the screenshot
+            const cropX = Math.round(Math.min(img.width - cropW, Math.max(0, crop.nx * img.width - cropW / 2)));
+            const cropY = Math.round(Math.min(img.height - cropH, Math.max(0, crop.ny * img.height - cropH / 2)));
 
             const canvas = document.createElement('canvas');
             canvas.width = width;
@@ -164,7 +193,7 @@ async function encodeCroppedWebp(helperPage, pngBuffer, width, height, maxBytes)
           img.src = 'data:image/png;base64,' + b64;
         });
       },
-      { b64, width, height, quality }
+      { b64, width, height, quality, crop }
     );
 
     const outBuf = Buffer.from(webpBase64, 'base64');
@@ -223,6 +252,16 @@ async function triggerActiveGameplay(page) {
 
 async function simulateActiveGameplayAndCaptureMidFrame(page, durationScale = 1.0) {
   let midActionPng = null;
+  // Random keys only put a car in the tyres: Micro-Drift is driven, and pictured in its second bend.
+  if (/cyber-drifter-2099/.test(page.url())) {
+    await page.evaluate(pilot);
+    await page.waitForTimeout(3200);
+    const focus = await readCardFocus(page);
+    midActionPng = await page.screenshot({ type: 'png' });
+    midActionPng.cardFocus = focus;
+    await page.waitForTimeout(3600);
+    return midActionPng;
+  }
   const wait = (ms) => page.waitForTimeout(Math.max(40, Math.round(ms * durationScale)));
 
   // Hold forward/throttle gently during action phases
@@ -281,7 +320,9 @@ async function simulateActiveGameplayAndCaptureMidFrame(page, durationScale = 1.
       await page.keyboard.down('KeyD');
       await page.mouse.click(240, 180);
       await wait(90);
+      const focus = await readCardFocus(page);
       midActionPng = await page.screenshot({ type: 'png' });
+      midActionPng.cardFocus = focus;
       await page.keyboard.up('KeyD');
     },
     async () => {
@@ -332,10 +373,87 @@ async function simulateActiveGameplayAndCaptureMidFrame(page, durationScale = 1.
   await page.keyboard.up('KeyW').catch(() => {});
 
   if (!midActionPng) {
+    const focus = await readCardFocus(page);
     midActionPng = await page.screenshot({ type: 'png' });
+    midActionPng.cardFocus = focus;
   }
   return midActionPng;
 }
+
+// Runs in the page before first paint: hides menus, HUDs and touch pads for clean pictures.
+const hidePreviewUi = () => {
+  try {
+    // Card pictures show the 3D version of Touge even though this browser renders on the CPU.
+    window.__NEXORA_FORCE_WEBGL = true;
+    document.documentElement.setAttribute('data-preview-mode', 'true');
+    const injectPreviewCss = () => {
+      if (document.getElementById('nexora-preview-hide-ui')) return;
+      const style = document.createElement('style');
+      style.id = 'nexora-preview-hide-ui';
+      style.textContent = `
+        [data-preview-mode="true"] #hud,
+        [data-preview-mode="true"] #hud-layer,
+        [data-preview-mode="true"] #hud-stack,
+        [data-preview-mode="true"] #hud-dock,
+        [data-preview-mode="true"] #ui-hud,
+        [data-preview-mode="true"] .hud,
+        [data-preview-mode="true"] .hud-bar,
+        [data-preview-mode="true"] .hud-header,
+        [data-preview-mode="true"] .hud-dock,
+        [data-preview-mode="true"] .hud-panel,
+        [data-preview-mode="true"] .hud-top,
+        [data-preview-mode="true"] .hud-scoreboard,
+        [data-preview-mode="true"] .hud-pill,
+        [data-preview-mode="true"] .hud-buttons,
+        [data-preview-mode="true"] .hud-actions,
+        [data-preview-mode="true"] .hud-btn-group,
+        [data-preview-mode="true"] .hud-controls,
+        [data-preview-mode="true"] .hud-stats,
+        [data-preview-mode="true"] .hud-stats-group,
+        [data-preview-mode="true"] .stats-bar,
+        [data-preview-mode="true"] .top-bar,
+        [data-preview-mode="true"] .controls-bar,
+        [data-preview-mode="true"] #controls,
+        [data-preview-mode="true"] #control-panel,
+        [data-preview-mode="true"] #controls-dock,
+        [data-preview-mode="true"] .ability-bar,
+        [data-preview-mode="true"] #abilityBar,
+        [data-preview-mode="true"] .action-bar,
+        [data-preview-mode="true"] #action-bar,
+        [data-preview-mode="true"] #playbookOverlay,
+        [data-preview-mode="true"] #playSelect,
+        [data-preview-mode="true"] #fgOverlay,
+        [data-preview-mode="true"] #boss-bar,
+        [data-preview-mode="true"] #bossHud,
+        [data-preview-mode="true"] #nitro-container,
+        [data-preview-mode="true"] #gauntlet-pill,
+        [data-preview-mode="true"] #shared-challenge-banner,
+        [data-preview-mode="true"] #shared-puzzle-banner,
+        [data-preview-mode="true"] #mobile-controls,
+        [data-preview-mode="true"] #touch-thumbstick-zone,
+        [data-preview-mode="true"] #touchControls,
+        [data-preview-mode="true"] .touch-controls,
+        [data-preview-mode="true"] .mobile-controls,
+        [data-preview-mode="true"] .dpad,
+        [data-preview-mode="true"] .modal-overlay,
+        [data-preview-mode="true"] .overlay-modal,
+        [data-preview-mode="true"] .screen-overlay,
+        [data-preview-mode="true"] #start-modal,
+        [data-preview-mode="true"] #startModal,
+        [data-preview-mode="true"] #modal-start,
+        [data-preview-mode="true"] #overlay,
+        [data-preview-mode="true"] .overlay {
+          opacity: 0 !important;
+          visibility: hidden !important;
+          pointer-events: none !important;
+        }
+      `;
+      (document.head || document.documentElement).appendChild(style);
+    };
+    injectPreviewCss();
+    document.addEventListener('DOMContentLoaded', injectPreviewCss, { once: true });
+  } catch (_) {}
+};
 
 async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1.0) {
   const tempDir = fs.mkdtempSync(path.join(os.tmpdir(), `nexora-preview-${game.id}-`));
@@ -349,81 +467,14 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
   try {
     context = await browser.newContext({
       viewport: { width: 480, height: 360 },
-      deviceScaleFactor: 1,
+      // Card pictures are cut from a screenshot of this page; at 2x the 800x600 picture is
+      // drawn from real pixels instead of being scaled up from about 370x280.
+      // Close-up games keep about a third of the frame, so they are shot at 4x to stay sharp.
+      deviceScaleFactor: CLOSE_UP_CARD_GAMES.has(game.id) ? 4 : 2,
       recordVideo: { dir: tempDir, size: { width: 360, height: 270 } }
     });
     // Hide all menus/HUDs via ?preview=1 + [data-preview-mode="true"] BEFORE first paint so video has 0 Start Menu / button-bar frames
-    await context.addInitScript(() => {
-      try {
-        document.documentElement.setAttribute('data-preview-mode', 'true');
-        const injectPreviewCss = () => {
-          if (document.getElementById('nexora-preview-hide-ui')) return;
-          const style = document.createElement('style');
-          style.id = 'nexora-preview-hide-ui';
-          style.textContent = `
-            [data-preview-mode="true"] #hud,
-            [data-preview-mode="true"] #hud-layer,
-            [data-preview-mode="true"] #hud-stack,
-            [data-preview-mode="true"] #hud-dock,
-            [data-preview-mode="true"] #ui-hud,
-            [data-preview-mode="true"] .hud,
-            [data-preview-mode="true"] .hud-bar,
-            [data-preview-mode="true"] .hud-header,
-            [data-preview-mode="true"] .hud-dock,
-            [data-preview-mode="true"] .hud-panel,
-            [data-preview-mode="true"] .hud-top,
-            [data-preview-mode="true"] .hud-scoreboard,
-            [data-preview-mode="true"] .hud-pill,
-            [data-preview-mode="true"] .hud-buttons,
-            [data-preview-mode="true"] .hud-actions,
-            [data-preview-mode="true"] .hud-btn-group,
-            [data-preview-mode="true"] .hud-controls,
-            [data-preview-mode="true"] .hud-stats,
-            [data-preview-mode="true"] .hud-stats-group,
-            [data-preview-mode="true"] .stats-bar,
-            [data-preview-mode="true"] .top-bar,
-            [data-preview-mode="true"] .controls-bar,
-            [data-preview-mode="true"] #controls,
-            [data-preview-mode="true"] #control-panel,
-            [data-preview-mode="true"] #controls-dock,
-            [data-preview-mode="true"] .ability-bar,
-            [data-preview-mode="true"] #abilityBar,
-            [data-preview-mode="true"] .action-bar,
-            [data-preview-mode="true"] #action-bar,
-            [data-preview-mode="true"] #playbookOverlay,
-            [data-preview-mode="true"] #playSelect,
-            [data-preview-mode="true"] #fgOverlay,
-            [data-preview-mode="true"] #boss-bar,
-            [data-preview-mode="true"] #bossHud,
-            [data-preview-mode="true"] #nitro-container,
-            [data-preview-mode="true"] #gauntlet-pill,
-            [data-preview-mode="true"] #shared-challenge-banner,
-            [data-preview-mode="true"] #shared-puzzle-banner,
-            [data-preview-mode="true"] #mobile-controls,
-            [data-preview-mode="true"] #touch-thumbstick-zone,
-            [data-preview-mode="true"] #touchControls,
-            [data-preview-mode="true"] .touch-controls,
-            [data-preview-mode="true"] .mobile-controls,
-            [data-preview-mode="true"] .dpad,
-            [data-preview-mode="true"] .modal-overlay,
-            [data-preview-mode="true"] .overlay-modal,
-            [data-preview-mode="true"] .screen-overlay,
-            [data-preview-mode="true"] #start-modal,
-            [data-preview-mode="true"] #startModal,
-            [data-preview-mode="true"] #modal-start,
-            [data-preview-mode="true"] #overlay,
-            [data-preview-mode="true"] .overlay {
-              opacity: 0 !important;
-              visibility: hidden !important;
-              pointer-events: none !important;
-            }
-          `;
-          (document.head || document.documentElement).appendChild(style);
-        };
-        injectPreviewCss();
-        document.addEventListener('DOMContentLoaded', injectPreviewCss, { once: true });
-      } catch (_) {}
-    });
+    await context.addInitScript(hidePreviewUi);
     page = await context.newPage();
 
     const gameUrl = `${baseUrl}/games/active/${game.id}/index.html?preview=1`;
@@ -456,10 +507,8 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
     if (!isValidWebm(webmBuf)) {
       throw new Error(`Invalid WebM header for ${game.id}`);
     }
-    if (webmBuf.length >= 450000 && durationScale > 0.6) {
-      return captureGame(browser, helperPage, baseUrl, game, durationScale * 0.72);
-    }
-    if (webmBuf.length <= 4096 || webmBuf.length >= 450000) {
+    // Raw recordings may be heavy: scripts/trim-previews.py cuts and compresses them before they ship.
+    if (webmBuf.length <= 4096 || webmBuf.length >= 4000000) {
       throw new Error(`WebM size out of bounds for ${game.id}: ${webmBuf.length} bytes`);
     }
 
@@ -476,6 +525,30 @@ async function captureGame(browser, helperPage, baseUrl, game, durationScale = 1
   }
 }
 
+// Home-page banner picture: the game running in a wide 16:9 window, whole frame, no zoom.
+async function captureHero(browser, helperPage, baseUrl, game) {
+  const dest = path.join(HERO_DIR, `${game.id}.webp`);
+  let context = null;
+  try {
+    context = await browser.newContext({
+      viewport: { width: 1280, height: 720 },
+      deviceScaleFactor: HERO_SIZE.width / 1280
+    });
+    await context.addInitScript(hidePreviewUi);
+    const page = await context.newPage();
+    await page.goto(`${baseUrl}/games/active/${game.id}/index.html?preview=1`, { waitUntil: 'domcontentloaded', timeout: 20000 });
+    await page.waitForTimeout(250);
+    await triggerActiveGameplay(page);
+    await page.waitForTimeout(250);
+    const png = await simulateActiveGameplayAndCaptureMidFrame(page, 1.0);
+    const webp = await encodeCroppedWebp(helperPage, png, HERO_SIZE.width, HERO_SIZE.height, HERO_MAX_BYTES, { frame: 1, nx: 0.5, ny: 0.5 });
+    fs.writeFileSync(dest, webp);
+    return { id: game.id, bytes: webp.length };
+  } finally {
+    if (context) await context.close().catch(() => {});
+  }
+}
+
 async function verifyOutputs(games) {
   const failures = [];
   for (const game of games) {
@@ -487,7 +560,7 @@ async function verifyOutputs(games) {
       failures.push(`Missing ${webmPath}`);
     } else {
       const buf = fs.readFileSync(webmPath);
-      if (!isValidWebm(buf) || buf.length <= 4096 || buf.length >= 450000) {
+      if (!isValidWebm(buf) || buf.length <= 4096 || buf.length >= 4000000) {
         failures.push(`Invalid WebM ${webmPath} (${buf.length} bytes)`);
       }
     }
@@ -537,6 +610,22 @@ async function main() {
   const targetGames = onlySet ? GAMES_DATABASE.filter((g) => onlySet.has(g.id)) : GAMES_DATABASE;
 
   console.log(`Serving ${ROOT_DIR} at ${baseUrl}`);
+
+  if (process.argv.includes('--hero')) {
+    fs.mkdirSync(HERO_DIR, { recursive: true });
+    try {
+      for (const game of targetGames) {
+        const stats = await captureHero(browser, helperPage, baseUrl, game);
+        console.log(`hero ${stats.id.padEnd(20)} ${(stats.bytes / 1024).toFixed(1)}KB`);
+      }
+    } finally {
+      await helperContext.close().catch(() => {});
+      await browser.close().catch(() => {});
+      await new Promise((resolve) => server.close(resolve));
+    }
+    return;
+  }
+
   console.log(`Capturing ${targetGames.length} games -> WebM previews & zoomed WebP thumbnails...`);
 
   try {

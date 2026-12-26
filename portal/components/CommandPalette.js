@@ -6,10 +6,21 @@
  */
 
 import { GAMES_DATABASE } from '../metadata/games-db.js';
+import { SMALL_GAMES, playPath } from '../metadata/small-games.js';
 import { fuzzySearch } from '../utils/fuzzySearch.js';
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
-import { FocusTrap, announcer } from '../utils/a11y.js';
+import { FocusTrap, announcer, isWriting } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
+
+const pp = (key, params) => i18n.t(`common.palette.${key}`, params);
+
+/** A category's name in the player's language, falling back to the stored label. */
+function catName(cat) {
+  const key = String(cat || '').toLowerCase();
+  if (key === '2-player') return i18n.t('navigation.two_player');
+  const val = i18n.t(`common.categories.${key}`);
+  return val && val !== `common.categories.${key}` ? val : String(cat || '');
+}
 
 export class CommandPalette {
   constructor(router = null) {
@@ -43,7 +54,7 @@ export class CommandPalette {
   render() {
     this.element.innerHTML = `
       <div class="command-palette">
-        <h2 id="cp-modal-title" class="sr-only">Command Palette Search</h2>
+        <h2 id="cp-modal-title" class="sr-only">${escapeHtml(pp('title'))}</h2>
         <div class="cp-header">
           <svg class="cp-search-icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
           <input 
@@ -54,26 +65,26 @@ export class CommandPalette {
             aria-expanded="false" 
             aria-controls="cp-results" 
             aria-activedescendant=""
-            placeholder="${escapeAttribute(i18n.t('common.command_palette_placeholder') || 'Search all games, genres...')}" 
+            placeholder="${escapeAttribute(i18n.t('common.command_palette_placeholder'))}" 
             autocomplete="off"
             spellcheck="false"
             maxlength="64"
           >
-          <button type="button" id="cp-close" class="cp-close-btn" aria-label="Close command palette">&times;</button>
+          <button type="button" id="cp-close" class="cp-close-btn" aria-label="${escapeAttribute(pp('close_aria'))}">&times;</button>
         </div>
-        <div class="cp-categories" role="tablist" aria-label="Filter Categories">
-          <button type="button" class="cp-cat-btn active" role="tab" aria-selected="true" tabindex="0" data-cat="All">All Games</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="action">Action</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="racing">Racing</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="puzzle">Puzzle</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="arcade">Arcade</button>
-          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="2-player">2-Player</button>
+        <div class="cp-categories" role="tablist" aria-label="${escapeAttribute(pp('cats_aria'))}">
+          <button type="button" class="cp-cat-btn active" role="tab" aria-selected="true" tabindex="0" data-cat="All">${escapeHtml(i18n.t('common.all_games'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="action">${escapeHtml(catName('action'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="racing">${escapeHtml(catName('racing'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="puzzle">${escapeHtml(catName('puzzle'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="arcade">${escapeHtml(catName('arcade'))}</button>
+          <button type="button" class="cp-cat-btn" role="tab" aria-selected="false" tabindex="-1" data-cat="2-player">${escapeHtml(catName('2-player'))}</button>
         </div>
-        <div class="cp-results" id="cp-results" role="listbox" aria-label="Search Results"></div>
+        <div class="cp-results" id="cp-results" role="listbox" aria-label="${escapeAttribute(pp('results_aria'))}"></div>
         <div class="cp-footer" aria-hidden="true">
-          <span><kbd>↑</kbd> <kbd>↓</kbd> navigate</span>
-          <span><kbd>Enter</kbd> launch</span>
-          <span><kbd>Esc</kbd> close</span>
+          <span><kbd>↑</kbd> <kbd>↓</kbd> ${escapeHtml(pp('nav'))}</span>
+          <span><kbd>Enter</kbd> ${escapeHtml(pp('launch'))}</span>
+          <span><kbd>Esc</kbd> ${escapeHtml(pp('close'))}</span>
         </div>
       </div>
     `;
@@ -105,15 +116,30 @@ export class CommandPalette {
       clearTimeout(this.debounceTimer);
       const val = e.target.value;
       this.debounceTimer = setTimeout(() => {
+        this.debounceTimer = null;
         this.filterGames(val);
       }, 180);
     });
 
     // Keyboard navigation with circular wrap-around & mouse-scroll collision guard
     input.addEventListener('keydown', (e) => {
+      if (isWriting(e)) return;
       if (e.key === 'Escape') {
         e.preventDefault();
         this.close();
+        return;
+      }
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        // Someone who types fast presses Enter before the list has caught up with the words.
+        if (this.debounceTimer) {
+          clearTimeout(this.debounceTimer);
+          this.debounceTimer = null;
+          this.filterGames(input.value);
+        }
+        if (this.filteredResults.length > 0) this.launchSelected();
+        else this.searchEverywhere();
         return;
       }
 
@@ -142,9 +168,6 @@ export class CommandPalette {
         e.preventDefault();
         this.selectedIndex = count - 1;
         this.updateSelection();
-      } else if (e.key === 'Enter') {
-        e.preventDefault();
-        this.launchSelected();
       }
     });
 
@@ -198,7 +221,8 @@ export class CommandPalette {
       );
     }
 
-    const searchMatches = fuzzySearch(q, pool);
+    const small = q ? SMALL_GAMES.filter((g) => this.activeCategory === 'All' || g.category === this.activeCategory.toLowerCase()) : [];
+    const searchMatches = fuzzySearch(q, [...pool, ...small]);
 
     this.filteredResults = searchMatches;
     this.selectedIndex = 0;
@@ -208,11 +232,11 @@ export class CommandPalette {
     if (this.isOpen()) {
       const count = this.filteredResults.length;
       if (q) {
-        announcer.announce(`${count} game${count === 1 ? '' : 's'} found for "${q}".`, 'polite');
+        announcer.announce(pp('announce_query', { count, q }), 'polite');
       } else if (this.activeCategory !== 'All') {
-        announcer.announce(`${count} ${this.activeCategory} game${count === 1 ? '' : 's'} available.`, 'polite');
+        announcer.announce(pp('announce_cat', { count, cat: catName(this.activeCategory) }), 'polite');
       } else {
-        announcer.announce(`${count} games available.`, 'polite');
+        announcer.announce(pp('announce_all', { count }), 'polite');
       }
     }
   }
@@ -222,7 +246,10 @@ export class CommandPalette {
     const input = this.element.querySelector('#cp-search');
 
     if (this.filteredResults.length === 0) {
-      resultsEl.innerHTML = '<div class="cp-no-results">No games found matching your search.</div>';
+      const query = input.value.trim().slice(0, 64);
+      resultsEl.innerHTML = `<div class="cp-no-results"><span>${escapeHtml(pp('no_results'))}</span>${query
+        ? `<button type="button" class="search-look-ai">${escapeHtml(i18n.t('pages.search_make_look'))}</button>` : ''}</div>`;
+      resultsEl.querySelector('.search-look-ai')?.addEventListener('click', () => this.searchEverywhere());
       input.setAttribute('aria-activedescendant', '');
       return;
     }
@@ -239,15 +266,14 @@ export class CommandPalette {
           aria-selected="${isSelected ? 'true' : 'false'}"
           data-index="${index}"
         >
-          <img src="${escapeAttribute(game.thumbnail || '/assets/logos/og-image.png')}" alt="" class="cp-item-thumb">
+          <img src="${escapeAttribute(game.thumbnail || '/assets/logos/og-image.jpg')}" alt="" class="cp-item-thumb">
           <div class="cp-item-info">
             <h4>${item.highlightedTitle || escapeHtml(game.title)}</h4>
             <div class="cp-item-tags">
-              <span class="cp-tag">${escapeHtml(game.category)}</span>
-              ${(game.tags || []).slice(0, 2).map(t => `<span class="cp-tag outline">${escapeHtml(t)}</span>`).join('')}
+              <span class="cp-tag">${escapeHtml(catName(game.category))}</span>
             </div>
           </div>
-          <div class="cp-item-launch" aria-hidden="true">Launch ➜</div>
+          <div class="cp-item-launch" aria-hidden="true">${escapeHtml(pp('play'))}</div>
         </div>
       `;
     }).join('');
@@ -258,7 +284,7 @@ export class CommandPalette {
     }
 
     resultsEl.querySelectorAll('.cp-item-thumb').forEach(img => {
-      img.addEventListener('error', () => { img.src = '/assets/logos/og-image.png'; }, { once: true });
+      img.addEventListener('error', () => { img.src = '/assets/logos/og-image.jpg'; }, { once: true });
     });
 
     // Attach mouse listeners with scroll fighting guard
@@ -293,23 +319,26 @@ export class CommandPalette {
     });
   }
 
+  /** None of our own games fit: the search page also asks the gallery, and offers a prompt to make one. */
+  searchEverywhere() {
+    const query = this.element.querySelector('#cp-search').value.trim().slice(0, 64);
+    if (query) this._goTo(`/search?q=${encodeURIComponent(query)}`);
+  }
+
+  _goTo(url) {
+    this.element.querySelector('#cp-search')?.blur(); // puts a phone's keyboard away
+    this.close({ restoreFocus: false }); // the opener is about to leave the page
+    if (typeof this.router?.navigateTo === 'function') {
+      this.router.navigateTo(url);
+    } else {
+      window.history.pushState(window.history.state || {}, '', url);
+      window.dispatchEvent(new PopStateEvent('popstate'));
+    }
+  }
+
   launchSelected() {
     const match = this.filteredResults[this.selectedIndex];
-    if (match && match.game) {
-      const input = this.element.querySelector('#cp-search');
-      if (input) input.blur(); // Dismiss mobile software keyboard
-      // Do not restore opener focus when navigating directly into a newly launched route
-      this.close({ restoreFocus: false });
-
-      const targetUrl = `/game/${match.game.id}`;
-      if (this.router && typeof this.router.navigateTo === 'function') {
-        this.router.navigateTo(targetUrl);
-      } else {
-        const state = (typeof window !== 'undefined' ? window.history.state : null) || {};
-        window.history.pushState(state, '', targetUrl);
-        window.dispatchEvent(new PopStateEvent('popstate'));
-      }
-    }
+    if (match?.game) this._goTo(playPath(match.game.id));
   }
 
   _syncTriggerExpanded(expanded) {
@@ -344,7 +373,7 @@ export class CommandPalette {
     }
 
     // Announce open to screen readers
-    announcer.announce('Command palette search opened. Type to search games, press up and down arrows to navigate.', 'polite');
+    announcer.announce(pp('opened'), 'polite');
 
     // Centralized FocusTrap activation
     if (this.focusTrap) {

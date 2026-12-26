@@ -3,7 +3,7 @@
 ## What NexoraPlay is
 
 A home for games people make with AI tools (Claude, ChatGPT, Gemini, Cursor, Antigravity, v0 and
-the rest). You drop in one HTML file and get: a page that loads fast and plays offline, a share
+the rest). You drop in an HTML file, a pasted answer, a folder or a zipped project and get: a page that loads fast and plays offline, a share
 link, a daily leaderboard and challenge links, and an optional spot in a public gallery. The 16
 bundled games are the showroom, not the product.
 
@@ -17,10 +17,15 @@ promise is "your AI made a game, give it a home in ten seconds."
 ## What is true today, and what is not
 
 - True: upload, play offline, publish without an account, edit and delete later from the same
-  browser, gallery, creator pages, daily boards, challenge links, common game libraries working
-  without a network, game sandboxing, moderation with reports.
+  browser, gallery, creator pages, likes, daily boards, challenge links, chess and
+  any turn-based AI game played with a friend by link (no account, no server), roads and traps built by players and open to everybody (`/builds`), crews (up to 30 friends
+  with their own table for the game of the day), eight of our games (and any made game that asks for it) played live against a friend on
+  another device by link (the two browsers connect directly; the server only introduces them, and where a
+  network forbids it the page says so), ghost laps sent by link, following makers, remixes, weekly themes, a
+  ranking of the AI tools by real plays, news for makers since their last visit, common game libraries
+  working without a network, game sandboxing, moderation with reports and blocking.
 - Not there yet: accounts that move between devices (the creator key is per browser, with a
-  download for backup), comments, likes, follows, a bot check on scores, analytics.
+  download for backup), comments, a bot check on scores, analytics.
 - Not a business yet. There is no revenue and no reason to add ads before people come back
   weekly. Do not promise anyone money, prizes or "millions of players".
 
@@ -40,7 +45,11 @@ The only goal for the first month is 100 games published by people who are not y
    - itch.io: run or join a small "made with AI in an hour" jam and point entries at NexoraPlay
      for the leaderboard.
 3. Every new creator gets a personal thank-you and a challenge link to their own game.
-4. Watch what breaks. Fix the top problem each week before adding anything new.
+4. Start a chess game by link with ten friends. Every move they send back is a link to the site, so
+   the game itself brings people in.
+   Start a crew too (home page, "Play with friends") and send its link to a group chat: friends come
+   back daily to beat each other, which no advert can do.
+5. Watch what breaks. Fix the top problem each week before adding anything new.
 
 ## Signals that it is working (check weekly)
 
@@ -55,8 +64,7 @@ not more features.
 ## Later, only if the signals are good
 
 - Optional accounts so a creator's games follow them between devices.
-- Remixes ("fork this game and change it with your AI").
-- Weekly themed challenges with a featured winner.
+- A featured winner for each weekly theme.
 - Money, in this order: a paid "pro creator" tier (custom page, more storage, analytics), then
   sponsorship of weekly challenges. Ads last, and never inside creators' games.
 

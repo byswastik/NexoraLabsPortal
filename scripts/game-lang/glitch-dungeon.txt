@@ -1,0 +1,139 @@
+Room | Sala | Sala | Raum | Salle | Oda | الغرفة | 部屋 | कमरा
+Room # | Sala # | Sala # | Raum # | Salle # | Oda # | الغرفة # | 部屋# | कमरा #
+Deaths | Muertes | Mortes | Tode | Morts | Ölüm | الوفيات | ミス | मौतें
+Get through 35 rooms that are out to trick you. | Cruza 35 salas que quieren engañarte. | Passe por 35 salas que querem enganar você. | Schaff 35 Räume, die dich reinlegen wollen. | Traverse 35 salles qui veulent te piéger. | Seni kandırmak isteyen 35 odadan geç. | اعبر 35 غرفة تحاول خداعك. | だまそうとしてくる35の部屋を突破しよう。 | 35 कमरे पार करें जो आपको छकाने पर तुले हैं।
+Press R in a room to try it again. | Pulsa R en una sala para repetirla. | Aperte R numa sala para tentar de novo. | Drücke R, um einen Raum neu zu starten. | Appuie sur R pour recommencer une salle. | Odayı yeniden denemek için R'ye bas. | اضغط R لإعادة الغرفة. | 部屋の中でRを押すとやり直し。 | कमरा फिर से आज़माने के लिए R दबाएँ।
+You escaped! | ¡Has escapado! | Você escapou! | Entkommen! | Tu t'es échappé ! | Kaçtın! | لقد هربت! | 脱出成功！ | आप निकल आए!
+You escaped | Has escapado | Você escapou | Entkommen | Tu t'es échappé | Kaçtın | لقد هربت | 脱出成功 | आप निकल आए
+Rank | Rango | Rank | Rang | Rang | Derece | الرتبة | ランク | रैंक
+Warm-up | Calentamiento | Aquecimento | Aufwärmen | Échauffement | Isınma | الإحماء | ウォームアップ | शुरुआत
+Trust Issues | Desconfianza | Desconfiança | Vertrauensfrage | Méfiance | Güven sorunu | مشكلة ثقة | 疑心暗鬼 | भरोसा मत करना
+Look Up | Mira arriba | Olhe para cima | Schau nach oben | Lève les yeux | Yukarı bak | انظر للأعلى | 上を見ろ | ऊपर देखो
+Shy Door | Puerta tímida | Porta tímida | Schüchterne Tür | Porte timide | Utangaç kapı | الباب الخجول | 恥ずかしがりの扉 | शर्मीला दरवाज़ा
+The Lift | El ascensor | O elevador | Der Aufzug | L'ascenseur | Asansör | المصعد | エレベーター | लिफ़्ट
+Upside Down | Del revés | De cabeça para baixo | Kopfüber | À l'envers | Baş aşağı | رأسًا على عقب | さかさま | उल्टा-पुल्टा
+Wrong Door | Puerta falsa | Porta errada | Falsche Tür | Mauvaise porte | Yanlış kapı | الباب الخطأ | ちがう扉 | गलत दरवाज़ा
+Thin Ice | Hielo fino | Gelo fino | Dünnes Eis | Glace fine | İnce buz | جليد رقيق | 薄氷 | पतली बर्फ़
+Vanishing Steps | Escalones fugaces | Degraus que somem | Verschwindende Stufen | Marches fuyantes | Kaybolan basamaklar | درجات تختفي | 消える足場 | गायब होती सीढ़ियाँ
+The Chase | La persecución | A perseguição | Die Jagd | La poursuite | Kovalamaca | المطاردة | 追跡 | पीछा
+Backwards | Al revés | Ao contrário | Verkehrt herum | À reculons | Tersine | بالعكس | あべこべ | उल्टी चाल
+Lights Out | A oscuras | Às escuras | Licht aus | Dans le noir | Işıklar kapalı | إطفاء الأنوار | 消灯 | बत्ती गुल
+Springs | Muelles | Molas | Federn | Ressorts | Yaylar | النوابض | バネ | स्प्रिंग
+The Crusher | La trituradora | O esmagador | Die Presse | Le broyeur | Ezici | الكسارة | プレス機 | दबोचने वाला
+Halfway? | ¿A la mitad? | Na metade? | Halbzeit? | À mi-chemin ? | Yarısı mı? | في المنتصف؟ | 折り返し？ | आधा रास्ता?
+Jumpy Spikes | Púas saltarinas | Espinhos saltitantes | Hüpfende Stacheln | Pointes sauteuses | Zıplayan dikenler | أشواك قافزة | はねるトゲ | उछलते काँटे
+Spot the Fake | Busca el falso | Ache o falso | Finde die Fälschung | Trouve le faux | Sahteyi bul | اكتشف المزيف | にせ物を見抜け | नकली पहचानो
+Mirror Walk | Paseo espejo | Passo espelhado | Spiegelgang | Marche miroir | Ayna yürüyüşü | مشية المرآة | 鏡の道 | शीशे की चाल
+Tumble Dryer | Secadora | Secadora | Wäschetrockner | Sèche-linge | Kurutma makinesi | المجفف | ぐるぐる乾燥機 | घूमता ड्रम
+Cold and Dark | Frío y oscuro | Frio e escuro | Kalt und dunkel | Froid et noir | Soğuk ve karanlık | بارد ومظلم | 寒くて暗い | ठंडा और अँधेरा
+Incoming | ¡Que vienen! | Lá vem | Achtung | Attention, ça arrive | Geliyorlar | انتبه، قادم | 来るぞ | आ रहा है
+Mind the Gap | Cuidado con el hueco | Cuidado com o vão | Vorsicht, Lücke | Attention au vide | Boşluğa dikkat | احذر الفجوة | すき間に注意 | खाई देखकर
+Rush Hour | Hora punta | Hora do rush | Stoßzeit | Heure de pointe | Yoğun saat | ساعة الذروة | ラッシュアワー | भागमभाग
+Everything Breaks | Todo se rompe | Tudo quebra | Alles bricht | Tout casse | Her şey kırılıyor | كل شيء ينهار | すべて崩れる | सब टूटता है
+Last Trick | El último truco | O último truque | Der letzte Trick | Le dernier tour | Son numara | الخدعة الأخيرة | 最後の罠 | आखिरी चाल
+Splat! | ¡Plaf! | Plaft! | Platsch! | Splash ! | Şlap! | طراخ! | ベチャッ！ | धड़ाम!
+Through! | ¡Pasaste! | Passou! | Geschafft! | Passé ! | Geçtin! | عبرت! | 突破！ | पार!
+Flawless escape! | ¡Fuga perfecta! | Fuga perfeita! | Makellose Flucht! | Évasion parfaite ! | Kusursuz kaçış! | هروب مثالي! | 完ぺきな脱出！ | बेदाग निकले!
+Flawless escape | Fuga perfecta | Fuga perfeita | Makellose Flucht | Évasion parfaite | Kusursuz kaçış | هروب مثالي | 完ぺきな脱出 | बेदाग वापसी
+Gravity flipped! | ¡Gravedad invertida! | Gravidade invertida! | Schwerkraft gedreht! | Gravité inversée ! | Yer çekimi ters döndü! | انقلبت الجاذبية! | 重力反転！ | गुरुत्व पलटा!
+Whoops! | ¡Uy! | Opa! | Hoppla! | Oups ! | Hoppala! | أوبس! | おっと！ | अरे!
+Left is right now! | ¡Izquierda es derecha! | Esquerda virou direita! | Links ist jetzt rechts! | La gauche est la droite ! | Sol artık sağ! | اليسار صار يمينًا! | 左右が逆！ | अब बायाँ ही दायाँ है!
+Going down! | ¡Bajando! | Descendo! | Abwärts! | On descend ! | Aşağı! | إلى الأسفل! | 下へまいります！ | नीचे चले!
+Boing! | ¡Boing! | Boing! | Boing! | Boing ! | Boing! | بوينغ! | ボヨン！ | बोइंग!
+Click! | ¡Clic! | Clique! | Klick! | Clic ! | Klik! | طق! | カチッ！ | क्लिक!
+Too slow! | ¡Muy lento! | Lento demais! | Zu langsam! | Trop lent ! | Çok yavaş! | بطيء جدًا! | おそい！ | देर कर दी!
+Up here! | ¡Aquí arriba! | Aqui em cima! | Hier oben! | Ici, en haut ! | Buradayım, yukarıda! | هنا بالأعلى! | こっちだよ、上！ | इधर ऊपर!
+Fine. It was back here. | Vale. Estaba aquí atrás. | Tá bom. Estava aqui atrás. | Na gut. Es war hier hinten. | Bon. C'était ici, derrière. | Peki. Buradaymış, arkada. | حسنًا. كان هنا في الخلف. | はいはい。後ろにあったよ。 | ठीक है। यह यहाँ पीछे था।
+Nope! Wrong door. | ¡No! Puerta equivocada. | Não! Porta errada. | Nein! Falsche Tür. | Non ! Mauvaise porte. | Hayır! Yanlış kapı. | لا! الباب الخطأ. | ざんねん！ちがう扉。 | नहीं! गलत दरवाज़ा।
+Not a single trap caught you. | Ninguna trampa te atrapó. | Nenhuma armadilha pegou você. | Keine einzige Falle hat dich erwischt. | Aucun piège ne t'a eu. | Tek bir tuzağa bile düşmedin. | لم يمسك بك أي فخ. | ひとつも罠にかからなかった。 | एक भी जाल आपको नहीं पकड़ पाया।
+# fall on the way out. | # caída por el camino. | # queda pelo caminho. | # Sturz auf dem Weg nach draußen. | # chute en chemin. | Yolda # düşüş. | سقطة # في الطريق. | 脱出までにミス#回。 | निकलते हुए # बार गिरे।
+# falls on the way out. | # caídas por el camino. | # quedas pelo caminho. | # Stürze auf dem Weg nach draußen. | # chutes en chemin. | Yolda # düşüş. | # سقطات في الطريق. | 脱出までにミス#回。 | निकलते हुए # बार गिरे।
+Escape with # deaths or fewer for three stars | Escapa con # muertes o menos para tres estrellas | Escape com até # mortes para três estrelas | Entkomme mit höchstens # Toden für drei Sterne | Échappe-toi avec # morts au plus pour trois étoiles | Üç yıldız için en çok # ölümle kaç | اهرب بـ # وفيات أو أقل لثلاث نجوم | ミス#回以内で星3つ | तीन तारों के लिए # या कम मौतों में निकलें
+Continue room # | Seguir en la sala # | Continuar na sala # | Weiter in Raum # | Reprendre salle # | #. odadan devam | تابع الغرفة # | 部屋#から続ける | कमरा # से आगे खेलें
+Tap to jump | Toca para saltar | Toque para pular | Tippen zum Springen | Touche pour sauter | Zıplamak için dokun | المس للقفز | タップでジャンプ | कूदने के लिए टैप करें
+The Old Cellar | La vieja bodega | A velha adega | Der alte Keller | La vieille cave | Eski Mahzen | القبو القديم | 古い地下室 | पुराना तहखाना
+The Frozen Vaults | Las bóvedas heladas | As câmaras geladas | Die gefrorenen Gewölbe | Les voûtes gelées | Donmuş Mahzenler | الأقبية المتجمدة | 凍てつく地下庫 | जमे हुए तहखाने
+The Haunted Library | La biblioteca embrujada | A biblioteca assombrada | Die Geisterbibliothek | La bibliothèque hantée | Perili Kütüphane | المكتبة المسكونة | 幽霊図書館 | भुतहा लाइब्रेरी
+The Sunken Crypt | La cripta hundida | A cripta submersa | Die versunkene Krypta | La crypte engloutie | Batık Mezar Odası | السرداب الغارق | 沈んだ墓所 | डूबा हुआ मकबरा
+The Furnace | El horno | A fornalha | Der Schmelzofen | La fournaise | Ocak | الفرن | 溶鉱炉 | भट्ठी
+Skip this room | Saltar esta sala | Pular esta sala | Raum überspringen | Passer cette salle | Bu odayı atla | تخطَّ هذه الغرفة | この部屋を飛ばす | यह कमरा छोड़ें
++# deaths | +# muertes | +# mortes | +# Tode | +# morts | +# ölüm | +# وفيات | ミス+# | +# मौतें
+Press {0} in a room to try it again. | Pulsa {0} en una sala para repetirla. | Aperte {0} numa sala para tentar de novo. | Drücke {0}, um einen Raum neu zu starten. | Appuie sur {0} pour recommencer une salle. | Odayı yeniden denemek için {0} düğmesine bas. | اضغط {0} لإعادة الغرفة. | 部屋の中で{0}を押すとやり直し。 | कमरा फिर से आज़माने के लिए {0} दबाएँ।
+Treadmill | La cinta | A esteira | Laufband | Tapis roulant | Koşu bandı | السير المتحرك | ベルトの上 | चलता फ़र्श
+Copycat | El imitador | O imitador | Nachmacher | Copieur | Taklitçi | المقلِّد | まねっこ | नकलची
+Tick Tock | Tictac | Tique-taque | Tick, tack | Tic-tac | Tik tak | تيك تاك | チクタク | टिक टॉक
+Assembly Line | Cadena de montaje | Linha de montagem | Am Fließband | À la chaîne | Üretim bandı | خط التجميع | 流れ作業 | कारखाना
+Run! | ¡Corre! | Corra! | Lauf! | Cours ! | Koş! | اركض! | 走れ！ | भागो!
+Free Treasure | Tesoro gratis | Tesouro grátis | Schatz geschenkt | Trésor gratuit | Bedava hazine | كنز مجاني | お宝ご自由に | मुफ़्त का खज़ाना
+Light as a Feather | Ligero como una pluma | Leve como uma pena | Federleicht | Léger comme une plume | Tüy gibi hafif | خفيف كالريشة | 羽のように軽く | पंख सा हल्का
+Followed | Te siguen | Seguido | Verfolgt | Suivi | Takip | هناك من يتبعك | ついてくる影 | कोई पीछे है
+Patience | Paciencia | Paciência | Geduld | Patience | Sabır | صبر | がまん | सब्र
+One More Thing | Una cosa más | Só mais uma coisa | Eins noch | Encore une chose | Bir şey daha | شيء أخير | あと一つだけ | एक चीज़ और
+The Clockworks | El reloj | O relógio | Das Uhrwerk | L'horlogerie | Saat odası | غرفة الساعات | 時計じかけの間 | घड़ीघर
+The Treasury | La cámara del tesoro | A sala do tesouro | Die Schatzkammer | La salle du trésor | Hazine odası | غرفة الكنز | 宝物庫 | खज़ाना घर
+Fool's gold! | ¡Oro de tontos! | Ouro de tolo! | Katzengold! | De l'or en toc ! | Sahte altın! | ذهب زائف! | にせ金だ！ | नकली सोना!
+Chomp! | ¡Ñam! | Nhac! | Haps! | Miam ! | Hart! | قضمة! | ガブッ！ | गटक!
+Jump? Me too! | ¿Saltas? ¡Yo también! | Pulou? Eu também! | Du springst? Ich auch! | Tu sautes ? Moi aussi ! | Zıplıyor musun? Ben de! | تقفز؟ وأنا أيضًا! | 跳ぶの？ぼくも！ | कूदे? मैं भी!
+Good things come to those who wait. | Lo bueno se hace esperar. | Quem espera sempre alcança. | Gut Ding will Weile haben. | Tout vient à point à qui sait attendre. | Sabrın sonu selamettir. | في التأني السلامة. | 果報は寝て待て。 | सब्र का फल मीठा होता है।
+You did not think it was that easy? | ¿Creías que era tan fácil? | Achou que seria tão fácil? | Hast du gedacht, das wird so leicht? | Tu croyais que c'était si facile ? | Bu kadar kolay mı sandın? | هل ظننت أن الأمر بهذه السهولة؟ | そんなに簡単だと思った？ | इतना आसान समझा था?
+Back you go! | ¡Media vuelta! | De volta! | Zurück mit dir! | Demi-tour ! | Hadi geri! | عُد من حيث أتيت! | さあ、戻って！ | चलो वापस!
+Build a room | Crear una sala | Criar uma sala | Raum bauen | Créer une salle | Oda yap | ابنِ غرفة | 部屋を作る | कमरा बनाएँ
+Edit room | Editar sala | Editar sala | Raum bearbeiten | Modifier la salle | Odayı düzenle | عدّل الغرفة | 部屋を編集 | कमरा बदलें
+Parts | Piezas | Peças | Teile | Éléments | Parçalar | القطع | 部品 | हिस्से
+Narrower | Más estrecho | Mais estreito | Schmaler | Plus étroit | Daralt | أضيق | せまく | छोटा करें
+Wider | Más ancho | Mais largo | Breiter | Plus large | Genişlet | أعرض | ひろく | चौड़ा करें
+Turn around | Dar la vuelta | Virar | Umdrehen | Retourner | Ters çevir | اعكس الاتجاه | 向きを変える | उल्टा करें
+Delete | Borrar | Apagar | Löschen | Supprimer | Sil | احذف | 削除 | हटाएँ
+Try it | Probarla | Testar | Ausprobieren | Essayer | Dene | جرّبها | 試す | आज़माएँ
+Door | Puerta | Porta | Tür | Porte | Kapı | باب | ドア | दरवाज़ा
+Ledge | Repisa | Plataforma | Vorsprung | Corniche | Çıkıntı | حافة | 足場 | पट्टी
+Crumbling | Se derrumba | Desaba | Brüchig | S'effondre | Çöken | منهار | くずれる床 | ढहने वाली
+Plank | Tablón | Tábua | Brett | Planche | Tahta | لوح | 板 | तख़्ता
+Ice | Hielo | Gelo | Eis | Glace | Buz | جليد | 氷 | बर्फ़
+Belt | Cinta | Esteira | Fließband | Tapis | Bant | سير | ベルト | बेल्ट
+Spikes | Pinchos | Espinhos | Stacheln | Pics | Dikenler | أشواك | トゲ | काँटे
+Hanging | Colgantes | Pendurados | Hängend | Suspendus | Asılı | معلّقة | つりトゲ | लटके काँटे
+Falling | Cae | Cai | Fällt | Tombe | Düşen | ساقطة | 落ちるトゲ | गिरने वाला
+Jumpy | Saltones | Saltitantes | Springend | Surprise | Fırlayan | مفاجئة | 飛び出すトゲ | उछलने वाले
+Dart | Dardo | Dardo | Pfeil | Fléchette | Ok | سهم | 矢 | तीर
+Chest | Cofre | Baú | Truhe | Coffre | Sandık | صندوق | 宝箱 | संदूक
+False door | Puerta falsa | Porta falsa | Falsche Tür | Fausse porte | Sahte kapı | باب مزيف | にせのドア | नकली दरवाज़ा
+Lift | Ascensor | Elevador | Aufzug | Ascenseur | Asansör | مصعد | リフト | लिफ़्ट
+Pit | Foso | Fosso | Grube | Fosse | Çukur | حفرة | 落とし穴 | गड्ढा
+Dark | A oscuras | Escuro | Dunkel | Dans le noir | Karanlık | ظلام | 暗闇 | अँधेरा
+Left is right | Al revés | Trocado | Vertauscht | Inversé | Ters yön | معكوس | 左右逆 | उल्टी दिशा
+Look | Estilo | Visual | Aussehen | Décor | Görünüm | المظهر | 見た目 | रूप
+The way out. There is one. | La salida. Solo hay una. | A saída. Só existe uma. | Der Ausgang. Es gibt nur einen. | La sortie. Il n'y en a qu'une. | Çıkış. Yalnızca bir tane var. | المخرج. يوجد واحد فقط. | 出口。ひとつだけ。 | बाहर का रास्ता। एक ही है।
+Solid stone. The hero jumps two squares high. | Piedra firme. El héroe salta dos casillas de alto. | Pedra firme. O herói pula dois quadrados de altura. | Fester Stein. Der Held springt zwei Felder hoch. | De la pierre solide. Le héros saute deux cases de haut. | Sağlam taş. Kahraman iki kare yükseğe zıplar. | حجر صلب. يقفز البطل ارتفاع مربعين. | じょうぶな石。ヒーローは2マスの高さまで跳べる。 | मज़बूत पत्थर। नायक दो खाने ऊँचा कूदता है।
+Falls as soon as somebody stands on it. | Se cae en cuanto alguien la pisa. | Cai assim que alguém pisa. | Stürzt ein, sobald jemand draufsteht. | Tombe dès qu'on marche dessus. | Biri basar basmaz çöker. | ينهار فور وقوف أحد عليه. | だれかが乗るとすぐ落ちる。 | किसी के खड़े होते ही गिर जाती है।
+Holds for a moment, then it is gone. | Aguanta un momento y desaparece. | Aguenta um instante e some. | Hält einen Moment, dann ist es weg. | Tient un instant, puis disparaît. | Bir an dayanır, sonra yok olur. | يصمد لحظة ثم يختفي. | 少しだけもって、消える。 | पल भर टिकता है, फिर ग़ायब।
+Slippery. | Resbala. | Escorrega. | Rutschig. | Ça glisse. | Kaygan. | زلق. | すべる。 | फिसलन भरी।
+Pushes whoever stands on it. | Empuja a quien la pisa. | Empurra quem pisa nela. | Schiebt jeden, der draufsteht. | Pousse ceux qui marchent dessus. | Üstünde duranı iter. | يدفع كل من يقف عليه. | 乗った人を運ぶ。 | खड़े होने वाले को धकेलती है।
+Sharp. Put them on the floor or on a ledge. | Afilados. Ponlos en el suelo o en una repisa. | Afiados. Coloque no chão ou numa plataforma. | Spitz. Stell sie auf den Boden oder einen Vorsprung. | Pointus. Pose-les au sol ou sur une corniche. | Sivri. Yere veya bir çıkıntıya koy. | حادة. ضعها على الأرض أو على حافة. | 鋭い。床か足場に置こう。 | नुकीले। फ़र्श या पट्टी पर रखें।
+Spikes that hang down. | Pinchos que cuelgan. | Espinhos pendurados. | Stacheln, die herunterhängen. | Des pics qui pendent. | Aşağı sarkan dikenler. | أشواك تتدلى. | 上からぶら下がるトゲ。 | नीचे लटकते काँटे।
+Drops when somebody walks under it. | Cae cuando alguien pasa por debajo. | Cai quando alguém passa embaixo. | Fällt, wenn jemand darunter läuft. | Tombe quand on passe dessous. | Altından geçilince düşer. | يسقط حين يمر أحد تحته. | 下を通ると落ちてくる。 | नीचे से गुज़रते ही गिरता है।
+Hidden until somebody comes near. | Ocultos hasta que alguien se acerca. | Escondidos até alguém chegar perto. | Versteckt, bis jemand näher kommt. | Cachés jusqu'à ce qu'on approche. | Biri yaklaşana kadar gizlidir. | مخفية حتى يقترب أحد. | 近づくまで隠れている。 | पास आने तक छिपे रहते हैं।
+Throws the hero up. | Lanza al héroe hacia arriba. | Joga o herói para cima. | Schleudert den Helden hoch. | Propulse le héros vers le haut. | Kahramanı yukarı fırlatır. | يقذف البطل إلى أعلى. | ヒーローを高く飛ばす。 | नायक को ऊपर उछालता है।
+A slit in the wall that shoots. | Una rendija en el muro que dispara. | Uma fresta na parede que atira. | Ein Schlitz in der Wand, der schießt. | Une fente du mur qui tire. | Duvarda ok atan bir yarık. | شق في الجدار يطلق السهام. | 壁のすき間から矢が飛ぶ。 | दीवार की दरार जो तीर चलाती है।
+It bites. | Muerde. | Morde. | Sie beißt. | Il mord. | Isırır. | إنه يعض. | かみつく。 | यह काटता है।
+Looks like the door. It is not. | Parece la puerta. No lo es. | Parece a porta. Não é. | Sieht aus wie die Tür. Ist sie aber nicht. | On dirait la porte. Ce n'est pas elle. | Kapıya benzer. Ama değildir. | يشبه الباب. لكنه ليس هو. | ドアに見える。でも違う。 | दरवाज़े जैसा दिखता है। है नहीं।
+Goes up and down. | Sube y baja. | Sobe e desce. | Fährt auf und ab. | Monte et descend. | Çıkar ve iner. | يصعد وينزل. | 上下に動く。 | ऊपर-नीचे चलती है।
+A hole in the floor with spikes in it. | Un agujero en el suelo con pinchos. | Um buraco no chão com espinhos. | Ein Loch im Boden mit Stacheln darin. | Un trou dans le sol, avec des pics. | Zeminde dikenli bir çukur. | حفرة في الأرض بداخلها أشواك. | トゲのある床の穴。 | फ़र्श में काँटों वाला गड्ढा।
+Pick a part, then press in the room. Drag it where you want it. | Elige una pieza y pulsa en la sala. Arrástrala adonde quieras. | Escolha uma peça e toque na sala. Arraste para onde quiser. | Wähl ein Teil und drück in den Raum. Zieh es, wohin du willst. | Choisis un élément, puis appuie dans la salle. Fais-le glisser où tu veux. | Bir parça seç, sonra odaya dokun. İstediğin yere sürükle. | اختر قطعة ثم اضغط داخل الغرفة. اسحبها حيث تريد. | 部品を選んで部屋を押そう。ドラッグで動かせる。 | एक हिस्सा चुनें, फिर कमरे में दबाएँ। जहाँ चाहें खींच लें।
+It is dark once you try the room. | Estará a oscuras cuando la pruebes. | Fica escuro quando você testar a sala. | Dunkel wird es, sobald du den Raum ausprobierst. | Il fera noir quand tu essaieras la salle. | Odayı denediğinde karanlık olur. | يحل الظلام حين تجرب الغرفة. | 試すと暗くなる。 | कमरा आज़माते ही अँधेरा हो जाएगा।
+There is no room for more of these. | Ya no caben más de estas. | Não cabem mais destas. | Davon passt nichts mehr hinein. | Il n'y a plus de place pour ça. | Bundan daha fazlası sığmaz. | لا مكان لمزيد منها. | これ以上は置けない。 | इनकी और जगह नहीं है।
+Press again to clear the room | Pulsa otra vez para vaciar la sala | Aperte de novo para esvaziar a sala | Noch mal drücken, um den Raum zu leeren | Appuie encore pour vider la salle | Odayı boşaltmak için tekrar bas | اضغط مرة أخرى لإخلاء الغرفة | もう一度押すと部屋を空にします | कमरा खाली करने के लिए फिर दबाएँ
+Built by | Creación de | Criação de | Gebaut von | Créé par | Yapan | من صنع | 作者 | बनाने वाले
+Built by {0} | Creación de {0} | Criação de {0} | Gebaut von {0} | Créé par {0} | Yapan: {0} | من صنع {0} | 作者：{0} | {0} ने बनाया
+Your own room | Tu propia sala | Sua própria sala | Dein eigener Raum | Ta propre salle | Kendi odan | غرفتك أنت | 自分の部屋 | आपका अपना कमरा
+You got out | Has salido | Você saiu | Du bist draußen | Tu es sorti | Kurtuldun | لقد خرجت | 脱出成功 | आप बाहर निकल आए
+Record | Récord | Recorde | Rekord | Record | Rekor | الرقم القياسي | 記録 | रिकॉर्ड
+Let everybody try it | Que todos la prueben | Liberar para todos | Für alle freigeben | Ouvrir à tout le monde | Herkese aç | افتحها للجميع | みんなに公開 | सबके लिए खोलें
+Build your own | Crea la tuya | Crie a sua | Bau deinen eigenen | Crée la tienne | Kendininkini yap | ابنِ غرفتك | 自分で作る | अपना बनाएँ
+This room is up already. | Esta sala ya está publicada. | Esta sala já está no ar. | Diesen Raum gibt es schon. | Cette salle est déjà en ligne. | Bu oda zaten yayında. | هذه الغرفة منشورة من قبل. | この部屋はもう公開されています。 | यह कमरा पहले से मौजूद है।
+Your room is up. Everybody can play it now. | Tu sala ya está publicada. Todos pueden jugarla. | Sua sala está no ar. Todos já podem jogar. | Dein Raum ist online. Jetzt können alle ihn spielen. | Ta salle est en ligne. Tout le monde peut y jouer. | Odan yayında. Artık herkes oynayabilir. | غرفتك منشورة. يمكن للجميع لعبها الآن. | 部屋を公開しました。だれでも遊べます。 | आपका कमरा आ गया है। अब इसे सब खेल सकते हैं।
+That did not work. Try again in a moment. | No funcionó. Inténtalo de nuevo en un momento. | Não deu certo. Tente de novo daqui a pouco. | Das hat nicht geklappt. Versuch es gleich noch mal. | Ça n'a pas marché. Réessaie dans un instant. | Olmadı. Birazdan tekrar dene. | لم ينجح ذلك. حاول مجددًا بعد قليل. | うまくいきませんでした。少し待ってからもう一度どうぞ。 | यह नहीं हो पाया। थोड़ी देर में फिर कोशिश करें।
+Next room | Siguiente sala | Próxima sala | Nächster Raum | Salle suivante | Sonraki oda | الغرفة التالية | 次の部屋 | अगला कमरा
+Arrows move it, Enter puts it down. | Muévelo con las flechas y suéltalo con Enter. | Mova com as setas e solte com Enter. | Pfeiltasten bewegen es, Enter setzt es ab. | Déplace-le avec les flèches, pose-le avec Entrée. | Oklar taşır, Enter bırakır. | حرّكه بالأسهم وضعه بمفتاح Enter. | 矢印キーで動かし、Enterで置きます。 | तीर कुंजियों से हिलाएँ, Enter से रखें।
+The stick moves it. {0}: put it down, {1}: wider, {2}: delete | El stick lo mueve. {0}: soltar, {1}: más ancho, {2}: borrar | O analógico move. {0}: soltar, {1}: mais largo, {2}: apagar | Der Stick bewegt es. {0}: absetzen, {1}: breiter, {2}: löschen | Le stick le déplace. {0} : poser, {1} : élargir, {2} : supprimer | Çubuk taşır. {0}: bırak, {1}: genişlet, {2}: sil | العصا تحرّكه. {0}: ضعه، {1}: أعرض، {2}: احذف | スティックで移動。{0}: 置く、{1}: 広げる、{2}: 消す | स्टिक से हिलाएँ। {0}: रखें, {1}: चौड़ा करें, {2}: हटाएँ
+Now that you know the way: play again and race the record | Ya conoces el camino: juega otra vez contra el récord | Agora você conhece o caminho: jogue de novo contra o recorde | Jetzt kennst du den Weg: spiel noch mal gegen den Rekord | Tu connais le chemin maintenant : rejoue contre le record | Artık yolu biliyorsun: tekrar oyna ve rekorla yarış | عرفت الطريق الآن: العب مجددًا وسابق الرقم القياسي | 道はもうわかったはず。もう一度、記録と競走しよう | अब रास्ता पता है: फिर खेलें और रिकॉर्ड से रेस लगाएँ

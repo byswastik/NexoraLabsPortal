@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Four in Line</title>
+<style>
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; overflow: hidden; }
+  body { display: grid; grid-template-rows: auto 1fr auto; justify-items: center; gap: 10px; padding: 14px; background: linear-gradient(160deg, #1e3a5f, #0b1a30); color: #fff; font-family: system-ui, sans-serif; text-align: center; }
+  h1 { margin: 0; font-size: 26px; }
+  #say { min-height: 24px; margin: 2px 0 0; font-size: 17px; color: #cfe0f5; }
+  #board { align-self: center; display: grid; padding: calc(var(--size) * 0.12); border-radius: calc(var(--size) * 0.35); background: linear-gradient(#2f7ff0, #1a56c4); box-shadow: 0 10px 0 #123f94, 0 24px 40px rgba(0, 0, 0, 0.4); }
+  .column { display: grid; padding: 0; border: 0; border-radius: calc(var(--size) * 0.3); background: none; cursor: pointer; }
+  .column:hover:not(:disabled), .column:focus-visible { background: rgba(255, 255, 255, 0.14); outline: none; }
+  .column:disabled { cursor: default; }
+  .hole { width: var(--size); height: var(--size); padding: 9%; overflow: hidden; }
+  .hole i { display: block; width: 100%; height: 100%; border-radius: 50%; background: #0d2447; box-shadow: inset 0 calc(var(--size) * 0.07) 0 rgba(0, 0, 0, 0.35); }
+  .hole i.one { background: radial-gradient(circle at 50% 42%, #ffd75e 48%, #eab021 50%); box-shadow: none; }
+  .hole i.two { background: radial-gradient(circle at 50% 42%, #ff7a6b 48%, #e0402f 50%); box-shadow: none; }
+  .hole i.new { animation: drop var(--fall) cubic-bezier(0.5, 0, 0.9, 0.6), land 0.18s var(--fall) ease-out; }
+  .hole i.won { outline: calc(var(--size) * 0.07) solid #fff; outline-offset: calc(var(--size) * -0.05); }
+  @keyframes drop { from { transform: translateY(calc(var(--from) * -1)); } }
+  @keyframes land { 40% { transform: translateY(-9%); } }
+  #buttons { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; min-height: 52px; }
+  #buttons button { padding: 13px 24px; border: 0; border-radius: 999px; background: rgba(255, 255, 255, 0.14); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  #buttons button.main { background: #ffd75e; color: #1b2434; }
+  #buttons button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+</style>
+</head>
+<body>
+<header><h1>Four in Line</h1><p id="say" aria-live="polite"></p></header>
+<main id="board"></main>
+<footer id="buttons"></footer>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  columns: 7,
+  rows: 6,
+  inLine: 4,             // how many in a line win
+  names: ['Yellow', 'Red'],
+  computerLooks: 5       // how many moves the computer thinks ahead: 1 is easy, 6 is hard
+};
+
+// The whole match is one line of digits: the column of every move so far. That is why it fits in a link.
+let moves = '', mode = '', me = 0, winner = null, sent = false, wins = 0;
+try { wins = Number(localStorage.getItem('fourInLineWins')) || 0; } catch (e) { /* no storage */ }
+const board = document.getElementById('board'), say = document.getElementById('say'), buttons = document.getElementById('buttons');
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, seconds, later = 0) {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  if (audio.state === 'suspended') audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime + later;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.exponentialRampToValueAtTime(to, t + seconds);
+  v.gain.setValueAtTime(0.0001, t);
+  v.gain.linearRampToValueAtTime(0.16, t + 0.01);
+  v.gain.exponentialRampToValueAtTime(0.001, t + seconds);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + seconds);
+}
+
+// ---------- Rules ----------
+/** The board after these moves: one list per column, 0 and 1 for the two players, bottom first. */
+function read(text) {
+  const columns = Array.from({ length: SETTINGS.columns }, () => []);
+  [...text].forEach((c, i) => columns[c].push(i % 2));
+  return columns;
+}
+/** The discs that form a line with the top one of this column, or null. */
+function lineAt(columns, c) {
+  const r = columns[c].length - 1, who = columns[c][r];
+  for (const [dc, dr] of [[1, 0], [0, 1], [1, 1], [1, -1]]) {
+    const line = [[c, r]];
+    for (const s of [1, -1]) for (let n = 1; columns[c + dc * n * s]?.[r + dr * n * s] === who; n += 1) line.push([c + dc * n * s, r + dr * n * s]);
+    if (line.length >= SETTINGS.inLine) return line;
+  }
+  return null;
+}
+const free = (columns) => columns.map((x, c) => c).filter((c) => columns[c].length < SETTINGS.rows);
+
+/** How good the board is for the one to move: a win soon counts most, then the middle. */
+function value(columns, who, depth, low, high) {
+  const open = free(columns);
+  if (!open.length) return 0;
+  if (!depth) return columns.reduce((sum, x, c) => sum + x.reduce((n, p) => n + (p === who ? 1 : -1), 0) * (3 - Math.abs(c - (SETTINGS.columns - 1) / 2)), 0);
+  for (const c of open.sort((a, b) => Math.abs(a - 3) - Math.abs(b - 3))) {
+    columns[c].push(who);
+    const v = lineAt(columns, c) ? 1000 + depth : -value(columns, 1 - who, depth - 1, -high, -low);
+    columns[c].pop();
+    if (v > low) low = v;
+    if (low >= high) break;
+  }
+  return low;
+}
+function computerMove() {
+  const columns = read(moves);
+  const rated = free(columns).map((c) => {
+    columns[c].push(1);
+    const v = lineAt(columns, c) ? 5000 : -value(columns, 0, SETTINGS.computerLooks - 1, -9999, 9999);
+    columns[c].pop();
+    return [v + Math.random(), c];
+  });
+  play(rated.sort((a, b) => b[0] - a[0])[0][1]);
+}
+
+// ---------- The game ----------
+function play(c) {
+  moves += c;
+  show(c);
+  const columns = read(moves);
+  if (lineAt(columns, c)) winner = 1 - (moves.length % 2);
+  else if (!free(columns).length) winner = 'nobody';
+  if (winner !== null) finish();
+  else if (mode === 'computer' && moves.length % 2) setTimeout(computerMove, 650);
+  status();
+}
+function mayMove() {
+  return Boolean(mode) && winner === null && moves.length % 2 === me;
+}
+function finish() {
+  if (winner === 'nobody') return;
+  const won = winner === me;
+  [523, 659, 784].forEach((f, i) => beep(won ? f : f * 0.6, won ? f : f * 0.45, 0.3, 0.45 + i * 0.12));
+  if (mode !== 'computer') return;
+  wins = won ? wins + 1 : 0;
+  try { localStorage.setItem('fourInLineWins', wins); } catch (e) { /* no storage */ }
+  if (won && window.NexoraCartridge) window.NexoraCartridge.reportScore(wins * 100);
+}
+
+/** Hands the match over: the link holds all moves, so no server has to remember anything. */
+async function send() {
+  const url = `${location.href.split(/[?#]/)[0]}?match=${moves}`;
+  const text = winner === null ? 'Your move in Four in Line!' : 'Look how our Four in Line ended!';
+  try {
+    if (navigator.share) await navigator.share({ title: document.title, text, url });
+    else await navigator.clipboard.writeText(`${text} ${url}`);
+    sent = true;
+  } catch (e) { /* they closed the window for sharing */ }
+  status();
+}
+
+function button(text, run, main) {
+  const b = document.createElement('button');
+  b.textContent = text;
+  b.className = main ? 'main' : '';
+  b.onclick = run;
+  buttons.append(b);
+}
+function status() {
+  buttons.replaceChildren();
+  const mine = mayMove(), last = moves.length % 2 !== me;   // the last disc is mine
+  if (!mode) {
+    say.textContent = `Get ${SETTINGS.inLine} in a line.`;
+    button('Play the computer', () => start('computer'), true);
+    button('Play a friend by link', () => start('link'));
+    return;
+  }
+  if (winner !== null) say.textContent = winner === 'nobody' ? 'The board is full. Nobody wins.' : winner === me ? (mode === 'computer' ? `You win! ${wins} in a row.` : 'You win!') : mode === 'computer' ? 'The computer wins.' : 'Your friend wins.';
+  else if (mine) say.textContent = `Your move. You are ${SETTINGS.names[me]}.`;
+  else if (mode === 'computer') say.textContent = 'The computer thinks.';
+  else say.textContent = sent ? 'Sent. When their link comes, open it and play on.' : 'Now send your move to your friend.';
+  if (mode === 'link' && last) button(sent ? 'Send it again' : 'Send my move', send, true);
+  if (winner !== null) button('New game', () => start(mode), mode === 'computer' || !last);
+  if (winner !== null || !moves) button('Back', () => { mode = ''; moves = ''; winner = null; show(); status(); });
+}
+function start(how) {
+  mode = how;
+  me = 0;
+  moves = '';
+  winner = null;
+  sent = false;
+  show();
+  status();
+}
+
+/** Draws the board. `fresh` is the column whose top disc has just been dropped. */
+function show(fresh = -1) {
+  const columns = read(moves), line = moves ? lineAt(columns, Number(moves.at(-1))) || [] : [];
+  board.style.gridTemplateColumns = `repeat(${SETTINGS.columns}, auto)`;
+  board.replaceChildren(...columns.map((discs, c) => {
+    const column = document.createElement('button');
+    column.className = 'column';
+    column.setAttribute('aria-label', `Column ${c + 1}, ${discs.length} of ${SETTINGS.rows} full`);
+    for (let r = SETTINGS.rows - 1; r >= 0; r -= 1) {
+      const hole = document.createElement('span'), disc = document.createElement('i');
+      hole.className = 'hole';
+      if (discs[r] !== undefined) disc.className = discs[r] ? 'two' : 'one';
+      if (line.some(([lc, lr]) => lc === c && lr === r)) disc.classList.add('won');
+      if (c === fresh && r === discs.length - 1) {
+        const far = SETTINGS.rows - r;
+        hole.style.overflow = 'visible';
+        disc.classList.add('new');
+        disc.style.setProperty('--from', `calc(var(--size) * ${far})`);
+        disc.style.setProperty('--fall', `${0.12 + far * 0.05}s`);
+        beep(180, 120, 0.12, 0.12 + far * 0.05);
+      }
+      hole.append(disc);
+      column.append(hole);
+    }
+    column.onclick = () => { if (mayMove() && read(moves)[c].length < SETTINGS.rows) play(c); };
+    return column;
+  }));
+}
+function fit() {
+  const size = Math.min((innerWidth - 40) / SETTINGS.columns, (innerHeight - 190) / SETTINGS.rows, 96);
+  document.documentElement.style.setProperty('--size', `${Math.floor(size)}px`);
+}
+addEventListener('resize', fit);
+
+// ---------- Opened through a friend's link ----------
+const match = new URLSearchParams(location.search).get('match') || '';
+fit();
+if (/^\d+$/.test(match) && [...match].every((c) => Number(c) < SETTINGS.columns) && read(match).every((x) => x.length <= SETTINGS.rows)) {
+  mode = 'link';
+  moves = match;
+  me = match.length % 2;
+  const columns = read(moves);
+  if (lineAt(columns, Number(match.at(-1)))) winner = 1 - me;
+  else if (!free(columns).length) winner = 'nobody';
+}
+show();
+status();
+</script>
+</body>
+</html>

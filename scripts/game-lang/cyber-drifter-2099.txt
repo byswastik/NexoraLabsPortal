@@ -1,0 +1,115 @@
+1st | 1.º | 1º | 1. | 1er | 1. | الأول | 1位 | पहला
+2nd | 2.º | 2º | 2. | 2e | 2. | الثاني | 2位 | दूसरा
+3rd | 3.º | 3º | 3. | 3e | 3. | الثالث | 3位 | तीसरा
+4th | 4.º | 4º | 4. | 4e | 4. | الرابع | 4位 | चौथा
+of # | de # | de # | von # | sur # | / # | من # | / # | / #
+Lap | Vuelta | Volta | Runde | Tour | Tur | اللفة | ラップ | चक्कर
+Lap # | Vuelta # | Volta # | Runde # | Tour # | #. tur | اللفة # | ラップ# | चक्कर #
+Lap # / # | Vuelta # / # | Volta # / # | Runde # / # | Tour # / # | Tur # / # | اللفة # / # | ラップ # / # | चक्कर # / #
+Drift points | Puntos de derrape | Pontos de drift | Driftpunkte | Points de dérapage | Drift puanı | نقاط الانزلاق | ドリフトポイント | ड्रिफ़्ट अंक
+Lap time | Vuelta | Volta | Runde | Tour | Tur süresi | زمن اللفة | ラップタイム | चक्कर का समय
+Best lap | Mejor vuelta | Melhor volta | Beste Runde | Meilleur tour | En iyi tur | أفضل لفة | ベストラップ | सबसे तेज़ चक्कर
+Nitro | Nitro | Nitro | Nitro | Nitro | Nitro | نيترو | ニトロ | नाइट्रो
+Hold to steer | Mantén para girar | Segure para virar | Halten zum Lenken | Maintiens pour diriger | Direksiyon için basılı tut | اضغط مطولًا للتوجيه | 長押しでハンドル | मोड़ने के लिए दबाए रखें
+steer | girar | virar | lenken | diriger | direksiyon | توجيه | ハンドル | मोड़ें
+Hold Drift in corners | Mantén Derrape en las curvas | Segure Drift nas curvas | Drift in Kurven halten | Maintiens Drift dans les virages | Virajlarda Drift'e basılı tut | اضغط مطولًا على الانزلاق في المنعطفات | コーナーでドリフトを長押し | मोड़ पर ड्रिफ़्ट दबाए रखें
+Drift | Derrape | Drift | Drift | Drift | Drift | انزلاق | ドリフト | ड्रिफ़्ट
+Five laps against three rivals. Slide through corners to charge your nitro. | Cinco vueltas contra tres rivales. Derrapa en las curvas para cargar el nitro. | Cinco voltas contra três rivais. Derrape nas curvas para carregar o nitro. | Fünf Runden gegen drei Rivalen. Drifte durch Kurven und lade dein Nitro. | Cinq tours contre trois rivaux. Dérape dans les virages pour charger ta nitro. | Üç rakibe karşı beş tur. Nitronu doldurmak için virajlarda kay. | خمس لفات ضد ثلاثة منافسين. انزلق في المنعطفات لتشحن النيترو. | 3台のライバルと5周勝負。コーナーで滑ってニトロをためよう。 | तीन राइवल कारों से पाँच चक्कर। नाइट्रो भरने के लिए मोड़ों पर फिसलें।
+Track | Pista | Pista | Strecke | Piste | Pist | الحلبة | コース | ट्रैक
+Canyon | Cañón | Cânion | Canyon | Canyon | Kanyon | الوادي | 渓谷 | घाटी
+Alpine | Alpes | Alpes | Alpen | Alpes | Alpler | الجبال | 山岳 | पहाड़
+Harbor | Puerto | Porto | Hafen | Port | Liman | الميناء | 港 | बंदरगाह
+Vineyard | Viñedo | Vinhedo | Weinberg | Vignoble | Bağ | الكروم | ぶどう園 | अंगूर का बाग
+Salt Flats | Salar | Salar | Salzwüste | Désert de sel | Tuz çölü | السهول المالحة | 塩湖 | नमक का मैदान
+Night Docks | Muelle nocturno | Docas à noite | Nachthafen | Quais de nuit | Gece rıhtımı | أرصفة الليل | 夜の埠頭 | रात की गोदी
+Canyon Loops | Curvas del Cañón | Voltas do Cânion | Canyon-Schleifen | Boucles du Canyon | Kanyon Turları | حلقات الوادي | 渓谷ループ | घाटी के घुमाव
+Alpine Switchbacks | Zigzag Alpino | Zigue-zague Alpino | Alpen-Serpentinen | Lacets Alpins | Alp Virajları | منعطفات الجبال | 山岳つづら折り | पहाड़ी घुमावदार रास्ता
+Harbor Chicane | Chicane del Puerto | Chicane do Porto | Hafen-Schikane | Chicane du Port | Liman Şikanı | منعرج الميناء | 港シケイン | बंदरगाह का चकमा
+Vineyard Esses | Eses del Viñedo | Esses do Vinhedo | Weinberg-S-Kurven | S du Vignoble | Bağ Virajları | منحنيات الكروم | ぶどう園S字 | बाग के S मोड़
+1st place | 1.er puesto | 1º lugar | 1. Platz | 1re place | 1. sıra | المركز الأول | 1位 | पहला स्थान
+2nd place | 2.º puesto | 2º lugar | 2. Platz | 2e place | 2. sıra | المركز الثاني | 2位 | दूसरा स्थान
+3rd place | 3.er puesto | 3º lugar | 3. Platz | 3e place | 3. sıra | المركز الثالث | 3位 | तीसरा स्थान
+4th place | 4.º puesto | 4º lugar | 4. Platz | 4e place | 4. sıra | المركز الرابع | 4位 | चौथा स्थान
+New best time! | ¡Nuevo mejor tiempo! | Novo melhor tempo! | Neue Bestzeit! | Nouveau meilleur temps ! | Yeni en iyi süre! | أفضل وقت جديد! | ベストタイム更新！ | नया रिकॉर्ड समय!
+Change track | Cambiar pista | Trocar pista | Strecke wechseln | Changer de piste | Pist değiştir | تغيير الحلبة | コースを変える | ट्रैक बदलें
+Finish top 3 on | Queda entre los 3 primeros en | Fique entre os 3 primeiros em | Werde Top 3 auf | Termine dans le top 3 sur | İlk 3'e gir: | أنهِ ضمن الثلاثة الأوائل في | 3位以内に入ろう： | टॉप 3 में आएँ:
+Cup: | Copa: | Copa: | Cup: | Coupe : | Kupa: | الكأس: | カップ： | कप:
+Best finish: | Mejor puesto: | Melhor posição: | Bester Platz: | Meilleure place : | En iyi derece: | أفضل مركز: | 最高順位： | सबसे अच्छा स्थान:
+Blue | Azul | Azul | Blau | Bleu | Mavi | الأزرق | 青 | नीला
+Amber | Ámbar | Âmbar | Bernstein | Ambre | Kehribar | الكهرماني | 琥珀 | सुनहरा
+Violet | Violeta | Violeta | Violett | Violet | Mor | البنفسجي | 紫 | बैंगनी
+Tap Nitro to boost | Toca Nitro para acelerar | Toque em Nitro para acelerar | Tippe auf Nitro für Schub | Touche Nitro pour accélérer | Hızlanmak için Nitro'ya dokun | اضغط نيترو للانطلاق | ニトロをタップで加速 | रफ़्तार के लिए नाइट्रो दबाएँ
+Boost! | ¡Turbo! | Turbo! | Schub! | Boost ! | Turbo! | انطلاق! | ブースト！ | बूस्ट!
+Wrong way | Dirección contraria | Contramão | Falsche Richtung | Mauvais sens | Ters yön | اتجاه خاطئ | 逆走 | उल्टी दिशा
+Turn around | Da la vuelta | Dê meia-volta | Umdrehen | Fais demi-tour | Geri dön | استدر | 向きを変えよう | वापस मुड़ें
+Final lap | Última vuelta | Última volta | Letzte Runde | Dernier tour | Son tur | اللفة الأخيرة | 最終ラップ | आखिरी चक्कर
+Last lap | Última vuelta | Última volta | Letzte Runde | Dernier tour | Son tur | اللفة الأخيرة | 最終ラップ | आखिरी चक्कर
+You lead | Vas primero | Você lidera | Du führst | Tu es en tête | Öndesin | أنت في الصدارة | トップに立った | आप सबसे आगे
+Moved up | Has subido | Você subiu | Aufgeholt | Tu gagnes une place | Yükseldin | تقدمت مركزًا | 順位アップ | आगे निकले
+Dropped back | Has bajado | Você caiu | Zurückgefallen | Tu perds une place | Geriledin | تراجعت مركزًا | 順位ダウン | पीछे हुए
+Finish | Meta | Chegada | Ziel | Arrivée | Bitiş | النهاية | ゴール | फ़िनिश
+Podium: | Podio: | Pódio: | Podium: | Podium : | Kürsü: | منصة التتويج: | 表彰台： | टॉप 3:
+Race score | Puntos de carrera | Pontos da corrida | Rennpunkte | Score de course | Yarış skoru | نقاط السباق | レーススコア | रेस का स्कोर
+Race time | Tiempo de carrera | Tempo da corrida | Rennzeit | Temps de course | Yarış süresi | زمن السباق | レースタイム | रेस का समय
+New track open: {0} | Nueva pista: {0} | Nova pista: {0} | Neue Strecke: {0} | Nouvelle piste : {0} | Yeni pist: {0} | حلبة جديدة: {0} | 新コース：{0} | नया ट्रैक खुला: {0}
+You won the last track of the cup | Has ganado la última pista de la copa | Você venceu a última pista da copa | Du hast die letzte Strecke des Cups gewonnen | Tu as gagné la dernière piste de la coupe | Kupanın son pistini kazandın | فزت بآخر حلبة في الكأس | カップの最終コースに勝った | आपने कप का आखिरी ट्रैक जीत लिया
+Finish top 3 to open {0} | Queda entre los 3 primeros para abrir {0} | Fique entre os 3 primeiros para abrir {0} | Werde Top 3, um {0} zu öffnen | Termine dans le top 3 pour ouvrir {0} | {0} için ilk 3'e gir | أنهِ ضمن الثلاثة الأوائل لفتح {0} | 3位以内で{0}が開く | {0} खोलने के लिए टॉप 3 में आएँ
+Finish first for three stars | Gana para conseguir tres estrellas | Chegue em primeiro para ganhar três estrelas | Werde Erster für drei Sterne | Termine premier pour trois étoiles | Üç yıldız için birinci ol | احصل على المركز الأول لثلاث نجوم | 1位で星3つ | तीन तारों के लिए पहला आएँ
+New best time on this track | Nuevo mejor tiempo en esta pista | Novo melhor tempo nesta pista | Neue Bestzeit auf dieser Strecke | Nouveau meilleur temps sur cette piste | Bu pistte yeni en iyi süre | أفضل وقت جديد على هذه الحلبة | このコースのベストタイム更新 | इस ट्रैक पर नया रिकॉर्ड समय
+Next track | Siguiente pista | Próxima pista | Nächste Strecke | Piste suivante | Sonraki pist | الحلبة التالية | 次のコース | अगला ट्रैक
+Race again | Correr otra vez | Correr de novo | Noch ein Rennen | Refaire la course | Tekrar yarış | اسباق مجددًا | もう一度レース | फिर रेस लगाएँ
+New best time and score! | ¡Nuevo récord de tiempo y puntos! | Novo recorde de tempo e pontos! | Neue Bestzeit und Bestwert! | Record de temps et de score ! | Yeni en iyi süre ve skor! | أفضل وقت ونتيجة جديدان! | タイムもスコアも更新！ | समय और स्कोर, दोनों का नया रिकॉर्ड!
+New track open: | Nueva pista: | Nova pista: | Neue Strecke: | Nouvelle piste : | Yeni pist: | حلبة جديدة: | 新コース： | नया ट्रैक खुला:
+Finish top 3 to open | Queda entre los 3 primeros para abrir | Fique entre os 3 primeiros para abrir | Werde Top 3 für | Termine dans le top 3 pour ouvrir | İlk 3'e girerek aç: | أنهِ ضمن الثلاثة الأوائل لفتح | 3位以内で開く： | खोलने के लिए टॉप 3 में आएँ:
+Finish top 3 on {0} to open {1} | Queda entre los 3 primeros en {0} para abrir {1} | Fique entre os 3 primeiros em {0} para abrir {1} | Werde Top 3 auf {0}, um {1} zu öffnen | Termine dans le top 3 sur {0} pour ouvrir {1} | {1} için {0} pistinde ilk 3'e gir | أنهِ ضمن الثلاثة الأوائل في {0} لفتح {1} | {0}で3位以内に入ると{1}が開く | {0} पर टॉप 3 में आएँ और {1} खोलें
+{0} · lap # of # | {0} · vuelta # de # | {0} · volta # de # | {0} · Runde # von # | {0} · tour # sur # | {0} · tur #/# | {0} · اللفة # من # | {0}・ラップ#/# | {0} · चक्कर # / #
+Canyon Sandstorm | Tormenta del Cañón | Tempestade do Cânion | Canyon-Sandsturm | Tempête du Canyon | Kanyon Fırtınası | عاصفة الوادي | キャニオン砂嵐 | घाटी की आँधी
+Alpine Ice | Hielo Alpino | Gelo Alpino | Alpen-Eis | Glace Alpine | Alp Buzu | جليد الألب | アルプスの氷 | पहाड़ की बर्फ़
+Harbor Rain | Lluvia del Puerto | Chuva do Porto | Hafen-Regen | Pluie du Port | Liman Yağmuru | مطر الميناء | 雨のハーバー | बंदरगाह की बारिश
+Vineyard Fog | Niebla del Viñedo | Neblina do Vinhedo | Weinberg-Nebel | Brouillard du Vignoble | Bağ Sisi | ضباب الكروم | 霧のブドウ畑 | बाग का कोहरा
+Salt Moonlight | Luna del Salar | Luar do Salar | Salzwüsten-Mondlicht | Clair de Lune du Sel | Tuz Çölü Mehtabı | قمر الملح | 月夜の塩湖 | नमक पर चाँदनी
+Docks Downpour | Aguacero del Muelle | Temporal das Docas | Hafen-Wolkenbruch | Déluge des Quais | Rıhtım Sağanağı | سيول الأرصفة | 豪雨の埠頭 | गोदी की मूसलाधार
+Sunset Cup | Copa Ocaso | Copa Pôr do Sol | Sonnen-Cup | Coupe Crépuscule | Gün Batımı Kupası | كأس الغروب | サンセットカップ | सनसेट कप
+Storm Cup | Copa Tormenta | Copa Tempestade | Sturm-Cup | Coupe Tempête | Fırtına Kupası | كأس العاصفة | ストームカップ | स्टॉर्म कप
+Car: {0} | Coche: {0} | Carro: {0} | Auto: {0} | Voiture : {0} | Araba: {0} | السيارة: {0} | 車：{0} | कार: {0}
+You won a new car: {0} | Ganaste un coche nuevo: {0} | Você ganhou um carro novo: {0} | Du hast ein neues Auto gewonnen: {0} | Tu as gagné une nouvelle voiture : {0} | Yeni bir araba kazandın: {0} | ربحت سيارة جديدة: {0} | 新しい車を手に入れた：{0} | आपने नई कार जीती: {0}
+Finish top 3 on two tracks to win a second car | Queda entre los 3 primeros en dos pistas para ganar otro coche | Fique entre os 3 primeiros em duas pistas para ganhar outro carro | Werde auf zwei Strecken Erster bis Dritter und gewinn ein zweites Auto | Finis dans les 3 premiers sur deux pistes pour gagner une deuxième voiture | İkinci arabayı kazanmak için iki pistte ilk 3'e gir | أنهِ ضمن الثلاثة الأوائل في حلبتين لتربح سيارة ثانية | 2つのコースで3位以内に入ると2台目がもらえる | दूसरी कार के लिए दो ट्रैक पर टॉप 3 में आएँ
+Good at everything | Buena en todo | Bom em tudo | In allem gut | Bonne partout | Her konuda iyi | جيدة في كل شيء | なんでもこなす | हर चीज़ में अच्छी
+Holds the road and does not mind gravel | Se agarra bien y no teme la grava | Agarra bem e não teme o cascalho | Liegt satt auf der Straße, auch im Kies | Tient la route et se moque du gravier | Yola tutunur, çakıldan çekinmez | تتشبث بالطريق ولا يضرها الحصى | 路面をつかみ、砂利も平気 | सड़क पर पकड़ मज़बूत, बजरी से डर नहीं
+Drifting fills its nitro fastest | Derrapar llena su nitro más rápido | O drift enche o nitro mais rápido | Driften füllt sein Nitro am schnellsten | La glisse remplit son nitro le plus vite | Drift nitrosunu en hızlı doldurur | الانزلاق يملأ نيتروها أسرع | ドリフトでニトロが一番早くたまる | ड्रिफ़्ट से नाइट्रो सबसे जल्दी भरता है
+The fastest, and it slides easily | El más rápido, y resbala con facilidad | O mais rápido, e derrapa fácil | Das schnellste, und es rutscht leicht | La plus rapide, et elle glisse facilement | En hızlısı ama kolay kayar | الأسرع، وتنزلق بسهولة | 一番速いが滑りやすい | सबसे तेज़, और आसानी से फिसलती है
+A champion in every way | Un campeón en todo | Um campeão em tudo | Ein Meister in allem | Une championne sur tous les plans | Her bakımdan şampiyon | بطلة في كل شيء | すべてが一流 | हर मायने में चैंपियन
+Gust | Ráfaga | Rajada | Windstoß | Rafale | Rüzgâr | هبة ريح | 突風 | झोंका
+From the left | Por la izquierda | Da esquerda | Von links | De la gauche | Soldan | من اليسار | 左から | बाईं ओर से
+From the right | Por la derecha | Da direita | Von rechts | De la droite | Sağdan | من اليمين | 右から | दाईं ओर से
+2 players | 2 jugadores | 2 jogadores | 2 Spieler | 2 joueurs | 2 oyuncu | لاعبان | 2人で対戦 | 2 खिलाड़ी
+Player 1 | Jugador 1 | Jogador 1 | Spieler 1 | Joueur 1 | 1. oyuncu | اللاعب 1 | プレイヤー1 | खिलाड़ी 1
+Player 2 | Jugador 2 | Jogador 2 | Spieler 2 | Joueur 2 | 2. oyuncu | اللاعب 2 | プレイヤー2 | खिलाड़ी 2
+Player 1 wins | Gana el jugador 1 | O jogador 1 venceu | Spieler 1 gewinnt | Le joueur 1 gagne | 1. oyuncu kazandı | فاز اللاعب 1 | プレイヤー1の勝ち | खिलाड़ी 1 की जीत
+Player 2 wins | Gana el jugador 2 | O jogador 2 venceu | Spieler 2 gewinnt | Le joueur 2 gagne | 2. oyuncu kazandı | فاز اللاعب 2 | プレイヤー2の勝ち | खिलाड़ी 2 की जीत
+drift | derrapar | derrapar | driften | déraper | kay | انزلاق | ドリフト | ड्रिफ़्ट
+nitro | nitro | nitro | Nitro | nitro | nitro | نيترو | ニトロ | नाइट्रो
+Hold both sides to drift | Mantén ambos lados para derrapar | Segure os dois lados para derrapar | Beide Seiten halten zum Driften | Maintiens les deux côtés pour déraper | Kaymak için iki yanı basılı tut | اضغط على الجانبين معًا للانزلاق | 左右を同時に長押しでドリフト | ड्रिफ़्ट के लिए दोनों ओर दबाए रखें
+Whoever is behind fills their nitro faster | Quien va detrás llena antes su nitro | Quem está atrás enche o nitro mais rápido | Wer hinten liegt, füllt sein Nitro schneller | Celui qui est derrière remplit son nitro plus vite | Geride kalan nitrosunu daha hızlı doldurur | المتأخر يملأ النيترو أسرع | 後ろのプレイヤーはニトロが早くたまる | जो पीछे है, उसका नाइट्रो जल्दी भरता है
+Rematch | Revancha | Revanche | Revanche | Revanche | Rövanş | مباراة إعادة | 再戦 | फिर मुकाबला
+Link copied. Send it to a friend. | Enlace copiado. Envíaselo a un amigo. | Link copiado. Mande para um amigo. | Link kopiert. Schick ihn einem Freund. | Lien copié. Envoie-le à un ami. | Bağlantı kopyalandı. Bir arkadaşına gönder. | تم نسخ الرابط. أرسله إلى صديق. | リンクをコピーしました。友だちに送ろう。 | लिंक कॉपी हो गया। किसी दोस्त को भेजें।
+The link could not be copied | No se pudo copiar el enlace | Não deu para copiar o link | Der Link ließ sich nicht kopieren | Le lien n'a pas pu être copié | Bağlantı kopyalanamadı | تعذّر نسخ الرابط | リンクをコピーできませんでした | लिंक कॉपी नहीं हो सका
+Time trial | Contrarreloj | Contra o relógio | Zeitfahren | Contre-la-montre | Zamana karşı | ضد الساعة | タイムアタック | टाइम ट्रायल
+Race the ghost | Correr contra el fantasma | Correr contra o fantasma | Gegen den Geist fahren | Affronter le fantôme | Hayaletle yarış | سابق الشبح | ゴーストと勝負 | भूत से रेस
+A friend drove a lap in #s. Can you beat their ghost? | Tu amigo dio una vuelta en # s. ¿Puedes ganarle a su fantasma? | Um amigo fez uma volta em # s. Você vence o fantasma dele? | Eine Runde in # s: So schnell war dein Freund. Schlägst du den Geist? | Un ami a bouclé un tour en # s. Peux-tu battre son fantôme ? | Bir arkadaşın # sn'de bir tur attı. Hayaletini geçebilir misin? | أكمل صديقك لفة في # ث. هل تهزم شبحه؟ | 友だちのラップは#秒。ゴーストに勝てる？ | दोस्त ने # सेकंड में चक्कर लगाया। उसके भूत को हरा सकते हैं?
+You beat the ghost | Le ganaste al fantasma | Você venceu o fantasma | Geist geschlagen | Tu as battu le fantôme | Hayaleti geçtin | هزمت الشبح | ゴーストに勝った | आपने भूत को हरा दिया
+The ghost was faster | El fantasma fue más rápido | O fantasma foi mais rápido | Der Geist war schneller | Le fantôme était plus rapide | Hayalet daha hızlıydı | كان الشبح أسرع | ゴーストのほうが速かった | भूत तेज़ निकला
+Your best lap here | Tu mejor vuelta aquí | Sua melhor volta aqui | Deine beste Runde hier | Ton meilleur tour ici | Buradaki en iyi turun | أفضل لفة لك هنا | ここでのベストラップ | यहाँ आपका सबसे तेज़ चक्कर
+Gold lap: under #s | Vuelta de oro: menos de # s | Volta de ouro: abaixo de # s | Goldrunde: unter # s | Tour en or : moins de # s | Altın tur: # sn altı | لفة ذهبية: أقل من # ث | ゴールドラップ：#秒未満 | स्वर्ण: # सेकंड से कम
+Silver lap. Gold is under #s | Vuelta de plata. El oro, con menos de # s | Volta de prata. Ouro abaixo de # s | Silberrunde. Gold gibt es unter # s | Tour en argent. L'or, c'est moins de # s | Gümüş tur. Altın için # sn altı | لفة فضية. الذهب لأقل من # ث | シルバーラップ。ゴールドは#秒未満 | रजत मिला। स्वर्ण: # सेकंड से कम
+Bronze lap. Silver is under #s | Vuelta de bronce. La plata, con menos de # s | Volta de bronze. Prata abaixo de # s | Bronzerunde. Silber gibt es unter # s | Tour en bronze. L'argent, c'est moins de # s | Bronz tur. Gümüş için # sn altı | لفة برونزية. الفضة لأقل من # ث | ブロンズラップ。シルバーは#秒未満 | कांस्य मिला। रजत: # सेकंड से कम
+Bronze is under #s | El bronce, con menos de # s | Bronze abaixo de # s | Bronze gibt es unter # s | Le bronze, c'est moins de # s | Bronz için # sn altı | البرونز لأقل من # ث | ブロンズは#秒未満 | कांस्य: # सेकंड से कम
+Friend's lap | Vuelta del amigo | Volta do amigo | Runde des Freundes | Tour de l'ami | Arkadaşının turu | لفة الصديق | 友だちのラップ | दोस्त का चक्कर
+Before | Antes | Antes | Vorher | Avant | Önceki | سابقًا | これまで | पहले
+Laps | Vueltas | Voltas | Runden | Tours | Turlar | اللفات | 各ラップ | चक्कर
+Send your ghost: a friend races it on their own screen | Envía tu fantasma: un amigo corre contra él en su pantalla | Envie seu fantasma: um amigo corre contra ele na tela dele | Schick deinen Geist: Ein Freund fährt am eigenen Gerät gegen ihn | Envoie ton fantôme : un ami court contre lui sur son écran | Hayaletini gönder: arkadaşın kendi ekranında onunla yarışsın | أرسل شبحك: يسابقه صديقك على شاشته | ゴーストを送ろう。友だちが自分の画面で競走できる | अपना भूत भेजें: दोस्त अपनी स्क्रीन पर उससे रेस लगाएगा
+Send my ghost | Enviar mi fantasma | Enviar meu fantasma | Meinen Geist senden | Envoyer mon fantôme | Hayaletimi gönder | أرسل شبحي | ゴーストを送る | मेरा भूत भेजें
+Drive again | Otra vez | Correr de novo | Noch mal fahren | Rouler encore | Tekrar sür | قُد من جديد | もう一度走る | फिर चलाएँ
+Can you beat my ghost? | ¿Puedes ganarle a mi fantasma? | Você vence o meu fantasma? | Schlägst du meinen Geist? | Peux-tu battre mon fantôme ? | Hayaletimi geçebilir misin? | هل تهزم شبحي؟ | 私のゴーストに勝てる？ | मेरे भूत को हरा सकते हो?
+{0} drove the fastest lap here in #s. Can you beat their ghost? | {0} dio aquí la vuelta más rápida: # s. ¿Superas a su fantasma? | {0} fez a volta mais rápida daqui: # s. Você vence o fantasma? | {0} fuhr hier die schnellste Runde: # s. Schlägst du den Geist? | {0} a bouclé le tour le plus rapide ici : # s. Tu bats son fantôme ? | Buradaki en hızlı tur {0}: # s. Hayaletini geçebilir misin? | {0} صاحب أسرع لفة هنا: # ث. هل تتغلب على شبحه؟ | ここの最速ラップは{0}の#秒。ゴーストに勝てる？ | यहाँ सबसे तेज़ चक्कर {0} का है: # सेकंड। उनके भूत को हरा सकते हैं?
+Record | Récord | Recorde | Rekord | Record | Rekor | الرقم القياسي | 記録 | रिकॉर्ड

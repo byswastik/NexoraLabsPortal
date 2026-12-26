@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Balloon Words</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #7cc7ee; color: #15323a; font: 700 17px system-ui, sans-serif; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+  body { display: flex; flex-direction: column; }
+  canvas { flex: 1; min-height: 0; width: 100%; }
+  #word { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; padding: 4px 8px 10px; }
+  #word span { min-width: 27px; height: 36px; border-bottom: 4px solid #15323a; font-size: 26px; line-height: 36px; text-align: center; }
+  #word .late { color: #d63b3b; }
+  #keys { display: grid; grid-template-columns: repeat(8, minmax(0, 1fr)); gap: 6px; width: min(100% - 16px, 620px); margin: 0 auto 10px; }
+  @media (orientation: landscape) { #keys { grid-template-columns: repeat(12, minmax(0, 1fr)); } }
+  button { min-height: 44px; border: 0; border-radius: 10px; background: #fff; color: inherit; font: inherit; font-size: 19px; cursor: pointer; }
+  button:disabled { opacity: 0.35; }
+  .yes:disabled { background: #7ddc8a; opacity: 1; }
+  #next { grid-column: 1 / -1; background: #ffd24a; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="word" aria-live="polite"></div>
+<div id="keys"></div>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  balloons: 6, // so many wrong letters are allowed
+  keys: 24, // letters to choose from: all of the word, and some that are not in it
+  points: 100, // for a word, and 20 for every balloon left
+  colors: ['#ff6b6b', '#ffa94d', '#ffd43b', '#69db7c', '#4dabf7', '#b197fc']
+};
+const TOPICS = [
+  ['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA'],
+  ['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS'],
+  ['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR'],
+  ['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS'],
+  ['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND'],
+  ['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE'],
+  ['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY'],
+  ['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']
+];
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+const any = (list) => list[Math.floor(Math.random() * list.length)];
+// Letters as a reader counts them: a sign that hangs on another one belongs to it
+const letters = (word) => (window.Intl?.Segmenter ? [...new Intl.Segmenter().segment(word)].map((s) => s.segment) : [...word]);
+let topic = '', word = [], open = [], left = 0, row = 0, score = 0, best = 0, state = 'play', said = [], fall = 0, bits = [], keys = {};
+try { best = Number(localStorage.getItem('balloonWordsBest')) || 0; } catch (e) { /* no storage */ }
+
+function newWord() {
+  if (state === 'lost') { score = row = 0; said = []; }
+  const all = TOPICS.flatMap(([name, words]) => words.split(' ').map((w) => [name, w])).filter(([, w]) => !said.includes(w));
+  const [name, next] = any(all.length ? all : TOPICS.map(([n, words]) => [n, words.split(' ')[0]]));
+  said.push(next);
+  topic = name;
+  word = letters(next);
+  open = word.map(() => false);
+  left = SETTINGS.balloons;
+  state = 'play';
+  fall = 0;
+  const choice = new Set(word), others = [...new Set(TOPICS.flatMap(([, words]) => letters(words.replaceAll(' ', ''))))].sort(() => Math.random() - 0.5);
+  for (const c of others) if (choice.size < SETTINGS.keys) choice.add(c);
+  find('keys').textContent = '';
+  keys = {};
+  for (const c of [...choice].sort((a, b) => a.localeCompare(b))) {
+    const b = document.createElement('button');
+    b.textContent = c;
+    b.onclick = () => press(c);
+    keys[c] = b;
+    find('keys').append(b);
+  }
+  show();
+}
+function show() {
+  find('word').textContent = '';
+  word.forEach((c, i) => {
+    const s = document.createElement('span');
+    s.textContent = open[i] || state === 'lost' ? c : '';
+    if (!open[i]) s.className = 'late';
+    find('word').append(s);
+  });
+}
+function press(c) {
+  const b = keys[c];
+  if (!b || b.disabled || state !== 'play') return;
+  b.disabled = true;
+  if (word.includes(c)) {
+    b.className = 'yes';
+    word.forEach((x, i) => { if (x === c) open[i] = true; });
+    beep(440, 660, 0.12);
+    if (open.every(Boolean)) end(true);
+  } else {
+    left -= 1;
+    const [x, y] = balloon(left);
+    for (let i = 0; i < 14; i += 1) bits.push({ x, y, vx: (Math.random() - 0.5) * 300, vy: (Math.random() - 0.7) * 260, left: 0.7, color: SETTINGS.colors[left] });
+    beep(900, 120, 0.12);
+    if (!left) end(false);
+  }
+  show();
+}
+function end(won) {
+  state = won ? 'won' : 'lost';
+  row = won ? row + 1 : row;
+  if (won) score += SETTINGS.points + left * 20;
+  window.NexoraCartridge?.reportScore(score);
+  if (score > best) { best = score; try { localStorage.setItem('balloonWordsBest', best); } catch (e) { /* no storage */ } }
+  if (won) [523, 659, 784].forEach((f, n) => setTimeout(beep, n * 110, f, f, 0.25)); else beep(400, 60, 0.8);
+  const b = document.createElement('button');
+  b.id = 'next';
+  b.textContent = won ? 'Next word' : 'Play again';
+  b.onclick = newWord;
+  find('keys').textContent = '';
+  find('keys').append(b);
+  b.focus();
+}
+addEventListener('keydown', (e) => { const c = e.key.toLocaleUpperCase(document.documentElement.lang); if (keys[c] || keys[e.key]) press(keys[c] ? c : e.key); });
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- Drawing: a hedgehog in a basket under its balloons ----------
+let W = 0, H = 0, size = 1, last = 0;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1), box = canvas.getBoundingClientRect();
+  W = box.width;
+  H = box.height;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  size = Math.min(W / 330, H / 300);
+}
+const height = () => H * 0.68 + (SETTINGS.balloons - left) * 9 * size + Math.sin(last / 700) * 5 * size + fall - (state === 'won' ? 14 * size : 0);
+/** Where a balloon flies: three behind, three before them */
+function balloon(i) {
+  return [W / 2 + (i % 3 - 1) * 52 * size + (i > 2 ? 0 : 14 * size) + Math.sin(last / 900 + i) * 4 * size, height() - (i > 2 ? 118 : 158) * size + Math.abs(i % 3 - 1) * 14 * size];
+}
+function ball(x, y, a, b, color) { g.fillStyle = color; g.beginPath(); g.ellipse(x, y, a * size, b * size, 0, 0, 7); g.fill(); }
+function words(text, y, px) { g.font = `800 ${px * size}px system-ui, sans-serif`; g.textAlign = 'center'; g.fillStyle = '#ffffff'; g.strokeStyle = '#15506e'; g.lineWidth = px * size * 0.16; g.lineJoin = 'round'; g.strokeText(text, W / 2, y); g.fillText(text, W / 2, y); }
+function draw() {
+  const sky = g.createLinearGradient(0, 0, 0, H), x = W / 2, y = height();
+  sky.addColorStop(0, '#3f97dd');
+  sky.addColorStop(1, '#7cc7ee');
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 7; i += 1) { const cx = (i * 233 + last / (40 + i * 9)) % (W + 160) - 80, cy = H * (0.1 + (i * 0.37) % 0.8); for (const [dx, dy, r] of [[0, 0, 24], [-22, 6, 16], [22, 7, 17]]) ball(cx + dx * size, cy + dy * size, r * 1.3, r * 0.7, '#a9d8f3'); }
+  g.strokeStyle = '#15323a90';
+  g.lineWidth = 1.4 * size;
+  for (let i = 0; i < left; i += 1) { const [bx, by] = balloon(i); g.beginPath(); g.moveTo(bx, by + 30 * size); g.quadraticCurveTo(bx, y - 40 * size, x + (i % 3 - 1) * 20 * size, y - 6 * size); g.stroke(); }
+  for (let i = 0; i < left; i += 1) { const [bx, by] = balloon(i); ball(bx, by, 25, 30, SETTINGS.colors[i]); ball(bx, by + 31 * size, 5, 3, SETTINGS.colors[i]); ball(bx - 8 * size, by - 11 * size, 6, 9, '#ffffff70'); }
+  // The hedgehog
+  g.fillStyle = '#6b4a33';
+  g.beginPath();
+  for (let i = 0; i <= 18; i += 1) { const a = Math.PI + i / 18 * Math.PI, r = (i % 2 ? 34 : 27) * size; g.lineTo(x + Math.cos(a) * r, y + 4 * size + Math.sin(a) * r); }
+  g.fill();
+  ball(x, y, 19, 17, '#f0cfa5');
+  for (const k of [-1, 1]) { ball(x + k * 7 * size, y - 4 * size, 3, state === 'lost' ? 4 : 3.4, '#1c1410'); ball(x + k * 12 * size, y + 3 * size, 3.4, 2.2, '#f2a08c'); }
+  ball(x, y + 1 * size, 3.6, 3, '#1c1410');
+  g.fillStyle = '#c98a4b';
+  g.fillRect(x - 30 * size, y + 8 * size, 60 * size, 30 * size);
+  g.fillStyle = '#a86d33';
+  for (let k = 0; k < 3; k += 1) g.fillRect(x - 30 * size, y + (8 + k * 11) * size, 60 * size, 3 * size);
+  for (const b of bits) { g.globalAlpha = Math.max(0, b.left); ball(b.x, b.y, 4, 4, b.color); g.globalAlpha = 1; }
+  words(topic, 34 * size, 26);
+  words(state === 'lost' ? score >= best && score ? 'New best!' : `Best ${best}` : score ? `${score}` : '', 62 * size, 20);
+}
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  if (state === 'lost') fall = Math.min(H, fall + (120 + fall * 3) * dt);
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 500 * dt; b.left -= dt; }
+  bits = bits.filter((b) => b.left > 0);
+  if (Math.abs(canvas.getBoundingClientRect().height - H) > 1) resize();
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+newWord();
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

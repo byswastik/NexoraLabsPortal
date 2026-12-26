@@ -235,8 +235,8 @@ function testComponents() {
   console.log('\n--- MODULE 3: PORTAL COMPONENTS & TRACK 1 ARCHITECTURE CHECK ---');
   const components = [
     'Header', 'Sidebar', 'MobileNav', 'GameCard', 'Toast', 'PwaPrompt', 
-    'CommandPalette', 'TouchController', 'DailyQuestsModal', 'Leaderboard', 
-    'Reviews', 'ShareCardModal', 'NextGameDrawer'
+    'CommandPalette', 'DailyQuestsModal', 'Leaderboard', 
+    'ShareCardModal'
   ];
 
   components.forEach(comp => {
@@ -260,15 +260,11 @@ function testComponents() {
   assert(sdkCode.includes('levelComplete'), 'NexoraSDK v2.0 implements levelComplete telemetry');
   assert(sdkCode.includes('setSeed') && sdkCode.includes('random'), 'NexoraSDK v2.0 implements Mulberry32 seeded PRNG');
 
-  const drawerCode = fs.readFileSync(path.join(rootDir, 'portal/components/NextGameDrawer.js'), 'utf8');
-  assert(!drawerCode.includes('Auto-launching in'), 'NextGameDrawer removed hostile auto-redirect countdown');
-
   const shareCode = fs.readFileSync(path.join(rootDir, 'portal/components/ShareCardModal.js'), 'utf8');
   assert(shareCode.includes('createChallengeUrl') && shareCode.includes('parseChallengeFromUrl'), 'ShareCardModal supports stateless ?challenge= URLs');
 
   const playerCode = fs.readFileSync(path.join(rootDir, 'portal/pages/GamePlayer.js'), 'utf8');
   assert(playerCode.includes('challenge-mode-banner'), 'GamePlayer renders Challenge Mode banner');
-  assert(playerCode.includes('speedrun-hud-overlay'), 'GamePlayer renders Millisecond Speedrun Split Timer HUD');
   assert(playerCode.includes('QuestManager.recordPlayTime'), 'GamePlayer wires playtime heartbeat to QuestManager');
   assert(!/id=["']mobile-fs-prompt["']/.test(playerCode), 'GamePlayer removed overlapping #mobile-fs-prompt pill (P0-5)');
 
@@ -367,9 +363,7 @@ function testStylesAndPwa() {
     'portal/components/DailyQuestsModal.js',
     'portal/components/PwaPrompt.js',
     'portal/components/ShareCardModal.js',
-    'portal/components/Leaderboard.js',
-    'portal/components/Reviews.js',
-    'portal/components/NextGameDrawer.js'
+    'portal/components/Leaderboard.js'
   ];
 
   const inlineStyleOffenders = [];
@@ -406,7 +400,7 @@ function testStylesAndPwa() {
   if (fs.existsSync(swPath)) {
     const swCode = fs.readFileSync(swPath, 'utf8');
     assert(swCode.includes('PRECACHE_ALL_GAMES'), 'sw.js supports PRECACHE_ALL_GAMES for 100% offline play');
-    assert(!/og-image\.png|icon-512\.png|icon-maskable-512\.png|manifest\.json|nexora-audio\.js|nexora-juice\.js|nexora-touch\.js|rapier3d-compat\.mjs/.test(swCode),
+    assert(!/og-image\.jpg|icon-512\.png|icon-maskable-512\.png|manifest\.json|nexora-audio\.js|nexora-juice\.js|nexora-touch\.js|rapier3d-compat\.mjs/.test(swCode),
       'sw.js precache excludes bloated og-image/512px icons, manifest.json, rapier3d, and dead shared modules');
   }
 }

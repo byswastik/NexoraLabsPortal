@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Sort the Shapes</title>
+<style>
+  body { margin: 0; min-height: 100vh; font-family: sans-serif; background: #fdf6e3; color: #333; text-align: center; overflow: hidden; }
+  .row { display: flex; justify-content: center; gap: 14px; margin: 18px 0; }
+  .shape { width: 74px; height: 74px; cursor: grab; }
+  .circle { background: #e76f51; border-radius: 50%; }
+  .square { background: #2a9d8f; }
+  .bin { width: 120px; height: 120px; border: 4px dashed #999; border-radius: 14px; }
+  .bin.over { border-color: #e9c46a; background: #fff3d0; }
+</style>
+</head>
+<body>
+<h1>Sort the Shapes</h1>
+<p>Drag every shape into its box. Left: <span id="left">2</span></p>
+<div class="row" id="tray">
+  <div class="shape circle" draggable="true" data-kind="circle"></div>
+  <div class="shape square" draggable="true" data-kind="square"></div>
+</div>
+<div class="row">
+  <div class="bin" data-kind="circle">Circles</div>
+  <div class="bin" data-kind="square">Squares</div>
+</div>
+<script>
+let held = null;
+document.querySelectorAll('.shape').forEach((s) => {
+  s.addEventListener('dragstart', (e) => { held = s; e.dataTransfer.setData('text/plain', s.dataset.kind); });
+  s.addEventListener('dragend', () => { held = null; });
+});
+document.querySelectorAll('.bin').forEach((b) => {
+  b.addEventListener('dragover', (e) => { e.preventDefault(); b.classList.add('over'); });
+  b.addEventListener('dragleave', () => b.classList.remove('over'));
+  b.addEventListener('drop', (e) => {
+    e.preventDefault();
+    b.classList.remove('over');
+    if (e.dataTransfer.getData('text/plain') === b.dataset.kind) { b.appendChild(held); document.getElementById('left').textContent = document.querySelectorAll('#tray .shape').length; }
+  });
+});
+</script>
+</body>
+</html>

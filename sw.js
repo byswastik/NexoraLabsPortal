@@ -15,6 +15,7 @@ const SHELL_CACHE = `nexora-shell-${SHELL_VERSION}`;
 const SHARED_CACHE = 'nexora-shared-v2';
 const GAMES_CACHE = 'nexora-games-v1';
 const THUMBS_CACHE = 'nexora-thumbs-v1';
+const SHARE_CACHE = 'nexora-share-v1';
 
 const PRECACHE_SHELL = [
   '/',
@@ -37,96 +38,56 @@ const PRECACHE_SHELL = [
   '/portal/styles/main.css'
 ];
 
-const PRECACHE_SHARED = [
-  '/games/shared/nexora-sdk.js',
-  '/games/shared/protocol.js',
-  '/games/shared/nexora-engine.js',
-  '/games/shared/nexora-game-ui.css',
-  '/games/shared/vendor/matter.min.js',
-  '/vendor/three.module.min.js',
-  '/vendor/GLTFLoader.js',
-  '/vendor/pixi.min.mjs',
-  '/vendor/rapier2d-compat.mjs'
-];
-
-const PRECACHE_THUMBS = [
-  '/thumbs/cyber-drifter-2099.webp',
-  '/thumbs/cyber-drifter-2099-lg.webp',
-  '/thumbs/cyber-rogue.webp',
-  '/thumbs/cyber-rogue-lg.webp',
-  '/thumbs/draw-to-smash.webp',
-  '/thumbs/draw-to-smash-lg.webp',
-  '/thumbs/glitch-dungeon.webp',
-  '/thumbs/glitch-dungeon-lg.webp',
-  '/thumbs/grid-overload.webp',
-  '/thumbs/grid-overload-lg.webp',
-  '/thumbs/laser-path.webp',
-  '/thumbs/laser-path-lg.webp',
-  '/thumbs/neon-chess.webp',
-  '/thumbs/neon-chess-lg.webp',
-  '/thumbs/neon-drift-3d.webp',
-  '/thumbs/neon-drift-3d-lg.webp',
-  '/thumbs/neon-knight.webp',
-  '/thumbs/neon-knight-lg.webp',
-  '/thumbs/pixel-gridiron.webp',
-  '/thumbs/pixel-gridiron-lg.webp',
-  '/thumbs/quantum-pinball.webp',
-  '/thumbs/quantum-pinball-lg.webp',
-  '/thumbs/retro-blocks.webp',
-  '/thumbs/retro-blocks-lg.webp',
-  '/thumbs/stickman-rope.webp',
-  '/thumbs/stickman-rope-lg.webp',
-  '/thumbs/synthwave-tennis.webp',
-  '/thumbs/synthwave-tennis-lg.webp',
-  '/thumbs/water-sort.webp',
-  '/thumbs/water-sort-lg.webp',
-  '/thumbs/word-block.webp',
-  '/thumbs/word-block-lg.webp'
-];
-
-const PRECACHE_GAME_ASSETS = [
-  '/games/active/cyber-drifter-2099/index.html',
-  '/games/active/cyber-rogue/index.html',
-  '/games/active/draw-to-smash/index.html',
-  '/games/active/draw-to-smash/smash-rapier2d.mjs',
-  '/games/active/glitch-dungeon/index.html',
-  '/games/active/grid-overload/index.html',
-  '/games/active/laser-path/index.html',
-  '/games/active/neon-chess/index.html',
-  '/games/active/neon-drift-3d/index.html',
-  '/games/active/neon-drift-3d/touge-webgl.mjs',
-  '/games/active/neon-drift-3d/assets/ae86-coupe.glb',
-  '/games/active/neon-drift-3d/assets/alpine-props.glb',
-  '/games/active/neon-drift-3d/assets/gt-proto.glb',
-  '/games/active/neon-knight/index.html',
-  '/games/active/neon-knight/aegis-pixi.mjs',
-  '/games/active/pixel-gridiron/index.html',
-  '/games/active/quantum-pinball/index.html',
-  '/games/active/retro-blocks/index.html',
-  '/games/active/stickman-rope/index.html',
-  '/games/active/synthwave-tennis/index.html',
-  '/games/active/water-sort/index.html',
-  '/games/active/word-block/index.html'
-];
 
 // ── 1. Install Lifecycle ────────────────────────────────────────────────
+// Only the site itself, about half a megabyte. Games are stored as they are played, or when
+// portal/utils/offlineGames.js asks for them.
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    Promise.all([
-      caches.open(SHELL_CACHE).then((cache) => cache.addAll(PRECACHE_SHELL)),
-      caches.open(SHARED_CACHE).then((cache) => cache.addAll(PRECACHE_SHARED)),
-      caches.open(GAMES_CACHE).then((cache) => cache.addAll(PRECACHE_GAME_ASSETS)),
-      caches.open(THUMBS_CACHE).then((cache) => cache.addAll(PRECACHE_THUMBS))
-    ]).then(() => self.skipWaiting())
+    caches.open(SHELL_CACHE)
+      .then((cache) => cache.addAll(PRECACHE_SHELL))
+      .then(renewSavedGames)
+      .then(() => self.skipWaiting())
   );
 });
+
+// A new release: every saved game file is checked again before the new worker takes over, so a game
+// never meets shared files of another release. Unchanged files cost a header each. When one cannot
+// be fetched, everything stays as it was, which is also one release.
+async function renewSavedGames() {
+  const found = [];
+  for (const name of [SHARED_CACHE, GAMES_CACHE]) {
+    const cache = await caches.open(name);
+    for (const key of await cache.keys()) found.push({ cache, url: typeof key === 'string' ? key : key.url });
+  }
+  try {
+    const queue = [...found];
+    await Promise.all(Array.from({ length: 4 }, async () => {
+      for (let one = queue.shift(); one; one = queue.shift()) {
+        const res = await fetch(one.url, { cache: 'no-cache', credentials: 'same-origin' });
+        if (res.status !== 200 && res.status !== 404) throw new Error(`HTTP ${res.status}`);
+        one.fresh = res.status === 200 ? await stripRedirect(res) : null;
+      }
+    }));
+  } catch (err) {
+    console.warn('[SW] Saved games stay on the last release:', err);
+    return;
+  }
+  for (const { cache, url, fresh } of found) {
+    if (fresh) await cache.put(url, fresh).catch(() => {});
+    else await cache.delete(url);
+  }
+}
 
 // ── 2. Activate Lifecycle: Preserve N-1 Shell Cache While Live Tabs Open & Enable Nav Preload ──
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       if (self.registration && self.registration.navigationPreload) {
-        await self.registration.navigationPreload.enable();
+        // Firefox ends a page's opening when the early request for it fails, before the offline page can
+        // stand in; so there the worker asks for the page itself.
+        const early = self.registration.navigationPreload;
+        await (/Firefox\//.test(self.navigator?.userAgent || '') && early.disable ? early.disable() : early.enable());
       }
       const activeClients = (self.clients && typeof self.clients.matchAll === 'function')
         ? await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
@@ -186,6 +147,51 @@ async function safeCachePut(cacheName, request, response) {
   }
 }
 
+// The page gets its file at once and the copy is written behind its back. Waiting for the copy made
+// every first visit slower. The body is read whole first: with a clone, both ends drink from the same
+// stream, and in Safari a picture could then hang half way.
+async function keepCopy(event, cacheName, key, response) {
+  const body = await response.blob();
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  const again = () => new Response(body, { status: response.status, statusText: response.statusText, headers });
+  event.waitUntil(safeCachePut(cacheName, key, again()));
+  return again();
+}
+
+// A made game's page carries the game's facts of that minute (shared/page-shell.js). The kept copy goes
+// without them: opened a week later, it asks for the facts as they are then.
+async function keepWithoutFacts(event, key, response) {
+  const page = await response.text();
+  const headers = new Headers(response.headers);
+  headers.delete('content-encoding');
+  headers.delete('content-length');
+  const kept = page
+    .replace(/<link rel="preload" as="fetch"[^>]*>\s*/, '')
+    .replace(/<script type="application\/json" id="nexora-early">[\s\S]*?<\/script>\s*/, '');
+  event.waitUntil(safeCachePut(SHELL_CACHE, key, new Response(kept, { status: 200, headers })));
+  return new Response(page, { status: 200, headers });
+}
+
+// Kept until the page that opens next has read it (portal/creator/sharedGame.js)
+async function keepShared(req) {
+  try {
+    // A phone's share names no page it came from; another website may not put games in here
+    if (/^https?:/.test(req.referrer) && new URL(req.referrer).origin !== self.location.origin) return Response.redirect('/', 303);
+    const form = await req.formData();
+    await caches.delete(SHARE_CACHE);
+    const cache = await caches.open(SHARE_CACHE);
+    const files = form.getAll('files').filter((f) => typeof f !== 'string' && f.size > 0 && f.size < 30_000_000).slice(0, 40);
+    for (const [i, file] of files.entries()) {
+      await cache.put(`/share-game/${i}`, new Response(file, { headers: { 'x-file-name': encodeURIComponent(file.name || 'game.html') } }));
+    }
+    const text = String(form.get('text') || form.get('url') || '');
+    if (!files.length) await cache.put('/share-game/text', new Response(text.slice(0, 5_000_000)));
+  } catch (_) { /* nothing usable came in: the page opens as for any new game */ }
+  return Response.redirect('/create?shared=1', 303);
+}
+
 async function trimThumbnails(maxItems = 100) {
   try {
     const cache = await caches.open(THUMBS_CACHE);
@@ -207,6 +213,8 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       (async () => {
         const urls = data.urls;
+        const job = data.job;
+        const failedUrls = [];
         const total = urls.length;
         let completed = 0;
         let succeededCount = 0;
@@ -217,7 +225,7 @@ self.addEventListener('message', (event) => {
         const reportProgress = (slug, success = true) => {
           completed++;
           if (success) succeededCount++; else failedCount++;
-          const payload = { completed, total, currentSlug: slug, success, succeededCount, failedCount };
+          const payload = { job, completed, total, currentSlug: slug, success, succeededCount, failedCount };
           if (event.source && typeof event.source.postMessage === 'function') {
             try {
               event.source.postMessage({
@@ -247,7 +255,8 @@ self.addEventListener('message', (event) => {
             try {
               const res = await fetch(url, { credentials: 'same-origin' });
               if (res && res.status === 200) {
-                const targetCache = (url.includes('/games/shared/') || url.includes('/vendor/')) ? SHARED_CACHE : GAMES_CACHE;
+                const targetCache = (url.includes('/games/shared/') || url.includes('/vendor/')) ? SHARED_CACHE
+                  : (url.includes('/thumbs/') || url.includes('/avatars/')) ? THUMBS_CACHE : GAMES_CACHE;
                 await safeCachePut(targetCache, url, res.clone());
                 success = true;
               } else {
@@ -256,6 +265,7 @@ self.addEventListener('message', (event) => {
             } catch (fetchErr) {
               console.warn(`[SW] Failed to fetch vault url: ${url}`, fetchErr);
             }
+            if (!success) failedUrls.push(url);
             const isShared = url.includes('/games/shared/') || url.includes('/vendor/');
             // The game slug is the folder under /games/active/, also for nested files such as assets/*.glb.
             const slugMatch = String(url).match(/\/games\/active\/([^/?#]+)\//);
@@ -275,7 +285,7 @@ self.addEventListener('message', (event) => {
 
         const completeMsg = {
           type: 'VAULT_SYNC_COMPLETE',
-          payload: { total, completed, succeededCount, failedCount }
+          payload: { job, total, completed, succeededCount, failedCount, failedUrls }
         };
         const readyMsg = {
           type: 'NEXORA_OFFLINE_VAULT_READY',
@@ -310,6 +320,11 @@ self.addEventListener('fetch', (event) => {
   const req = event.request;
   const url = new URL(req.url);
 
+  // "Share" in another app, sent to the installed app (share_target in the manifest)
+  if (req.method === 'POST' && url.origin === self.location.origin && url.pathname === '/share-game') {
+    event.respondWith(keepShared(req));
+    return;
+  }
   if (req.method !== 'GET' || !url.protocol.startsWith('http')) return;
   if (url.origin !== self.location.origin) return;
 
@@ -349,7 +364,7 @@ self.addEventListener('fetch', (event) => {
               const targetCache = (url.pathname.startsWith('/games/shared/') || url.pathname.startsWith('/vendor/')) ? SHARED_CACHE : GAMES_CACHE;
               // Store under the path alone: games load with a per-session ?nonce, and keying on it
               // would add a new copy of the game to the cache on every play.
-              await safeCachePut(targetCache, url.origin + url.pathname, networkRes.clone());
+              return keepCopy(event, targetCache, url.origin + url.pathname, networkRes);
             }
             return networkRes;
           })
@@ -434,9 +449,9 @@ self.addEventListener('fetch', (event) => {
           }
         }
 
-        // Offline SPA Route Fallback: /category/*, /tag/*, /favorites, /search, /create, /privacy, /terms, /about, /contact, /dmca (localized or unprefixed)
+        // Offline SPA Route Fallback: /category/*, /tag/*, /mini, /mini/*, /word, /favorites, /search, /create, /privacy, /terms, /about, /contact, /dmca (localized or unprefixed)
         if (!cachedShell) {
-          const spaRouteMatch = url.pathname.match(/^\/(?:([a-z]{2}(?:-[a-z]{2})?)\/)?(category\/[^/]+|tag\/[^/]+|favorites|search|create|privacy|terms|about|contact|dmca|)\/?$/i);
+          const spaRouteMatch = url.pathname.match(/^\/(?:([a-z]{2}(?:-[a-z]{2})?)\/)?(category\/[^/]+|tag\/[^/]+|mini(?:\/[a-z-]+)?|word|favorites|me|search|create|privacy|terms|about|contact|dmca|)\/?$/i);
           if (spaRouteMatch) {
             const localePrefix = spaRouteMatch[1] ? spaRouteMatch[1].toLowerCase() : null;
             if (localePrefix) {
@@ -447,14 +462,15 @@ self.addEventListener('fetch', (event) => {
           }
         }
 
-        // 2. Background revalidation promise using Navigation Preload if available with Lie-Fi protection
+        // 2. Background revalidation promise using Navigation Preload if available. A slow line is not no
+        // line: only after twelve seconds is a page nobody has saved given up for the offline page.
         const controller = new AbortController();
         let timeoutId;
         const timeoutPromise = new Promise((resolve) => {
           timeoutId = setTimeout(() => {
             controller.abort();
             resolve(null);
-          }, 2500);
+          }, 12000);
         });
 
         const fetchPromise = (async () => {
@@ -467,7 +483,9 @@ self.addEventListener('fetch', (event) => {
             clearTimeout(timeoutId);
             if (networkRes && networkRes.status === 200) {
               // Key by path so ?filter=…, ?utm_… and similar do not each add a copy of the shell.
-              await safeCachePut(SHELL_CACHE, url.origin + url.pathname, networkRes.clone());
+              const key = url.origin + url.pathname;
+              if (/^\/(?:[a-z]{2}(?:-[a-z]{2})?\/)?g\//i.test(url.pathname)) return await keepWithoutFacts(event, key, networkRes);
+              return await keepCopy(event, SHELL_CACHE, key, networkRes);
             }
             return networkRes;
           } catch (_) {
@@ -494,7 +512,7 @@ self.addEventListener('fetch', (event) => {
   }
 
   // Route C: Isolated Thumbnails (/thumbs/*) with True Isolated LRU
-  if (url.pathname.startsWith('/thumbs/')) {
+  if (url.pathname.startsWith('/thumbs/') || url.pathname.startsWith('/avatars/')) {
     event.respondWith(
       (async () => {
         const cache = await caches.open(THUMBS_CACHE);
@@ -514,8 +532,8 @@ self.addEventListener('fetch', (event) => {
         try {
           const networkRes = await fetch(req);
           if (networkRes && networkRes.status === 200) {
-            await safeCachePut(THUMBS_CACHE, req, networkRes.clone());
-            trimThumbnails(100);
+            event.waitUntil(trimThumbnails(100));
+            return await keepCopy(event, THUMBS_CACHE, req, networkRes);
           }
           return networkRes;
         } catch (_) {
@@ -542,7 +560,7 @@ self.addEventListener('fetch', (event) => {
       if (cached) return cached;
       return fetch(req).then(async (networkRes) => {
         if (networkRes && networkRes.status === 200) {
-          await safeCachePut(SHELL_CACHE, req, networkRes.clone());
+          return keepCopy(event, SHELL_CACHE, req, networkRes);
         }
         return networkRes;
       }).catch(async () => {

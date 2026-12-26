@@ -16,8 +16,9 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import path from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 
+import { listMigrationFiles } from './lib/edge-test-harness.js';
 import catalogLimits from '../shared/catalog-limits.json' with { type: 'json' };
 import {
   hmacSha256Base64Url,
@@ -101,18 +102,11 @@ function createEdgeCacheMock() {
 }
 
 /**
- * Real SQLite-backed D1 adapter executing actual migration SQL files (0001..0004).
+ * Real SQLite-backed D1 adapter executing actual migration SQL files, all of them.
  */
 function createSqliteD1Adapter() {
   const sqlite = new DatabaseSync(':memory:');
-  const migrationFiles = [
-    'migrations/0001_cartridges_and_scores.sql',
-    'migrations/0002_scores_indexes_and_integrity.sql',
-    'migrations/0003_best_scores_and_moderation.sql',
-    'migrations/0004_review_queue_and_indexes.sql',
-    'migrations/0005_games_and_creators.sql'
-  ];
-  for (const rel of migrationFiles) {
+  for (const rel of listMigrationFiles()) {
     sqlite.exec(fs.readFileSync(path.join(ROOT_DIR, rel), 'utf8'));
   }
 
@@ -591,11 +585,9 @@ try {
     assert.strictEqual(body.playerName, 'DriftAce');
     assert.strictEqual(body.deviceId, 'dev_driftace_001');
 
-    const scoresRows = db.sqlite.prepare('SELECT * FROM scores ORDER BY id ASC').all();
     const bestRows = db.sqlite.prepare('SELECT * FROM best_scores').all();
     const dailyRows = db.sqlite.prepare('SELECT * FROM best_daily_scores').all();
-    assert.strictEqual(scoresRows.length, 2);
-    assert.strictEqual(scoresRows[1].device_id, 'dev_driftace_001');
+    assert.ok(bestRows.some((r) => r.device_id === 'dev_driftace_001'));
     assert.strictEqual(bestRows.length, 2);
     // Daily bests are keyed by the UTC date the score arrived, which is what GET /api/leaderboard?scope=daily reads,
     // so both accepted runs land on today's board whatever seed the client sent.
@@ -604,7 +596,7 @@ try {
     assert.ok(dailyRows.every(r => r.seed === todayUtc), 'best_daily_scores rows are keyed by the UTC date');
   });
 
-  await runCheck('Stateless POST /api/run/start issues 0 D1 writes/reads, enforces jti replay strictly on /api/scores, and prunes >30d scores', async () => {
+  await runCheck('Stateless POST /api/run/start issues 0 D1 writes/reads, enforces jti replay strictly on /api/scores, and prunes old daily boards and tokens', async () => {
     const db = createSqliteD1Adapter();
     const env = {
       DB: db,
@@ -725,18 +717,35 @@ try {
     });
     assert.strictEqual(replayRes.status, 409, 'Replaying redeemed stateless runToken must return 409');
 
-    // 30-day periodic pruning removes >30d scores & expired run_tokens while preserving recent scores & best_scores
+    // 30-day periodic pruning removes old daily boards and expired run_tokens and keeps the rest
     const now = Date.now();
-    db.sqlite.prepare('INSERT INTO scores (game_id, device_id, player_name, score, seed, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)')
-      .run('neon-drift-3d', 'dev_old_player', 'OldPlayer', 1200, '', '{}', now - 31 * 86400000);
     db.sqlite.prepare('INSERT INTO run_tokens (jti, game_id, device_id, started_at, used_at) VALUES (?, ?, ?, ?, ?)')
       .run('jti_expired_prune_001', 'neon-drift-3d', 'dev_old_player', now - 2 * 86400000, now - 2 * 86400000);
 
-    const pruned = await pruneExpiredScoreData(db, now);
-    assert.strictEqual(pruned.prunedScores, 1, '31-day-old scores row must be pruned');
+    const day = (back) => new Date(now - back * 86400000).toISOString().slice(0, 10);
+    const daily = db.sqlite.prepare('INSERT INTO best_daily_scores (game_id, seed, device_id, player_name, score, achieved_at) VALUES (?, ?, ?, ?, ?, ?)');
+    daily.run('neon-drift-3d', day(31), 'dev_old_player', 'OldPlayer', 1200, now);
+    daily.run('neon-drift-3d', day(3), 'dev_old_player', 'OldPlayer', 1200, now);
+    const pruned = await pruneExpiredScoreData(db, now, 'neon-drift-3d');
+    const days = db.sqlite.prepare("SELECT seed FROM best_daily_scores WHERE device_id = 'dev_old_player'").all().map((r) => r.seed);
+    assert.deepStrictEqual(days, [day(3)], 'Daily boards go after 30 days, not before');
     assert.strictEqual(pruned.prunedTokens, 1, 'Expired run_tokens row must be pruned');
-    const remainingScores = db.sqlite.prepare('SELECT COUNT(*) AS cnt FROM scores').get().cnt;
-    assert.strictEqual(remainingScores, 1, 'Recent scores row must remain after 30-day prune');
+  });
+
+  await runCheck('One run may raise its own score on the board, never repeat or lower it', async () => {
+    const db = createSqliteD1Adapter();
+    const env = { DB: db, RUN_HMAC_SECRET: PROD_RUN_SECRET, RATE_LIMIT_SALT: PROD_RATE_SALT };
+    const run = await createAgedRunToken(PROD_RUN_SECRET, { gameId: 'neon-drift-3d', deviceId: 'dev_rising_01', jti: 'jti_rising_run_0001' });
+    const report = async (score, deviceId = 'dev_rising_01') => (await scoresPost({
+      request: makePostRequest(`${PROD_ORIGIN}/api/scores`, { gameId: 'neon-drift-3d', deviceId, playerName: 'Runner', score, durationMs: 25000, runToken: run.token }),
+      env
+    })).status;
+    assert.strictEqual(await report(3000), 200, 'the first stage');
+    assert.strictEqual(await report(3400), 200, 'the end of the same run');
+    assert.strictEqual(await report(3400), 409, 'a replay');
+    assert.strictEqual(await report(3100), 409, 'a lower score');
+    assert.strictEqual(await report(9000, 'dev_somebody_else'), 403, 'somebody else with this run');
+    assert.strictEqual(db.sqlite.prepare('SELECT score FROM best_scores WHERE game_id = ? AND device_id = ?').get('neon-drift-3d', 'dev_rising_01').score, 3400);
   });
 
   await runCheck('Atomic D1 rate limiting blocks parallel burst races, normalizes IPv6 to /64, and salts IP hashes', async () => {
@@ -1123,12 +1132,10 @@ try {
       assert.strictEqual(delRes.status, 200);
       const delJson = await delRes.json();
       assert.strictEqual(delJson.ok, true);
-      assert.strictEqual(delJson.deleted.scores, 1);
       assert.strictEqual(delJson.deleted.bestScores, 1);
       assert.strictEqual(delJson.deleted.bestDailyScores, 1);
 
       // Verify DB rows deleted for dev_gdpr_delete_01 and preserved for dev_gdpr_keep_02
-      assert.strictEqual(db.sqlite.prepare('SELECT COUNT(*) AS c FROM scores WHERE device_id = ?').get('dev_gdpr_delete_01').c, 0);
       assert.strictEqual(db.sqlite.prepare('SELECT COUNT(*) AS c FROM best_scores WHERE device_id = ?').get('dev_gdpr_delete_01').c, 0);
       assert.strictEqual(db.sqlite.prepare('SELECT COUNT(*) AS c FROM best_daily_scores WHERE device_id = ?').get('dev_gdpr_delete_01').c, 0);
       assert.strictEqual(db.sqlite.prepare('SELECT COUNT(*) AS c FROM best_scores WHERE device_id = ?').get('dev_gdpr_keep_02').c, 1);
@@ -1269,15 +1276,30 @@ try {
     const redirects = fs.readFileSync(path.join(ROOT_DIR, 'public/_redirects'), 'utf8');
     assert.ok(redirects.includes('/manifest.json') && redirects.includes('/manifest.webmanifest'));
     assert.ok(!/\/category\/(?:arcade|action|puzzle|racing)\s+301/i.test(redirects));
-    // SPA rewrites must target `/`: Pages answers a rewrite to /index.html with a 308 to the home page.
-    assert.ok(/^\/cartridge\/\*\s+\/\s+200\s*$/m.test(redirects));
-    assert.ok(/^\/me\s+\/\s+200\s*$/m.test(redirects));
-    assert.ok(!/^\S+\s+\/index\.html\s+200\s*$/m.test(redirects));
+    // SPA rewrites must target a folder with its slash (`/`, `/app-shell/`): Pages answers a rewrite to
+    // /index.html, or to a folder without the slash, with a 308 that changes the visitor's address.
+    assert.ok(/^\/create\s+\/\s+200\s*$/m.test(redirects));
+    // Pages that are not the home page get the plain frame, so the home page never shows first.
+    assert.ok(/^\/cartridge\/\*\s+\/app-shell\/\s+200\s*$/m.test(redirects));
+    assert.ok(/^\/me\s+\/app-shell\/\s+200\s*$/m.test(redirects));
+    for (const line of redirects.split(/\r?\n/).filter(l => /\s200\s*$/.test(l) && !l.startsWith('#'))) {
+      assert.ok(/^\S+\s+\/(?:\S+\/)?\s+200\s*$/.test(line), `rewrite must end in a slash: ${line}`);
+    }
 
     const notFoundHtml = fs.readFileSync(path.join(ROOT_DIR, 'public/404.html'), 'utf8');
     assert.ok(notFoundHtml.includes('noindex, nofollow'));
     assert.ok(notFoundHtml.includes('target="_top"'));
     assert.ok(!/portal\/main\.js/i.test(notFoundHtml) && !/Segoe UI/i.test(notFoundHtml));
+  });
+
+  // One wrong import path anywhere under functions/ stops every function from being deployed.
+  await runCheck('every file under functions/ loads and has a handler', async () => {
+    const files = fs.readdirSync(path.join(ROOT_DIR, 'functions'), { recursive: true }).map(String).filter(f => f.endsWith('.js'));
+    assert.ok(files.length > 20);
+    for (const file of files) {
+      const mod = await import(pathToFileURL(path.join(ROOT_DIR, 'functions', file)).href);
+      assert.ok(Object.keys(mod).some(k => /^onRequest/.test(k)), `functions/${file} has no onRequest handler`);
+    }
   });
 
   await runCheck('Leaderboard.js uses accessible tablist, /api/leaderboard & /api/scores, submitGlobalScore, with zero inline style attributes', async () => {

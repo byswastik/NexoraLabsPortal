@@ -1,37 +1,74 @@
 /**
  * Nexora Sidebar Component
  * Renders logo branding, main site routing, and category indexes.
- * Upgraded with Neural Profile Card, dynamic SVG avatar arrays, and click event triggers.
+ * Also holds the player card: avatar, name, level, stars and best scores.
  */
 
-// Central dynamic inline SVG avatar assets
 import { XPManager } from '../utils/xpManager.js';
-import { QuestManager } from '../utils/questManager.js';
+import { QuestManager, questText } from '../utils/questManager.js';
 import { GAMES_DATABASE } from '../metadata/games-db.js';
 
 import { escapeHtml, escapeAttribute } from '../utils/escapeHtml.js';
-import { FocusTrap } from '../utils/a11y.js';
+import { FocusTrap, isWriting } from '../utils/a11y.js';
 import { i18n } from '../utils/i18n.js';
+import { rankLabel } from '../utils/rankLabel.js';
+import { StarRoad } from '../utils/starRoad.js';
+import { clearProgress } from '../utils/progress.js';
+import { medalTargets } from '../utils/medalTargets.js';
+import { icon } from '../utils/icons.js';
+import { currentAvatar, renamePlayer } from '../utils/playerProfile.js';
 
-export const AVATAR_SVGS = [
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm-1 15.62V15h2v2.62c-1.57.19-2 1.38-2 1.38s-.43-1.19-2-1.38H7v-2h2v1.62c.76-.09 1-.62 1-.62zm5-4.62h-2v-2h2v2zm-6-2h2v2H9v-2zm3-5c2.76 0 5 2.24 5 5v2H7v-2c0-2.76 2.24-5 5-5z"/></svg>`,
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm5 11H7v-2h10v2zm-4-4h-2V5h2v4z"/></svg>`,
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 3c-4.97 0-9 4.03-9 9 0 2.12.74 4.07 1.97 5.61L4.35 19.4c-.39.39-.39 1.02 0 1.41.39.39 1.02.39 1.41 0l1.9-1.9C9.17 19.57 10.53 20 12 20c4.97 0 9-4.03 9-9s-4.03-9-9-9zm0 15c-3.31 0-6-2.69-6-6s2.69-6 6-6 6 2.69 6 6-2.69 6-6 6z"/></svg>`,
-  `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor"><path d="M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2zm1 15h-2v-2h2v2zm2-4H9v-2h6v2zm-2-4h-2V7h2v2z"/></svg>`
-];
+/** One line for the menu: how many stars are on the player's Star Road and its milestone. */
+function starRoadLine() {
+  let total = 0;
+  try { total = StarRoad.total(); } catch (_) { total = 0; }
+  if (total <= 0) return i18n.t('star_road.menu_first');
+  const { current } = StarRoad.milestone(total);
+  const line = i18n.t('star_road.menu_total', { count: total });
+  return current ? `${line} · ${i18n.t(`star_road.titles.${current.id}`)}` : line;
+}
+
+/** The player's best scores, the best medals first, each a way back into its game. */
+function scoresMarkup() {
+  const best = (id) => {
+    try { return parseInt(localStorage.getItem(`nexora_highscore_${id}`) || '0', 10) || 0; } catch (_) { return 0; }
+  };
+  const rows = GAMES_DATABASE
+    .map((game) => ({ game, score: best(game.id) }))
+    .filter(({ score }) => score > 0)
+    .map((row) => {
+      const goals = medalTargets(row.game.id);
+      const medal = ['gold', 'silver', 'bronze'].find((m) => row.score >= goals[m]) || '';
+      return { ...row, medal, worth: row.score / goals.gold };
+    })
+    .sort((a, b) => b.worth - a.worth);
+  if (!rows.length) {
+    return { count: 0, html: `<div class="scoreboard-item"><span>${escapeHtml(i18n.t('common.no_games_played'))}</span></div>` };
+  }
+  return {
+    count: rows.length,
+    html: rows.map(({ game, score, medal }) => `
+      <a class="scoreboard-item" href="/game/${encodeURIComponent(game.id)}" data-link>
+        <span class="scoreboard-item-name">${escapeHtml(game.title)}</span>
+        <span class="telemetry-value">${medal ? `<span class="medal-mark medal-mark--${medal}" title="${escapeAttribute(i18n.t(`leaderboard.${medal}`))}">${icon('medal', 14)}<span class="sr-only">${escapeHtml(i18n.t(`leaderboard.${medal}`))}</span></span>` : ''}${i18n.formatNumber(score)}</span>
+      </a>
+    `).join('')
+  };
+}
+
+function questsDoneLine() {
+  let quests = [];
+  try { quests = QuestManager.getQuests() || []; } catch (_) { quests = []; }
+  return `${quests.filter(q => q.claimed || q.progress >= q.target).length}/${quests.length || 4}`;
+}
 
 export function renderSidebar(activePath = '/') {
-  let savedPlaytime = '0';
-  try {
-    if (typeof localStorage !== 'undefined') {
-      savedPlaytime = localStorage.getItem('nexora_total_playtime') || '0';
-    }
-  } catch (_) {}
   const categories = [
     { id: 'arcade', name: i18n.t('navigation.arcade'), icon: 'M21 6H3c-1.1 0-2 .9-2 2v8c0 1.1.9 2 2 2h18c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-10 7H8v3H6v-3H3v-2h3V8h2v3h3v2zm4.5 2c-.83 0-1.5-.67-1.5-1.5s.67-1.5 1.5-1.5 1.5.67 1.5 1.5-.67 1.5-1.5 1.5zm4-3c-.83 0-1.5-.67-1.5-1.5S18.67 9 19.5 9s1.5.67 1.5 1.5-.67 1.5-1.5 1.5z' },
     { id: 'action', name: i18n.t('navigation.action'), icon: 'M13 2L3 14h9l-1 8 10-12h-9l1-8z' },
     { id: 'puzzle', name: i18n.t('navigation.puzzle'), icon: 'M20.5 11H19V7c0-1.1-.9-2-2-2h-4V3.5C13 2.12 11.88 1 10.5 1S8 2.12 8 3.5V5H4c-1.1 0-1.99.9-1.99 2v3.8H3.5c1.49 0 2.7 1.21 2.7 2.7s-1.21 2.7-2.7 2.7H2V20c0 1.1.9 2 2 2h3.8v-1.5c0-1.49 1.21-2.7 2.7-2.7 1.49 0 2.7 1.21 2.7 2.7V22H17c1.1 0 2-.9 2-2v-4h1.5c1.38 0 2.5-1.12 2.5-2.5S21.88 11 20.5 11z' },
-    { id: 'racing', name: i18n.t('navigation.racing'), icon: 'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6z' }
+    { id: 'racing', name: i18n.t('navigation.racing'), icon: 'M14.4 6L14 4H5v17h2v-7h5.6l.4 2h7V6h-5.6z' },
+    { id: '2-player', name: i18n.t('navigation.two_player'), icon: 'M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z' }
   ];
 
   const categoryMarkup = categories.map(cat => {
@@ -49,58 +86,19 @@ export function renderSidebar(activePath = '/') {
   // 1. Fetch gamified profile stats from localStorage
   const profile = getUserProfile();
 
-  // Determine active avatar representation
-  const avatarIdx = profile.avatarIdx || 0;
-  const avatarSvg = AVATAR_SVGS[avatarIdx] || AVATAR_SVGS[0];
-
-  // 2. Compile active high scores list & live quest counts
-  const highScores = profile.highScores || {};
-  const scoreEntries = Object.entries(highScores);
-  let questsTotal = 4;
-  let questsDone = 0;
-  try {
-    const activeQuests = QuestManager.getQuests();
-    if (Array.isArray(activeQuests) && activeQuests.length > 0) {
-      questsTotal = activeQuests.length;
-      questsDone = activeQuests.filter(q => q.claimed || q.progress >= q.target).length;
-    }
-  } catch (_) {}
-  let scoresListMarkup = '';
-
-  if (scoreEntries.length > 0) {
-    const sortedScores = scoreEntries
-      .sort((a, b) => b[1] - a[1])
-      .slice(0, 4);
-
-    scoresListMarkup = sortedScores.map(([gameId, score]) => {
-      const gameMeta = GAMES_DATABASE.find(g => g.id === gameId);
-      const cleanTitle = gameMeta ? gameMeta.title.toUpperCase() : gameId.replace(/-/g, ' ').toUpperCase();
-      return `
-        <div class="scoreboard-item">
-          <span class="scoreboard-item-name">${escapeHtml(cleanTitle)}</span>
-          <span class="telemetry-value">${Number(score).toLocaleString()}</span>
-        </div>
-      `;
-    }).join('');
-  } else {
-    scoresListMarkup = `
-      <div class="scoreboard-item">
-        <span>${escapeHtml(i18n.t('common.no_games_played'))}</span>
-      </div>
-    `;
-  }
+  const scores = scoresMarkup();
 
   return `
-    <aside class="sidebar" id="sidebar-node" aria-label="Player Vault &amp; Navigation">
+    <aside class="sidebar" id="sidebar-node" aria-label="${escapeAttribute(i18n.t('sidebar.menu_aria'))}">
       <div class="sidebar-brand-row">
         <a href="/" data-link class="brand-logo-link">
           <img src="/assets/logo-sm.webp" alt="NexoraPlay" width="28" height="28" decoding="async" class="brand-logo-img">
           <span class="brand-wordmark" dir="ltr">Nexora<span class="brand-wordmark-accent">Play</span></span>
         </a>
-        <button type="button" id="sidebar-drawer-close" class="sidebar-drawer-close" aria-label="Close navigation menu" title="Close menu">&times;</button>
+        <button type="button" id="sidebar-drawer-close" class="sidebar-drawer-close" aria-label="${escapeHtml(i18n.t('common.close_menu'))}" title="${escapeHtml(i18n.t('common.close_menu'))}">&times;</button>
       </div>
 
-      <nav aria-label="Main Navigation">
+      <nav aria-label="${escapeHtml(i18n.t('common.main_nav'))}">
         <ul class="nav-menu">
           <li>
             <a href="/" data-link class="nav-link ${activePath === '/' ? 'active' : ''}"${activePath === '/' ? ' aria-current="page"' : ''}>
@@ -122,8 +120,26 @@ export function renderSidebar(activePath = '/') {
           </li>
           <li>
             <a href="/favorites" data-link class="nav-link ${activePath === '/favorites' ? 'active' : ''}"${activePath === '/favorites' ? ' aria-current="page"' : ''}>
-              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 17.27L18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
               <span>${escapeHtml(i18n.t('navigation.collection'))}</span>
+            </a>
+          </li>
+          <li>
+            <a href="/builds" data-link class="nav-link ${activePath === '/builds' ? 'active' : ''}"${activePath === '/builds' ? ' aria-current="page"' : ''}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21a3 3 0 1 1 1-5.8V11a5 5 0 0 1 10 0v3a3 3 0 0 0 2 2.8V8.8a3 3 0 1 1 2 0V19h-1a5 5 0 0 1-5-5v-3a3 3 0 0 0-6 0v4.2A3 3 0 0 1 5 21z"/></svg>
+              <span>${escapeHtml(i18n.t('builds.title'))}</span>
+            </a>
+          </li>
+          <li>
+            <a href="/night" data-link class="nav-link ${activePath === '/night' ? 'active' : ''}"${activePath === '/night' ? ' aria-current="page"' : ''}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4V2h10v2h4v4a5 5 0 0 1-4.6 5A5 5 0 0 1 13 15.9V19h4v2H7v-2h4v-3.1A5 5 0 0 1 7.6 13 5 5 0 0 1 3 8V4h4zm0 2H5v2a3 3 0 0 0 2 2.8V6zm10 0v4.8A3 3 0 0 0 19 8V6h-2z"/></svg>
+              <span>${escapeHtml(i18n.t('night.title'))}</span>
+            </a>
+          </li>
+          <li>
+            <a href="/jam" data-link class="nav-link ${String(activePath).startsWith('/jam') ? 'active' : ''}"${String(activePath).startsWith('/jam') ? ' aria-current="page"' : ''}>
+              <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 3h-1V1h-2v2H8V1H6v2H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V5a2 2 0 0 0-2-2zm0 16H5V8h14v11zM7 10h5v5H7z"/></svg>
+              <span>${escapeHtml(i18n.t('jams.this_week_link'))}</span>
             </a>
           </li>
         </ul>
@@ -141,8 +157,8 @@ export function renderSidebar(activePath = '/') {
 
       <div class="profile-card" title="${escapeAttribute(i18n.t('sidebar.profile_card_title'))}">
         <div class="profile-card-header">
-          <button type="button" id="profile-avatar-btn" class="profile-avatar-wrapper" aria-label="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}" title="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}">
-            ${avatarSvg}
+          <button type="button" id="profile-avatar-btn" class="profile-avatar-wrapper" aria-haspopup="dialog" aria-label="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}" title="${escapeAttribute(i18n.t('sidebar.switch_avatar_aria'))}">
+            ${currentAvatar(profile).markup}
           </button>
           <div class="profile-info-column">
             <div class="profile-name-row">
@@ -158,32 +174,36 @@ export function renderSidebar(activePath = '/') {
             </div>
             <div class="profile-xp-stats">
               <div class="profile-rank-row">
-                <span class="profile-rank-label">${escapeHtml(profile.title)}</span>
+                <span class="profile-rank-label">${escapeHtml(rankLabel(profile.title))}</span>
                 <button type="button" id="profile-open-modal-btn" class="profile-level-badge" aria-label="${escapeAttribute(i18n.t('sidebar.profile_card_title'))} (${escapeAttribute(i18n.t('sidebar.lvl_prefix'))} ${profile.level})" aria-haspopup="dialog" title="${escapeAttribute(i18n.t('sidebar.profile_card_title'))}">${escapeHtml(i18n.t('sidebar.lvl_prefix'))} ${profile.level}</button>
               </div>
-              <span class="profile-xp-text">${profile.xp} / ${profile.nextLevelXp} XP</span>
+              <span class="profile-xp-text">${i18n.formatNumber(profile.xp)} / ${i18n.formatNumber(profile.nextLevelXp)} XP</span>
             </div>
           </div>
         </div>
         <div class="profile-xp-bar-container">
-          <div class="profile-xp-bar-fill" style="--xp-pct: ${profile.xpPercentage}%;"></div>
+          <div class="profile-xp-bar-fill" data-pct="${Number(profile.xpPercentage) || 0}"></div>
         </div>
+        <a href="/" data-link class="profile-stars-link" id="profile-stars-link">
+          <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M12 17.27 18.18 21l-1.64-7.03L22 9.24l-7.19-.61L12 2 9.19 8.63 2 9.24l5.46 4.73L5.82 21z"/></svg>
+          <span id="profile-stars-text">${escapeHtml(starRoadLine())}</span>
+        </a>
 
         <div class="scoreboard-container">
           <button type="button" class="scoreboard-section-title" id="scoreboard-toggle" aria-expanded="false" aria-controls="scoreboard-scores-list">
-            <span>${escapeHtml(i18n.t('sidebar.high_scores'))} <span class="sidebar-count-pill">(${scoreEntries.length})</span></span>
+            <span>${escapeHtml(i18n.t('sidebar.high_scores'))} <span class="sidebar-count-pill" id="scoreboard-count">(${scores.count})</span></span>
             <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" id="scoreboard-chevron">
               <path d="M7 10l5 5 5-5H7z"/>
             </svg>
           </button>
           <div class="scoreboard-list hidden" id="scoreboard-scores-list">
-            ${scoresListMarkup}
+            ${scores.html}
           </div>
         </div>
 
         <div class="scoreboard-container">
           <button type="button" class="scoreboard-section-title" id="quests-toggle" aria-expanded="false" aria-controls="quests-list">
-            <span>${escapeHtml(i18n.t('sidebar.daily_quests'))} <span class="sidebar-count-pill">(${questsDone}/${questsTotal})</span></span>
+            <span>${escapeHtml(i18n.t('sidebar.daily_quests'))} <span class="sidebar-count-pill" id="quests-count">(${questsDoneLine()})</span></span>
             <svg viewBox="0 0 24 24" width="12" height="12" fill="currentColor" aria-hidden="true" id="quests-chevron">
               <path d="M7 10l5 5 5-5H7z"/>
             </svg>
@@ -197,13 +217,6 @@ export function renderSidebar(activePath = '/') {
             ${escapeHtml(i18n.t('sidebar.reset_data'))}
           </button>
         </div>
-      </div>
-
-      <div class="scoreboard-container hidden" id="recent-records-section">
-        <div class="scoreboard-section-title">
-          <span>${escapeHtml(i18n.t('sidebar.recent_records'))}</span>
-        </div>
-        <div class="social-feed-list" id="social-feed-list"></div>
       </div>
 
       <button type="button" id="sidebar-install-btn" class="header-action-btn pwa-install-pill hidden" title="${escapeAttribute(i18n.t('sidebar.install_app'))}" aria-label="${escapeAttribute(i18n.t('sidebar.install_app'))}">
@@ -252,36 +265,33 @@ export function initSidebar() {
   const rebootBtn = document.getElementById('profile-reboot-btn');
   const profileCard = document.querySelector('.profile-card');
 
+  const xpFill = document.querySelector('.profile-xp-bar-fill');
+  if (xpFill) {
+    const pct = Math.max(0, Math.min(100, Number(xpFill.dataset.pct) || 0));
+    xpFill.style.setProperty('--xp-pct', `${pct}%`);
+  }
+
+  const starsText = document.getElementById('profile-stars-text');
+  if (starsText) {
+    if (window._nexoraSidebarStarsHandler) window.removeEventListener(StarRoad.CHANGE_EVENT, window._nexoraSidebarStarsHandler);
+    window._nexoraSidebarStarsHandler = () => {
+      const el = document.getElementById('profile-stars-text');
+      if (el) el.textContent = starRoadLine();
+    };
+    window.addEventListener(StarRoad.CHANGE_EVENT, window._nexoraSidebarStarsHandler);
+  }
+
 
   if (nameInput) {
     nameInput.addEventListener('change', () => {
-      // Enforce Unicode NFC normalization, control character stripping, and international letter/digit rules (max 15 chars)
-      const cleaned = nameInput.value.normalize('NFC').trim()
-        .replace(/[\u200B-\u200D\uFEFF\u202A-\u202E\x00-\x1F\x7F-\x9F]/g, '')
-        .replace(/[^\p{L}\p{N}_\-\s]/gu, '')
-        .slice(0, 15);
-      const newName = cleaned || 'ArcadeHero';
-      nameInput.value = newName;
-      
-      let profile = {};
-      try {
-        profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-        if (!profile || typeof profile !== 'object') profile = {};
-      } catch (_) {
-        profile = {};
-      }
-      profile.username = newName;
-      try {
-        localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
-      } catch (_) {}
-
+      nameInput.value = renamePlayer(nameInput.value);
       import('./Toast.js').then(module => {
-        module.showToast(`Player name updated: ${newName}`);
+        module.showToast(i18n.t('sidebar.name_updated', { name: nameInput.value }));
       });
     });
 
-    nameInput.addEventListener('keypress', (e) => {
-      if (e.key === 'Enter') {
+    nameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !isWriting(e)) {
         nameInput.blur();
       }
     });
@@ -378,18 +388,12 @@ export function initSidebar() {
         if (ev.target === modal) closeModal({ restoreFocus: true });
       });
 
-      confirmBtn.addEventListener('click', () => {
-        try {
-          for (let i = localStorage.length - 1; i >= 0; i--) {
-            const key = localStorage.key(i);
-            if (key && key.startsWith('nexora_')) {
-              localStorage.removeItem(key);
-            }
-          }
-        } catch (_) {}
+      confirmBtn.addEventListener('click', async () => {
+        confirmBtn.disabled = true;
+        await clearProgress().catch(() => {});
         closeModal({ restoreFocus: false });
         import('./Toast.js').then(module => {
-          module.showToast('🔄 Game data reset successfully. Reloading...');
+          module.showToast(i18n.t('notices.reset'));
           setTimeout(() => {
             window.location.reload();
           }, 700);
@@ -398,33 +402,11 @@ export function initSidebar() {
     });
   }
 
-  // Avatar switcher: Click to switch between unlocked avatar tiers (P1-10)
-  const avatarWrapper = document.querySelector('.profile-avatar-wrapper');
-  if (avatarWrapper) {
-    avatarWrapper.title = i18n.t('sidebar.switch_avatar_aria');
-    avatarWrapper.addEventListener('click', (e) => {
-      e.stopPropagation();
-      const currentRank = XPManager.getCurrentRank();
-      const maxUnlocked = currentRank.level >= 20 ? 3 : (currentRank.level >= 10 ? 2 : (currentRank.level >= 5 ? 1 : 0));
-      let profile = {};
-      try {
-        profile = JSON.parse(localStorage.getItem('nexora_user_profile') || '{}');
-        if (!profile || typeof profile !== 'object') profile = {};
-      } catch (_) {
-        profile = {};
-      }
-      let nextIdx = ((profile.avatarIdx || 0) + 1) % (maxUnlocked + 1);
-      profile.avatarIdx = nextIdx;
-      try {
-        localStorage.setItem('nexora_user_profile', JSON.stringify(profile));
-      } catch (_) {}
-      avatarWrapper.innerHTML = AVATAR_SVGS[nextIdx] || AVATAR_SVGS[0];
-      const avatarNames = ['Retro Pixel', 'Grid Runner', 'Arcade Knight', 'Score Master'];
-      import('./Toast.js').then(module => {
-        module.showToast(i18n.t('sidebar.avatar_updated', { name: avatarNames[nextIdx] || 'Arcade Hero' }));
-      });
-    });
-  }
+  // The avatar opens the profile window, where all of them are.
+  document.getElementById('profile-avatar-btn')?.addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.openProfileModal?.();
+  });
 
   // Dedicated button and non-interactive card surface click to open Profile Modal
   const profileModalBtn = document.getElementById('profile-open-modal-btn');
@@ -438,77 +420,12 @@ export function initSidebar() {
   }
   if (profileCard) {
     profileCard.addEventListener('click', (e) => {
-      if (e.target.tagName.toLowerCase() === 'input' || e.target.closest('button') || e.target.closest('#scoreboard-toggle') || e.target.closest('#quests-toggle')) return;
+      // The card opens the profile, except where it holds something with a job of its own
+      if (e.target.closest('input, button, a, .scoreboard-list')) return;
       if (typeof window.openProfileModal === 'function') {
         window.openProfileModal();
       }
     });
-  }
-
-  // Populate Real Personal Bests & Streak Feed (only visible when player records exist)
-  const feedSection = document.getElementById('recent-records-section');
-  const feedList = document.getElementById('social-feed-list');
-  if (feedList) {
-    const records = [];
-    const profile = getUserProfile();
-
-    // Check user high scores
-    try {
-      for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (key && key.startsWith('nexora_highscore_')) {
-          const gameId = key.replace('nexora_highscore_', '');
-          const score = parseInt(localStorage.getItem(key) || '0', 10);
-          if (score > 0) {
-            const gameMeta = GAMES_DATABASE.find(g => g.id === gameId);
-            const name = gameMeta ? gameMeta.title.toUpperCase() : gameId.replace(/-/g, ' ').toUpperCase();
-            records.push({
-              type: 'score',
-              title: name,
-              detail: `${score.toLocaleString()} PTS`
-            });
-          }
-        }
-      }
-    } catch (_) {}
-
-    // Check badges / achievements
-    if (profile && Array.isArray(profile.badges) && profile.badges.length > 0) {
-      profile.badges.slice(-3).forEach(b => {
-        records.push({
-          type: 'badge',
-          title: (typeof b === 'object' ? (b.title || b.name) : b) || 'Achievement',
-          detail: 'Badge'
-        });
-      });
-    }
-
-    // Check daily streak
-    if (profile && profile.streak > 0) {
-      records.unshift({
-        type: 'streak',
-        title: `${profile.streak} Day Streak`,
-        detail: `+${25 * Math.min(profile.streak, 7)} Daily XP`
-      });
-    }
-
-    if (records.length === 0) {
-      if (feedSection) feedSection.classList.add('hidden');
-      feedList.innerHTML = '';
-    } else {
-      if (feedSection) feedSection.classList.remove('hidden');
-      feedList.innerHTML = '';
-      records.slice(0, 5).forEach(rec => {
-        const item = document.createElement('div');
-        item.className = 'scoreboard-item';
-        const icon = rec.type === 'streak' ? '🔥' : rec.type === 'badge' ? '🏆' : '⭐';
-        item.innerHTML = `
-          <span>${icon} <strong>${escapeHtml(rec.title)}</strong></span>
-          <span class="telemetry-value">${escapeHtml(rec.detail)}</span>
-        `;
-        feedList.appendChild(item);
-      });
-    }
   }
 
   // Listen for real-time XP updates (leak-safe handler cleanup)
@@ -517,13 +434,13 @@ export function initSidebar() {
   }
   window._nexoraXpUpdatedHandler = () => {
     const profile = getUserProfile();
-    const rankLabel = document.querySelector('.profile-rank-label');
+    const rankEl = document.querySelector('.profile-rank-label');
     const xpText = document.querySelector('.profile-xp-text');
     const xpBadge = document.querySelector('.profile-level-badge');
     const xpBar = document.querySelector('.profile-xp-bar-fill');
 
-    if (rankLabel) rankLabel.textContent = profile.title;
-    if (xpText) xpText.textContent = `${profile.xp} / ${profile.nextLevelXp} XP`;
+    if (rankEl) rankEl.textContent = rankLabel(profile.title);
+    if (xpText) xpText.textContent = `${i18n.formatNumber(profile.xp)} / ${i18n.formatNumber(profile.nextLevelXp)} XP`;
     if (xpBadge) xpBadge.textContent = `${i18n.t('sidebar.lvl_prefix')} ${profile.level}`;
     if (xpBar) xpBar.style.setProperty('--xp-pct', `${profile.xpPercentage}%`);
   };
@@ -533,12 +450,25 @@ export function initSidebar() {
     window.removeEventListener('nexora_quests_updated', window._nexoraQuestsUpdatedHandler);
   }
   window._nexoraQuestsUpdatedHandler = () => {
+    const count = document.getElementById('quests-count');
+    if (count) count.textContent = `(${questsDoneLine()})`;
     const qList = document.getElementById('quests-list');
     if (qList && !qList.classList.contains('hidden')) {
       renderQuests(qList);
     }
   };
   window.addEventListener('nexora_quests_updated', window._nexoraQuestsUpdatedHandler);
+
+  // The menu is drawn once per visit, so a new best has to reach it by itself
+  if (window._nexoraSidebarScoresHandler) window.removeEventListener('nexora_highscore_updated', window._nexoraSidebarScoresHandler);
+  window._nexoraSidebarScoresHandler = () => {
+    const scores = scoresMarkup();
+    const list = document.getElementById('scoreboard-scores-list');
+    const count = document.getElementById('scoreboard-count');
+    if (list) list.innerHTML = scores.html;
+    if (count) count.textContent = `(${scores.count})`;
+  };
+  window.addEventListener('nexora_highscore_updated', window._nexoraSidebarScoresHandler);
 
   // Persistent Drawer PWA Install Pill Synchronization
   const sidebarInstallBtn = document.getElementById('sidebar-install-btn');
@@ -580,8 +510,7 @@ function getUserProfile() {
       username: generateName(),
       xp: 0,
       level: 1,
-      avatarIdx: 0,
-      highScores: {}
+      avatarIdx: 0
     };
     if (typeof localStorage !== 'undefined') {
       try { localStorage.setItem('nexora_user_profile', JSON.stringify(defaultProfile)); } catch (_) {}
@@ -601,8 +530,7 @@ function getUserProfile() {
         username: generateName(),
         xp: 0,
         level: 1,
-        avatarIdx: 0,
-        highScores: {}
+        avatarIdx: 0
       };
     }
   }
@@ -631,17 +559,24 @@ function renderQuests(container) {
   const quests = QuestManager.getQuests();
   container.innerHTML = quests.map(q => {
     const isDone = q.progress >= q.target;
-    const pct = Math.min(100, (q.progress / q.target) * 100);
+    const pct = Math.min(100, Math.round((q.progress / q.target) * 100));
+    const title = questText(q);
+    const state = q.claimed
+      ? i18n.t('quests_modal.claimed')
+      : (isDone ? i18n.t('quests_modal.ready') : i18n.t('quests_modal.reward', { reward: XPManager.withStreak(q.reward) }));
     return `
       <div class="quest-card">
         <div class="quest-info">
-          <h4>${escapeHtml(q.title)}</h4>
-          <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100">
-            <div class="progress-bar" style="--quest-pct: ${pct}%;"></div>
+          <h4>${escapeHtml(title)}</h4>
+          <div class="quest-progress" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="${escapeHtml(i18n.t('quests_modal.progress_aria', { title }))}">
+            <div class="progress-bar" data-pct="${pct}"></div>
           </div>
         </div>
-        <span class="telemetry-value">${q.claimed ? 'CLAIMED' : (isDone ? 'READY' : `+${q.reward} XP`)}</span>
+        <span class="telemetry-value">${escapeHtml(state)}</span>
       </div>
     `;
   }).join('');
+  container.querySelectorAll('.progress-bar[data-pct]').forEach(bar => {
+    bar.style.setProperty('--quest-pct', `${bar.dataset.pct}%`);
+  });
 }

@@ -5,6 +5,8 @@
  * Adheres strictly to WCAG 2.1/2.2 AA & AAA standards (WCAG 2.1.2, 2.4.3, 4.1.2, 4.1.3).
  */
 
+import { i18n } from './i18n.js';
+
 const _activeTrapStack = [];
 
 export const FOCUSABLE_SELECTOR = [
@@ -171,10 +173,33 @@ function updateGlobalInertState() {
 }
 
 /**
+ * Something that opened over the page closes with the Back button of an Android phone, before the page does.
+ * Where a browser cannot tell (an iPhone's swipe back), it closes as the page changes, so nothing stays open
+ * over the page that comes. Returns what to call once it is closed.
+ */
+export function onBack(close) {
+  if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return () => {};
+  let watcher = null;
+  try {
+    if (window.CloseWatcher) {
+      watcher = new window.CloseWatcher();
+      watcher.onclose = () => close();
+    }
+  } catch (_) { watcher = null; }
+  const moved = () => close();
+  window.addEventListener('popstate', moved);
+  return () => {
+    watcher?.destroy();
+    window.removeEventListener('popstate', moved);
+  };
+}
+
+/**
  * Universal Modal Focus Trap Primitive
  * Uses clean container-edge Tab wrapping without focus-stealing sentinel bounce loops.
  */
 export class FocusTrap {
+
   constructor(element, options = {}) {
     this.element = element;
     this.options = {
@@ -226,6 +251,8 @@ export class FocusTrap {
       document.addEventListener('keydown', this.keydownHandler, true);
       document.addEventListener('focusin', this.focusinHandler, true);
     }
+
+    if (typeof this.options.onEscape === 'function') this._letGoOfBack = onBack(() => { if (this.isActive) this.options.onEscape(); });
 
     // 3. Set initial focus synchronously (with post-frame check for animated mounts)
     this.focusInitial();
@@ -358,6 +385,8 @@ export class FocusTrap {
   deactivate({ restoreFocus = true } = {}) {
     if (!this.isActive) return;
     this.isActive = false;
+    this._letGoOfBack?.();
+    this._letGoOfBack = null;
 
     if (this._initialFocusRaf !== null && typeof cancelAnimationFrame === 'function') {
       cancelAnimationFrame(this._initialFocusRaf);
@@ -600,7 +629,7 @@ class ScreenReaderAnnouncer {
   announceRouteChange(title) {
     const cleanTitle = String(title || '').replace(/\s+/g, ' ').trim();
     if (!cleanTitle) return;
-    this.announce(`Navigated to ${cleanTitle}`, 'polite');
+    this.announce(i18n.t('common.navigated', { title: cleanTitle }), 'polite');
   }
 
   flushQueue() {
@@ -644,6 +673,12 @@ export function announceRouteChange(title) {
 }
 
 /**
+ * A key that belongs to the word being put together, as in Japanese: Enter there picks the characters and
+ * the arrows move through the choices. Safari marks it with code 229 only.
+ */
+export const isWriting = (e) => Boolean(e.isComposing || e.keyCode === 229);
+
+/**
  * Returns true if any modal dialog or active FocusTrap is currently open.
  * @returns {boolean}
  */
@@ -655,16 +690,4 @@ export function isModalOpen() {
     typeof document.querySelector === 'function' &&
     document.querySelector('[role="dialog"][aria-modal="true"]:not(.hidden), .profile-modal-overlay, #nexora-consent-modal, #nexora-reset-confirm-modal, #nexora-level-up-overlay')
   );
-}
-
-/**
- * Convenience helper to create and activate a FocusTrap
- * @param {HTMLElement} element
- * @param {Object} options
- * @returns {FocusTrap}
- */
-export function trapFocus(element, options = {}) {
-  const trap = new FocusTrap(element, options);
-  trap.activate();
-  return trap;
 }

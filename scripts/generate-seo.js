@@ -8,10 +8,19 @@ import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
 import { fileURLToPath } from 'url';
-import { GAMES_DATABASE, TAGS_METADATA, getTagDetails } from '../portal/metadata/games-db.js';
+import { minifyGamesUnlessReadable } from './minify-games.js';
+import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
+import { CATEGORY_IDS, listingOf, listingSchema, smallListing } from '../portal/metadata/listing.js';
+import { isLiveGame } from '../portal/components/liveGames.js';
 import { SITE_CONFIG } from '../site.config.js';
-import { generateGameSchema, normalizeCanonical } from '../portal/metadata/seo-manager.js';
+import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
 import { HomeView } from '../portal/pages/Home.js';
+import { BUILD_KINDS } from '../shared/builds.js';
+import { NightView } from '../portal/pages/Night.js';
+import { MiniView } from '../portal/pages/Mini.js';
+import { WordView } from '../portal/pages/Word.js';
+import { STARTERS, smallFrame, smallRow, smallSchema, wordsOf } from '../portal/creator/starters.js';
+import { BuildsView } from '../portal/pages/Builds.js';
 import { LegalView } from '../portal/pages/Legal.js';
 import { renderSidebar } from '../portal/components/Sidebar.js';
 import { renderHeader } from '../portal/components/Header.js';
@@ -35,13 +44,25 @@ function escapeHtml(str) {
     .replace(/'/g, '&#039;');
 }
 
+// The home page's one-line pitch for each game is written in every language; the catalog text is English only.
+function localLineOf(game) {
+  const key = `home_page.lines.${game.id}`;
+  const line = i18n.t(key);
+  return line && line !== key ? line : game.description;
+}
+/** What a card says about a game on the page being written now. */
+function gameLineNow(game) {
+  return i18n.getLocale() === 'en' ? game.description : localLineOf(game);
+}
+
+// Same rule as portal/pages/Category.js: the 2-player page also takes any game for two.
 function generateSitemap() {
   console.log('Generating production sitemap.xml maps...');
 
-  const categories = ['arcade', 'action', 'puzzle', 'racing'];
+  const categories = ['arcade', 'action', 'puzzle', 'racing', '2-player'];
   const legalPages = ['privacy', 'terms', 'about', 'contact', 'dmca'];
   const today = new Date().toISOString().split('T')[0];
-  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
 
   function buildHreflangLinks(basePath) {
     let links = `    <xhtml:link rel="alternate" hreflang="x-default" href="${domain}${basePath}" />\n`;
@@ -75,9 +96,49 @@ ${buildHreflangLinks('/')}  </url>
 ${buildHreflangLinks(`/${page}`)}  </url>\n`;
   });
 
+  // The word of the day
+  xml += `  <url>
+    <loc>${domain}/word</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.8</priority>
+${buildHreflangLinks('/word')}  </url>\n`;
+
+  // Game night for two
+  xml += `  <url>
+    <loc>${domain}/night</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.7</priority>
+${buildHreflangLinks('/night')}  </url>\n`;
+
+  // Roads and traps that players built
+  xml += `  <url>
+    <loc>${domain}/builds</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>daily</changefreq>
+    <priority>0.7</priority>
+${buildHreflangLinks('/builds')}  </url>\n`;
+
+  // The small games, all on one page and each on its own
+  xml += `  <url>
+    <loc>${domain}/mini</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.8</priority>
+${buildHreflangLinks('/mini')}  </url>\n`;
+  STARTERS.forEach(({ id }) => {
+    xml += `  <url>
+    <loc>${domain}/mini/${id}</loc>
+    <lastmod>${today}</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+${buildHreflangLinks(`/mini/${id}`)}  </url>\n`;
+  });
+
   // Render static category portals with granular latest updatedAt
   categories.forEach(cat => {
-    const catGames = GAMES_DATABASE.filter(g => g.category.toLowerCase() === cat.toLowerCase());
+    const catGames = listingOf('category', cat).games;
     const latestCatMod = catGames.reduce((latest, g) => {
       const d = g.updatedAt || g.releaseDate || '2025-02-15';
       return d > latest ? d : latest;
@@ -92,8 +153,8 @@ ${buildHreflangLinks(`/category/${cat}`)}  </url>\n`;
   });
 
   // Render controlled tag landing pages (P2-26) with granular latest updatedAt
-  Object.keys(TAGS_METADATA).forEach(tag => {
-    const tagGames = GAMES_DATABASE.filter(g => Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === tag.toLowerCase()));
+  GAME_TAGS.filter(tag => !CATEGORY_IDS.includes(tag)).forEach(tag => {
+    const tagGames = listingOf('tag', tag).games;
     const latestTagMod = tagGames.reduce((latest, g) => {
       const d = g.updatedAt || g.releaseDate || '2025-02-15';
       return d > latest ? d : latest;
@@ -110,7 +171,7 @@ ${buildHreflangLinks(`/tag/${tag}`)}  </url>\n`;
   // Render dynamic HTML5 canvas game links with Google Image sitemaps and reciprocal hreflang
   GAMES_DATABASE.forEach(game => {
     const lastModDate = game.updatedAt || game.releaseDate || '2025-02-15';
-    const thumbUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
+    const thumbUrl = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${linkPicture(game)}`;
     xml += `  <url>
     <loc>${domain}/game/${game.id}</loc>
     <lastmod>${lastModDate}</lastmod>
@@ -121,7 +182,10 @@ ${buildHreflangLinks(`/game/${game.id}`)}    <image:image>
       <image:title>${escapeHtml(game.title)}</image:title>
       <image:caption>Play ${escapeHtml(game.title)} free online on ${SITE_CONFIG.name}</image:caption>
     </image:image>
-  </url>\n`;
+${gameShots(game.id).map((shot) => `    <image:image>
+      <image:loc>${domain}${shot}</image:loc>
+    </image:image>
+`).join('')}  </url>\n`;
   });
 
   xml += `</urlset>`;
@@ -170,6 +234,17 @@ Sitemap: ${domain}/sitemap-games.xml
   if (fs.existsSync(distDir)) {
     fs.writeFileSync(path.join(distDir, 'robots.txt'), content, 'utf8');
   }
+  // Lets a browser search the site from its address bar: type the site's name, press Tab, type "chess"
+  const search = `<?xml version="1.0" encoding="UTF-8"?>
+<OpenSearchDescription xmlns="http://a9.com/-/spec/opensearch/1.1/">
+  <ShortName>${SITE_CONFIG.name}</ShortName>
+  <Description>Find a free game on ${SITE_CONFIG.name}</Description>
+  <InputEncoding>UTF-8</InputEncoding>
+  <Image width="192" height="192" type="image/png">${domain}/assets/logos/icon-192.png</Image>
+  <Url type="text/html" template="${domain}/search?q={searchTerms}"/>
+</OpenSearchDescription>
+`;
+  for (const dir of [publicDir, distDir]) if (fs.existsSync(dir)) fs.writeFileSync(path.join(dir, 'opensearch.xml'), search, 'utf8');
   console.log('[ Robots ] robots.txt compiled successfully with active crawler rendering allowances.');
 }
 
@@ -222,17 +297,29 @@ function syncGamesDirectory() {
     copyFolderRecursiveSync(path.join(gamesSrc, 'active'), path.join(gamesDest, 'active'));
     copyFolderRecursiveSync(path.join(gamesSrc, 'shared'), path.join(gamesDest, 'shared'));
     injectNoindexToIframeGames(path.join(gamesDest, 'active'));
+    minifyGamesUnlessReadable(path.join(gamesDest, 'active'), path.join(gamesDest, 'shared'));
     console.log('[ Games Sync ] games/active and games/shared mirrored to /dist/games (templates excluded, noindex active).');
   } catch (err) {
     console.error('Failed to mirror games directory to dist:', err);
   }
 }
 
+function gameFilesHash() {
+  const hash = crypto.createHash('sha256');
+  const walk = (dir) => {
+    for (const entry of fs.readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+      const full = path.join(dir, entry.name);
+      if (entry.isDirectory()) walk(full);
+      else hash.update(entry.name).update(fs.readFileSync(full));
+    }
+  };
+  for (const dir of ['games/active', 'games/shared', 'public/vendor', 'public/starters']) if (fs.existsSync(path.join(rootDir, dir))) walk(path.join(rootDir, dir));
+  return hash.digest('hex');
+}
+
 function syncServiceWorker() {
   const swSrc = path.join(rootDir, 'sw.js');
   const swDest = path.join(rootDir, 'dist', 'sw.js');
-  const offlineSrc = path.join(rootDir, 'offline.html');
-  const offlineDest = path.join(rootDir, 'dist', 'offline.html');
 
   try {
     if (fs.existsSync(swSrc)) {
@@ -243,7 +330,8 @@ function syncServiceWorker() {
         const assetFiles = fs.readdirSync(distAssetsDir)
           .filter(f => /\.(js|css)$/.test(f) && !f.includes('.map'))
           .sort();
-        const extraAssets = assetFiles.map(f => `  '/assets/${f}'`);
+        // One visitor reads one language: main.js stores that one, the other six stay on the server.
+        const extraAssets = assetFiles.filter(f => !/^(locale-|Admin\.)/.test(f)).map(f => `  '/assets/${f}'`);
         // Strip unbundled dev paths from production sw.js
         swContent = swContent.replace(/\s*'\/(?:portal\/[^\r\n']+|styles\/[^\r\n']+)',?/g, '');
         if (extraAssets.length > 0 && swContent.includes('const PRECACHE_SHELL = [')) {
@@ -255,6 +343,10 @@ function syncServiceWorker() {
         const buildHash = crypto
           .createHash('sha256')
           .update(assetFiles.join('|') + '|' + swContent)
+          // The offline page has no hash in its name, so a change to it must renew the shell cache itself.
+          .update(['offline.html', 'offline.js'].map(f => fs.readFileSync(path.join(rootDir, 'public', f), 'utf8')).join('|'))
+          // Games have no hash in their names either: a release that changes one renews the saved copies.
+          .update(gameFilesHash())
           .digest('hex')
           .slice(0, 8);
         swContent = swContent.replace(
@@ -264,12 +356,9 @@ function syncServiceWorker() {
       }
       fs.writeFileSync(swDest, swContent, 'utf8');
     }
-    if (fs.existsSync(offlineSrc)) {
-      fs.writeFileSync(offlineDest, fs.readFileSync(offlineSrc));
-    }
-    console.log('[ PWA Sync ] sw.js and offline.html mirrored to dist successfully with hashed production assets.');
+    console.log('[ PWA Sync ] sw.js mirrored to dist successfully with hashed production assets.');
   } catch (err) {
-    console.error('Failed to mirror sw.js or offline.html to dist:', err);
+    console.error('Failed to mirror sw.js to dist:', err);
   }
 }
 
@@ -327,7 +416,7 @@ function wrapInPortalShell(innerHtml, currentPath = '/', locale = 'en') {
   i18n.setLocale(prevLocale);
   const isRtl = locale === 'ar';
 
-  return `
+  return linksIn(locale, `
     <div class="portal-container${isRtl ? ' rtl-mode' : ''}" data-prerendered="true"${isRtl ? ' dir="rtl"' : ''}>
       <div id="portal-sidebar-mount">${sidebarHtml}</div>
       <main class="main-viewport">
@@ -339,7 +428,18 @@ function wrapInPortalShell(innerHtml, currentPath = '/', locale = 'en') {
       </main>
     </div>
     <div id="portal-mobile-nav-mount">${mobileNavHtml}</div>
-  `;
+  `);
+}
+
+/**
+ * A translated page leads to translated pages, also for a search engine and for a press before the page's
+ * code is there. The code itself writes plain addresses and adds the language on a press, so main.js takes
+ * the language off these again when it starts.
+ */
+export function linksIn(locale, html) {
+  if (locale === 'en') return html;
+  return html.replace(/<a\b[^>]*>/g, (tag) => (!/\sdata-link[\s>=]/.test(tag) ? tag
+    : tag.replace(/(\shref=")(\/[^"]*)"/, (all, before, to) => (to === `/${locale}` || to.startsWith(`/${locale}/`) ? all : `${before}/${locale}${to === '/' ? '' : to}"`))));
 }
 
 function addBodyClass(htmlString, className) {
@@ -390,12 +490,54 @@ function injectDynamicSchema(html, schema) {
   return html.replace('</head>', `  ${scriptTag}\n</head>`);
 }
 
-function applyMetaReplacements(html, { title, desc, canonical, image = null, robots = null }, locale = 'en') {
+// Search results show about 155 characters of a description; cut longer ones at a word.
+function clampMetaDescription(text, max = 158) {
+  const value = String(text || '').trim();
+  if (value.length <= max) return value;
+  const cut = value.slice(0, max - 1);
+  const lastSpace = cut.lastIndexOf(' ');
+  return `${(lastSpace > 80 ? cut.slice(0, lastSpace) : cut).replace(/[\s,.;:·-]+$/, '')}…`;
+}
+
+let localeChunkMap = null;
+// The app fetches a language's words before it starts; a preload hint lets the browser get them alongside the main code.
+function localeChunkFor(locale) {
+  if (!localeChunkMap) {
+    localeChunkMap = {};
+    try {
+      const assetsDir = path.join(rootDir, 'dist', 'assets');
+      for (const file of fs.readdirSync(assetsDir)) {
+        const m = file.match(/^locale-([a-z-]+)\.[A-Za-z0-9_-]+\.js$/);
+        if (m) localeChunkMap[m[1]] = `/assets/${file}`;
+      }
+    } catch (_) {}
+  }
+  return localeChunkMap[locale] || null;
+}
+
+// main.js only asks for a page's own code once it is running. Naming that file in the page's head
+// lets the browser fetch both together, which saves a round trip before Play works on a slow phone.
+let pageChunkNames = null;
+function pageChunkFor(name) {
+  if (!pageChunkNames) {
+    try {
+      pageChunkNames = fs.readdirSync(path.join(rootDir, 'dist', 'assets')).filter(f => f.endsWith('.js'));
+    } catch (_) {
+      pageChunkNames = [];
+    }
+  }
+  const file = pageChunkNames.find(f => f.startsWith(`${name}.`));
+  return file ? `/assets/${file}` : null;
+}
+
+function applyMetaReplacements(html, { title, desc: fullDesc, canonical, image = null, robots = null, pageChunk = null }, locale = 'en') {
+  const desc = clampMetaDescription(fullDesc);
+  const localeChunk = locale !== 'en' ? localeChunkFor(locale) : null;
   const isRtl = locale === 'ar';
   const dir = isRtl ? 'rtl' : 'ltr';
 
   let updated = html
-    .replace(/<html(\s+[^>]*)?>/i, `<html lang="${locale}" dir="${dir}" data-theme="sunlit">`)
+    .replace(/<html(\s+[^>]*)?>/i, `<html lang="${locale}" dir="${dir}" data-theme="oled">`)
     .replace(/<title>.*?<\/title>/, `<title>${title}</title>`)
     .replace(/<meta name="description" content=".*?">/, `<meta name="description" content="${desc}">`)
     .replace(/<link rel="canonical" href=".*?">/, `<link rel="canonical" href="${canonical}">`)
@@ -405,6 +547,27 @@ function applyMetaReplacements(html, { title, desc, canonical, image = null, rob
     .replace(/<meta (?:name|property)="twitter:title" content=".*?">/, `<meta name="twitter:title" content="${title}">`)
     .replace(/<meta (?:name|property)="twitter:description" content=".*?">/, `<meta name="twitter:description" content="${desc}">`)
     .replace(/<meta (?:name|property)="twitter:url" content=".*?">/, `<meta name="twitter:url" content="${canonical}">`);
+
+  if (localeChunk && !updated.includes(localeChunk)) {
+    updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${localeChunk}">\n</head>`);
+  }
+
+  const pageChunkHref = pageChunk ? pageChunkFor(pageChunk) : null;
+  if (pageChunkHref && !updated.includes(pageChunkHref)) {
+    // Pages built on request reuse the home page's HTML and swap this hint for the file they need
+    // (shared/page-shell.js), so the home page carries their names beside its own.
+    const others = pageChunk !== 'view-home' ? '' : Object.entries({
+      game: 'CartridgePlay', list: 'Explore', jam: 'Jam', maker: 'CreatorProfile', advertise: 'Advertise'
+    }).map(([page, name]) => [page, pageChunkFor(name)]).filter(([, href]) => href)
+      .map(([page, href]) => ` data-${page}="${href}"`).join('');
+    updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${pageChunkHref}"${others ? ` data-page-code${others}` : ''}>\n</head>`);
+  }
+
+  // The cards and the games API, which the home page and every page built from it on request read first
+  const common = pageChunk === 'view-home' ? pageChunkFor('creator-core') : null;
+  if (common && !updated.includes(common)) {
+    updated = updated.replace('</head>', `  <link rel="modulepreload" crossorigin href="${common}">\n</head>`);
+  }
 
   if (isRtl && !updated.includes('rtl-mode')) {
     updated = updated.replace(/<body(\s+class=")([^"]*)(")/i, '<body$1$2 rtl-mode$3')
@@ -435,7 +598,7 @@ function applyMetaReplacements(html, { title, desc, canonical, image = null, rob
 
   // Cleanly replace or inject route-specific reciprocal hreflang links (DEF-12-01, DEF-26-01)
   updated = updated.replace(/\s*<link rel="alternate" hreflang="[^"]*" href="[^"]*">/g, '');
-  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
   try {
     const u = new URL(canonical);
     let basePath = u.pathname;
@@ -483,14 +646,6 @@ function getLocalizedSchema(schema, loc, canonical, localizedGame = null) {
       } else if (node['@type'] === 'FAQPage') {
         node['@id'] = `${canonical}#faq`;
         node.inLanguage = loc;
-        if (localizedGame && Array.isArray(node.mainEntity) && node.mainEntity.length >= 3) {
-          node.mainEntity[0].name = localizedGame.q1;
-          node.mainEntity[0].acceptedAnswer.text = localizedGame.a1;
-          node.mainEntity[1].name = localizedGame.q2;
-          node.mainEntity[1].acceptedAnswer.text = localizedGame.a2;
-          node.mainEntity[2].name = localizedGame.q3;
-          node.mainEntity[2].acceptedAnswer.text = localizedGame.a3;
-        }
       } else if (node['@type'] === 'BreadcrumbList') {
         node['@id'] = `${canonical}#breadcrumb`;
         if (Array.isArray(node.itemListElement) && node.itemListElement.length > 0) {
@@ -506,6 +661,39 @@ function getLocalizedSchema(schema, loc, canonical, localizedGame = null) {
     });
   }
   return cloned;
+}
+
+// Cloudflare Pages answers /game/x with a redirect to /game/x/ when only x/index.html exists: one more
+// round trip for every visitor, and not the address the page itself names as its own. With x.html
+// beside it, /game/x is served at once. The folder stays for links that end in a slash.
+function writePage(dir, html) {
+  fs.writeFileSync(path.join(dir, 'index.html'), html, 'utf8');
+  if (path.resolve(dir) !== path.join(rootDir, 'dist')) fs.writeFileSync(`${dir}.html`, html, 'utf8');
+}
+
+/** public/404.html in another language: the same page, its few words from the locale file. */
+function writeNotFoundPage(dir, loc) {
+  const words = {
+    'Page not found | ': `${i18n.t('pages.not_found_title')} | `,
+    "We couldn't find that page": i18n.t('pages.not_found_title'),
+    'The link may be old or mistyped. Every game is still one click away.': i18n.t('pages.not_found_desc'),
+    'Back to the games': i18n.t('common.all_games'),
+    '>Racing<': `>${i18n.t('common.categories.racing')}<`,
+    '>Action<': `>${i18n.t('common.categories.action')}<`,
+    '>Puzzle<': `>${i18n.t('common.categories.puzzle')}<`,
+    '>Arcade<': `>${i18n.t('common.categories.arcade')}<`,
+    '>Made with AI<': `>${i18n.t('navigation.made_with_ai')}<`
+  };
+  let html = fs.readFileSync(path.join(rootDir, 'public', '404.html'), 'utf8');
+  for (const [en, own] of Object.entries(words)) {
+    if (!html.includes(en)) throw new Error(`public/404.html no longer has the words "${en}"`);
+    html = html.replace(en, () => own);
+  }
+  html = html
+    .replace('<html lang="en"', `<html lang="${loc}"${loc === 'ar' ? ' dir="rtl"' : ''}`)
+    .replace(/href="\/(game|category|explore)/g, `href="/${loc}/$1`)
+    .replace(/href="\/" target/g, `href="/${loc}" target`);
+  fs.writeFileSync(path.join(dir, '404.html'), html, 'utf8');
 }
 
 async function generatePreRenderedRoutes() {
@@ -524,9 +712,9 @@ async function generatePreRenderedRoutes() {
     /<link rel="preload" as="style" href="(\/assets\/main\.[^"]+\.css)" onload="[^"]*">\s*(?:<noscript><link rel="stylesheet" href="\1"><\/noscript>)?/g,
     '<link rel="stylesheet" crossorigin href="$1">'
   );
-  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja'];
+  const LOCALES = ['en', 'es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi'];
 
-  // 1. Generate for Legal Pages across all 8 locales
+  // 1. Generate for Legal Pages across all 9 locales
   const legalPages = [
     { slug: 'privacy', key: 'seo.legal_privacy' },
     { slug: 'terms', key: 'seo.legal_terms' },
@@ -577,227 +765,88 @@ async function generatePreRenderedRoutes() {
       let html = applyMetaReplacements(template, {
         title: fullTitle,
         desc,
-        canonical
+        canonical,
+        pageChunk: 'view-legal'
       }, loc);
       html = injectDynamicSchema(html, legalSchema);
       html = replaceAppMount(html, wrapInPortalShell(legalContent, routePath, loc));
 
       const pageDir = isEn ? path.join(distDir, p.slug) : path.join(distDir, loc, p.slug);
       if (!fs.existsSync(pageDir)) fs.mkdirSync(pageDir, { recursive: true });
-      fs.writeFileSync(path.join(pageDir, 'index.html'), html, 'utf8');
+      writePage(pageDir, html);
     });
   });
 
-  // 2. Generate for Categories across all 8 locales
-  const categories = ['arcade', 'action', 'puzzle', 'racing'];
-  categories.forEach(cat => {
-    const catGames = GAMES_DATABASE.filter(g => g.category.toLowerCase() === cat.toLowerCase());
-
-    LOCALES.forEach(loc => {
+  // 2. Categories and tags across all 9 locales, from the same words the pages themselves use
+  const categories = CATEGORY_IDS;
+  for (const [kind, id] of [...CATEGORY_IDS.map(c => ['category', c]), ...GAME_TAGS.map(t => ['tag', t])]) {
+    for (const loc of LOCALES) {
       i18n.setLocale(loc);
       const isEn = loc === 'en';
-      const catName = i18n.t(`seo.cat_${cat}`);
-      const canonical = isEn ? `${domain}/category/${cat}` : `${domain}/${loc}/category/${cat}`;
-      const routePath = isEn ? `/category/${cat}` : `/${loc}/category/${cat}`;
-      const title = i18n.t('seo.category_title', { cat: catName, site: SITE_CONFIG.name });
-      const desc = i18n.t('seo.category_desc', { cat: catName, site: SITE_CONFIG.name });
-      const homeLabel = i18n.t('seo.breadcrumb_home');
-      const homeUrl = isEn ? `${domain}/` : `${domain}/${loc}`;
-      const freeOnlineCatHeading = i18n.t('seo.free_online_games', { cat: catName });
-      const gamesSuffixLabel = i18n.t('seo.games_suffix', { cat: catName });
-
-      const categorySchema = {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "CollectionPage",
-            "@id": `${canonical}#category`,
-            "name": freeOnlineCatHeading,
-            "description": desc,
-            "url": canonical,
-            "inLanguage": loc,
-            "numberOfItems": catGames.length,
-            "isPartOf": {
-              "@type": "WebSite",
-              "name": SITE_CONFIG.name,
-              "url": domain
-            }
-          },
-          {
-            "@type": "ItemList",
-            "@id": `${canonical}#itemlist`,
-            "name": gamesSuffixLabel,
-            "itemListElement": catGames.slice(0, 24).map((g, idx) => ({
-              "@type": "ListItem",
-              "position": idx + 1,
-              "name": g.title,
-              "url": isEn ? `${domain}/game/${g.id}` : `${domain}/${loc}/game/${g.id}`
-            }))
-          },
-          {
-            "@type": "BreadcrumbList",
-            "@id": `${canonical}#breadcrumb`,
-            "itemListElement": [
-              { "@type": "ListItem", "position": 1, "name": homeLabel, "item": homeUrl },
-              { "@type": "ListItem", "position": 2, "name": gamesSuffixLabel, "item": canonical }
-            ]
-          }
-        ]
-      };
-
+      const listing = listingOf(kind, id);
+      const routePath = isEn ? `/${kind}/${id}` : `/${loc}/${kind}/${id}`;
       const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
-      const homeLink = isEn ? '/' : `/${loc}`;
-      const categoryHtml = `
-        <main class="category-prerender-layout prerender-shell">
+      const listingHtml = `
+        <main class="${kind}-prerender-layout prerender-shell">
           <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
-            <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
-            <span class="prerender-breadcrumb-current">${escapeHtml(gamesSuffixLabel)}</span>
+            <a href="${isEn ? '/' : `/${loc}`}">${escapeHtml(i18n.t('seo.breadcrumb_home'))}</a> &gt; 
+            <span class="prerender-breadcrumb-current">${escapeHtml(listing.title)}</span>
           </nav>
           <header class="prerender-header">
-            <h1 class="prerender-title">${escapeHtml(freeOnlineCatHeading)}</h1>
-            <p class="prerender-lead">${escapeHtml(desc)}</p>
+            <h1 class="prerender-title">${escapeHtml(listing.title)}</h1>
+            <p class="prerender-lead">${escapeHtml(listing.seoDesc)}</p>
           </header>
-          <section aria-label="${escapeHtml(gamesSuffixLabel)}">
+          <section aria-label="${escapeHtml(listing.title)}">
             <div class="prerender-card-grid">
-              ${catGames.map(g => `
+              ${listing.games.map(g => `
                 <a href="${gameLinkPrefix}/${g.id}" class="prerender-game-card">
                   <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" class="prerender-card-thumb" />
                   <div class="prerender-card-body">
                     <h2 class="prerender-card-title">${escapeHtml(g.title)}</h2>
-                    <p class="prerender-card-desc">${escapeHtml(g.description)}</p>
+                    <p class="prerender-card-desc">${escapeHtml(gameLineNow(g))}</p>
                   </div>
                 </a>
               `).join('')}
             </div>
           </section>
+          ${kind === 'category' ? smallRow(id) : ''}
         </main>
       `;
 
       let html = applyMetaReplacements(template, {
-        title,
-        desc,
-        canonical,
-        image: catGames[0]?.thumbnail || null
+        title: listing.seoTitle,
+        desc: listing.seoDesc,
+        canonical: normalizeCanonical(routePath, domain),
+        image: listing.games[0]?.thumbnail || null,
+        pageChunk: kind === 'category' ? 'Category' : 'Tag'
       }, loc);
-      html = injectDynamicSchema(html, categorySchema);
-      html = replaceAppMount(html, wrapInPortalShell(categoryHtml, routePath, loc));
+      html = injectDynamicSchema(html, listingSchema(listing, loc));
+      html = replaceAppMount(html, wrapInPortalShell(listingHtml, routePath, loc));
 
-      const catDir = isEn ? path.join(distDir, 'category', cat) : path.join(distDir, loc, 'category', cat);
-      if (!fs.existsSync(catDir)) fs.mkdirSync(catDir, { recursive: true });
-      fs.writeFileSync(path.join(catDir, 'index.html'), html, 'utf8');
-    });
-  });
+      const dir = path.join(distDir, routePath);
+      fs.mkdirSync(dir, { recursive: true });
+      writePage(dir, html);
+    }
+  }
 
-  // 2b. Generate for Controlled Tags across all 8 locales
-  Object.keys(TAGS_METADATA).forEach(tag => {
-    const details = getTagDetails(tag);
-    const tagGames = GAMES_DATABASE.filter(g => Array.isArray(g.tags) && g.tags.some(t => t.toLowerCase() === tag.toLowerCase()));
-
-    LOCALES.forEach(loc => {
-      i18n.setLocale(loc);
-      const isEn = loc === 'en';
-      const canonical = isEn ? `${domain}/tag/${tag}` : `${domain}/${loc}/tag/${tag}`;
-      const routePath = isEn ? `/tag/${tag}` : `/${loc}/tag/${tag}`;
-      const title = i18n.t('seo.tag_title', { tag: details.title, site: SITE_CONFIG.name });
-      const desc = i18n.t('seo.tag_desc', { tag: details.title, site: SITE_CONFIG.name });
-      const homeLabel = i18n.t('seo.breadcrumb_home');
-      const homeUrl = isEn ? `${domain}/` : `${domain}/${loc}`;
-
-      const tagSchema = {
-        "@context": "https://schema.org",
-        "@graph": [
-          {
-            "@type": "CollectionPage",
-            "@id": `${canonical}#tag`,
-            "name": title,
-            "description": desc,
-            "url": canonical,
-            "inLanguage": loc,
-            "numberOfItems": tagGames.length,
-            "isPartOf": {
-              "@type": "WebSite",
-              "name": SITE_CONFIG.name,
-              "url": domain
-            }
-          },
-          {
-            "@type": "ItemList",
-            "@id": `${canonical}#itemlist`,
-            "name": details.title,
-            "itemListElement": tagGames.slice(0, 24).map((g, idx) => ({
-              "@type": "ListItem",
-              "position": idx + 1,
-              "name": g.title,
-              "url": isEn ? `${domain}/game/${g.id}` : `${domain}/${loc}/game/${g.id}`
-            }))
-          },
-          {
-            "@type": "BreadcrumbList",
-            "@id": `${canonical}#breadcrumb`,
-            "itemListElement": [
-              { "@type": "ListItem", "position": 1, "name": homeLabel, "item": homeUrl },
-              { "@type": "ListItem", "position": 2, "name": details.title, "item": canonical }
-            ]
-          }
-        ]
-      };
-
-      const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
-      const homeLink = isEn ? '/' : `/${loc}`;
-      const tagHtml = `
-        <main class="tag-prerender-layout prerender-shell">
-          <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
-            <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
-            <span class="prerender-breadcrumb-current">${escapeHtml(details.title)}</span>
-          </nav>
-          <header class="prerender-header">
-            <h1 class="prerender-title">${escapeHtml(i18n.t('seo.free_online_games', { cat: details.title }))}</h1>
-            <p class="prerender-lead">${escapeHtml(desc)}</p>
-          </header>
-          <section aria-label="${escapeHtml(details.title)}">
-            <div class="prerender-card-grid">
-              ${tagGames.map(g => `
-                <a href="${gameLinkPrefix}/${g.id}" class="prerender-game-card">
-                  <img src="${g.thumbnail}" alt="${escapeHtml(g.title)}" width="240" height="150" loading="lazy" class="prerender-card-thumb" />
-                  <div class="prerender-card-body">
-                    <h2 class="prerender-card-title">${escapeHtml(g.title)}</h2>
-                    <p class="prerender-card-desc">${escapeHtml(g.description)}</p>
-                  </div>
-                </a>
-              `).join('')}
-            </div>
-          </section>
-        </main>
-      `;
-
-      let html = applyMetaReplacements(template, {
-        title,
-        desc,
-        canonical,
-        image: tagGames[0]?.thumbnail || null
-      }, loc);
-      html = injectDynamicSchema(html, tagSchema);
-      html = replaceAppMount(html, wrapInPortalShell(tagHtml, routePath, loc));
-
-      const tagDir = isEn ? path.join(distDir, 'tag', tag) : path.join(distDir, loc, 'tag', tag);
-      if (!fs.existsSync(tagDir)) fs.mkdirSync(tagDir, { recursive: true });
-      fs.writeFileSync(path.join(tagDir, 'index.html'), html, 'utf8');
-    });
-  });
-
-  // 3. Generate for Games across all 8 locales (with visible FAQ section matching schema DEF-12-02)
+  // 3. Generate for Games across all 9 locales (with visible FAQ section matching schema DEF-12-02)
   GAMES_DATABASE.forEach(game => {
     const relatedGames = GAMES_DATABASE
       .filter(g => g.category === game.category && g.id !== game.id)
       .slice(0, 4);
 
-    const baseSchema = generateGameSchema(game);
     const controlsText = (game.controls && (game.controls.summary || game.controls.touch)) || (typeof game.controls === 'string' ? game.controls : 'Touchscreen taps or keyboard arrows/WASD');
 
     LOCALES.forEach(loc => {
       i18n.setLocale(loc);
       const isEn = loc === 'en';
       const catName = i18n.t(`seo.cat_${game.category}`);
+      const summaryKey = `game_controls.${game.id}.summary`;
+      const localSummary = i18n.t(summaryKey);
+      const localControlsText = String(localSummary && localSummary !== summaryKey ? localSummary : controlsText).trim();
+      const howKey = `game_howto.${game.id}`;
+      const howVal = i18n.t(howKey);
+      const localHowTo = typeof howVal === 'string' && howVal !== howKey ? howVal : (game.howToPlay || game.description);
       const canonical = isEn ? `${domain}/game/${game.id}` : `${domain}/${loc}/game/${game.id}`;
       const routePath = isEn ? `/game/${game.id}` : `/${loc}/game/${game.id}`;
       const gameLinkPrefix = isEn ? '/game' : `/${loc}/game`;
@@ -806,25 +855,60 @@ async function generatePreRenderedRoutes() {
       const homeLabel = i18n.t('seo.breadcrumb_home');
 
       const title = i18n.t('seo.game_title', { title: game.title, site: SITE_CONFIG.name });
-      const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: game.description });
-      const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${game.thumbnail}`;
+      const gameLine = localLineOf(game);
+      const desc = i18n.t('seo.game_desc', { title: game.title, site: SITE_CONFIG.name, desc: gameLine });
+      const image = game.thumbnail.startsWith('http') ? game.thumbnail : `${domain}${linkPicture(game)}`;
 
-      const q1 = i18n.t('seo.faq_q1', { title: game.title });
-      const a1 = i18n.t('seo.faq_a1', { title: game.title, cat: catName, controls: controlsText });
-      const q2 = i18n.t('seo.faq_q2', { title: game.title });
-      const a2 = i18n.t('seo.faq_a2', { title: game.title });
-      const q3 = i18n.t('seo.faq_q3', { title: game.title });
-      const a3 = i18n.t('seo.faq_a3', { title: game.title });
+      const faq = [1, 2, 3, 4].map((n) => [
+        i18n.t(`seo.faq_q${n}`, { title: game.title }),
+        i18n.t(`seo.faq_a${n}`, { title: game.title, cat: catName, controls: localControlsText.replace(/[.。]+$/, '') })
+      ]);
+      if (isLiveGame(game.id)) faq.unshift([i18n.t('seo.faq_live_q', { title: game.title }), i18n.t('seo.faq_live_a', { button: i18n.t('live.button') })]);
+      if (BUILD_KINDS[game.id]?.kind === 'road') faq.unshift([i18n.t('seo.faq_road_q'), i18n.t('seo.faq_road_a')]);
+      if (BUILD_KINDS[game.id]?.kind === 'trap') faq.unshift([i18n.t('seo.faq_trap_q'), i18n.t('seo.faq_trap_a')]);
+      if (BUILD_KINDS[game.id]?.kind === 'puzzle') faq.unshift([i18n.t('seo.faq_puzzle_q'), i18n.t('seo.faq_puzzle_a')]);
+      if (BUILD_KINDS[game.id]?.kind === 'word') faq.unshift([i18n.t('seo.faq_word_q'), i18n.t('seo.faq_word_a')]);
+      if (BUILD_KINDS[game.id]?.kind === 'room') faq.unshift([i18n.t('seo.faq_room_q'), i18n.t('seo.faq_room_a')]);
+      if (game.id === 'neon-chess') faq.unshift([i18n.t('seo.faq_friend_q'), i18n.t('seo.faq_friend_a')]);
 
-      const schema = getLocalizedSchema(baseSchema, loc, canonical, {
+      const schema = getLocalizedSchema(generateGameSchema(game, faq), loc, canonical, {
         desc,
         catName,
-        catUrl: `${domain}${catLinkPrefix}/${game.category}`,
-        q1, a1, q2, a2, q3, a3
+        catUrl: `${domain}${catLinkPrefix}/${game.category}`
       });
 
+      // Same shape as the player's frame (portal/pages/GamePlayer.js), so nothing moves when it takes over.
+      const stageShape = String(game.aspectRatio || (game.orientation === 'portrait' ? '9 / 16' : '16 / 9')).replace(/\s*[:/]\s*/, ' / ');
+      const [stageW, stageH] = stageShape.split(' / ').map(Number);
+      const stageIsTall = game.orientation === 'portrait' || stageW < stageH;
+
       const gameContent = `
-        <main class="prerendered-game-layout prerender-shell prerender-shell--game">
+        <main class="page-container player-wrapper prerendered-game-layout">
+          <div class="player-ambient" aria-hidden="true"><img class="player-ambient-img" src="/glow/${game.id}.webp" alt="" width="96" height="54"></div>
+          <div class="back-btn-container">
+            <a href="${homeLink}" class="control-btn player-back-btn">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+              <span>${escapeHtml(i18n.t('hud.back_to_dashboard'))}</span>
+            </a>
+          </div>
+          <!-- The stage as the player draws it, with the cover on it until the game is there. -->
+          <div class="player-stage-grid">
+            <div class="player-stage-main">
+              <div class="pocket-console-hud">
+                <a href="${homeLink}" class="pocket-hud-btn" aria-label="${escapeHtml(i18n.t('pocket_hud.back'))}">
+                  <svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor" aria-hidden="true"><path d="M20 11H7.83l5.59-5.59L12 4l-8 8 8 8 1.41-1.41L7.83 13H20v-2z"/></svg>
+                </a>
+                <span class="pocket-hud-title">${escapeHtml(game.title)}</span>
+              </div>
+              <div class="iframe-container${stageIsTall ? ' portrait-mode' : ''} shell-stage" style="--game-aspect: ${stageShape}">
+                <img class="shell-stage-back" src="/glow/${game.id}.webp" alt="" width="96" height="54">
+                <img class="shell-stage-cover shell-stage-cover--art" src="${game.thumbnail.replace(/\.webp$/, '-lg.webp')}" alt="${escapeHtml(game.title)}" width="800" height="600" fetchpriority="high">
+                <p class="shell-stage-name">${escapeHtml(game.title)}</p>
+                <span class="shell-stage-bar" aria-hidden="true"></span>
+              </div>
+            </div>
+          </div>
+          <div class="prerender-shell prerender-shell--game">
           <nav aria-label="Breadcrumb" class="prerender-breadcrumb">
             <a href="${homeLink}">${escapeHtml(homeLabel)}</a> &gt; 
             <a href="${catLinkPrefix}/${game.category}">${escapeHtml(catName)}</a> &gt; 
@@ -838,31 +922,29 @@ async function generatePreRenderedRoutes() {
                 <span class="prerender-kid-badge">${escapeHtml(i18n.t('seo.kid_safe_badge'))}</span>
                 <span>${escapeHtml(i18n.t('seo.by_creator', { creator: game.creator || SITE_CONFIG.author }))}</span>
                 <span>•</span>
+                <span>${escapeHtml(i18n.t('player.made_by_nexora'))}</span>
+                <span>•</span>
                 <span>${escapeHtml(i18n.t('seo.category_label'))} <a href="${catLinkPrefix}/${game.category}">${escapeHtml(catName)}</a></span>
                 <span>•</span>
                 <span>${escapeHtml(i18n.t('seo.updated_label'))} ${escapeHtml(game.updatedAt || '2026')}</span>
               </div>
             </div>
-            <div>
-              <a href="${gameLinkPrefix}/${game.id}" class="prerender-play-cta">
-                ${escapeHtml(i18n.t('seo.play_game_now', { title: game.title }))}
-              </a>
-            </div>
           </header>
-
-          <div class="prerender-hero-media">
-            <img src="${game.thumbnail}" alt="${escapeHtml(game.title)} gameplay screenshot" width="400" height="300" class="prerender-hero-img" />
-          </div>
 
           <article class="prerender-surface prerender-article">
             <h2>${escapeHtml(i18n.t('seo.about_game', { title: game.title }))}</h2>
-            <p>${escapeHtml(game.description)}</p>
+            <p>${escapeHtml(isEn ? game.description : gameLine)}</p>
             
             <h2>${escapeHtml(i18n.t('seo.how_to_play'))}</h2>
-            <p>${escapeHtml(game.howToPlay || game.description)}</p>
+            <p>${escapeHtml(localHowTo)}</p>
+
+            <h2>${escapeHtml(i18n.t('common.player_controls.pictures'))}</h2>
+            <div class="game-shots">
+              ${gameShots(game.id).map((shot, i) => `<img class="game-shot" src="${shot}" alt="${escapeHtml(game.title)} ${i + 1}" width="800" height="450" loading="lazy" decoding="async">`).join('')}
+            </div>
 
             <h2>${escapeHtml(i18n.t('seo.controls_keybindings'))}</h2>
-            <p>${escapeHtml(controlsText)}</p>
+            <p>${escapeHtml(localControlsText)}</p>
 
             <div class="prerender-tag-list">
               ${(game.tags || []).map(tag => `<span class="prerender-tag-pill">#${escapeHtml(tag)}</span>`).join('')}
@@ -872,18 +954,11 @@ async function generatePreRenderedRoutes() {
           <!-- Visible FAQ Section Matching Schema.org FAQPage (DEF-12-02) -->
           <section class="game-faq-section prerender-surface prerender-faq-card">
             <h2>${escapeHtml(i18n.t('seo.faq_heading'))}</h2>
+            ${faq.map(([q, a]) => `
             <div class="faq-item prerender-faq-item">
-              <h3>${escapeHtml(q1)}</h3>
-              <p>${escapeHtml(a1)}</p>
-            </div>
-            <div class="faq-item prerender-faq-item">
-              <h3>${escapeHtml(q2)}</h3>
-              <p>${escapeHtml(a2)}</p>
-            </div>
-            <div class="faq-item prerender-faq-item">
-              <h3>${escapeHtml(q3)}</h3>
-              <p>${escapeHtml(a3)}</p>
-            </div>
+              <h3>${escapeHtml(q)}</h3>
+              <p>${escapeHtml(a)}</p>
+            </div>`).join('')}
           </section>
 
           <section aria-label="Related Games" class="prerender-related-section">
@@ -894,12 +969,13 @@ async function generatePreRenderedRoutes() {
                   <img src="${rel.thumbnail}" alt="${escapeHtml(rel.title)}" width="200" height="120" class="prerender-card-thumb prerender-card-thumb--sm" loading="lazy" />
                   <div class="prerender-card-body">
                     <h3 class="prerender-card-title">${escapeHtml(rel.title)}</h3>
-                    <p class="prerender-card-desc prerender-card-desc--single">${escapeHtml(rel.description)}</p>
+                    <p class="prerender-card-desc prerender-card-desc--single">${escapeHtml(gameLineNow(rel))}</p>
                   </div>
                 </a>
               `).join('')}
             </div>
           </section>
+          </div>
         </main>
       `;
 
@@ -907,7 +983,8 @@ async function generatePreRenderedRoutes() {
         title,
         desc,
         canonical,
-        image
+        image,
+        pageChunk: 'view-player'
       }, loc);
       html = injectDynamicSchema(html, schema);
       html = replaceAppMount(html, wrapInPortalShell(gameContent, routePath, loc));
@@ -917,11 +994,11 @@ async function generatePreRenderedRoutes() {
 
       const gameDir = isEn ? path.join(distDir, 'game', game.id) : path.join(distDir, loc, 'game', game.id);
       if (!fs.existsSync(gameDir)) fs.mkdirSync(gameDir, { recursive: true });
-      fs.writeFileSync(path.join(gameDir, 'index.html'), html, 'utf8');
+      writePage(gameDir, html);
     });
   });
   
-  // 4. Pre-render Search and Favorites Shells across all 8 locales
+  // 4. Pre-render Search and Favorites Shells across all 9 locales
   LOCALES.forEach(loc => {
     i18n.setLocale(loc);
     const isEn = loc === 'en';
@@ -931,10 +1008,11 @@ async function generatePreRenderedRoutes() {
       title: i18n.t('seo.search_title', { site: SITE_CONFIG.name }),
       desc: i18n.t('seo.search_desc', { site: SITE_CONFIG.name }),
       canonical: searchCanonical,
+      pageChunk: 'Search',
       robots: 'noindex, follow'
     }, loc);
     if (!fs.existsSync(searchDir)) fs.mkdirSync(searchDir, { recursive: true });
-    fs.writeFileSync(path.join(searchDir, 'index.html'), searchHtml, 'utf8');
+    writePage(searchDir, searchHtml);
 
     const favCanonical = isEn ? `${domain}/favorites` : `${domain}/${loc}/favorites`;
     const favDir = isEn ? path.join(distDir, 'favorites') : path.join(distDir, loc, 'favorites');
@@ -942,13 +1020,69 @@ async function generatePreRenderedRoutes() {
       title: i18n.t('seo.favorites_title', { site: SITE_CONFIG.name }),
       desc: i18n.t('seo.favorites_desc', { site: SITE_CONFIG.name }),
       canonical: favCanonical,
+      pageChunk: 'Favorites',
       robots: 'noindex, nofollow'
     }, loc);
     if (!fs.existsSync(favDir)) fs.mkdirSync(favDir, { recursive: true });
-    fs.writeFileSync(path.join(favDir, 'index.html'), favHtml, 'utf8');
+    writePage(favDir, favHtml);
   });
 
-  // 5. Pre-render Root Homepage Shell across all 8 locales (DEF-BOOT-03, DEF-01-01, DEF-01-02, DEF-26-01)
+  // The players' roads and traps: the frame of the page, the list itself comes from the server
+  for (const loc of LOCALES) {
+    i18n.setLocale(loc);
+    const base = loc === 'en' ? '' : `/${loc}`;
+    const buildsDir = path.join(distDir, loc === 'en' ? '' : loc, 'builds');
+    const buildsHtml = replaceAppMount(applyMetaReplacements(template, {
+      title: i18n.t('builds.seo_title'), desc: i18n.t('builds.seo_desc'), canonical: `${domain}${base}/builds`, pageChunk: 'Builds'
+    }, loc), wrapInPortalShell(await new BuildsView().render(), `${base}/builds`, loc));
+    if (!fs.existsSync(buildsDir)) fs.mkdirSync(buildsDir, { recursive: true });
+    writePage(buildsDir, buildsHtml);
+  }
+
+  // The small games: what each one is, with its picture; the game itself comes with the page's own code
+  for (const loc of LOCALES) {
+    i18n.setLocale(loc);
+    const base = loc === 'en' ? '' : `/${loc}`;
+    const words = JSON.parse(fs.readFileSync(path.join(rootDir, `public/starters/words-${loc}.json`), 'utf8'));
+    const miniDir = path.join(distDir, loc === 'en' ? '' : loc, 'mini');
+    fs.mkdirSync(miniDir, { recursive: true });
+    writePage(miniDir, replaceAppMount(injectDynamicSchema(applyMetaReplacements(template, {
+      title: i18n.t('pages.mini_seo', { count: STARTERS.length }), desc: i18n.t('pages.mini_text'), canonical: `${domain}${base}/mini`, image: `${domain}/og/mini.jpg`, pageChunk: 'Mini'
+    }, loc), listingSchema(smallListing(), loc)), wrapInPortalShell(await new MiniView(null, null, { still: true }).render(), `${base}/mini`, loc)));
+    for (const { id } of STARTERS) {
+      const w = wordsOf(words, id);
+      const html = replaceAppMount(injectDynamicSchema(applyMetaReplacements(template, {
+        title: `${w.seo} | ${SITE_CONFIG.name}`, desc: w.about, canonical: `${domain}${base}/mini/${id}`, image: `${domain}/og/mini-${id}.jpg`, pageChunk: 'CartridgePlay'
+      }, loc), smallSchema(id, w, { site: domain, locale: loc })), wrapInPortalShell(smallFrame(id, w), `${base}/mini/${id}`, loc));
+      fs.mkdirSync(path.join(miniDir, id), { recursive: true });
+      writePage(path.join(miniDir, id), html);
+    }
+  }
+
+  // The word of the day, without a day: its clues come with the page's own code
+  for (const loc of LOCALES) {
+    i18n.setLocale(loc);
+    const base = loc === 'en' ? '' : `/${loc}`;
+    const wordDir = path.join(distDir, loc === 'en' ? '' : loc, 'word');
+    fs.mkdirSync(wordDir, { recursive: true });
+    writePage(wordDir, replaceAppMount(applyMetaReplacements(template, {
+      title: i18n.t('word.seo_title'), desc: i18n.t('word.seo_desc'), canonical: `${domain}${base}/word`, image: `${domain}/og/word.jpg`, pageChunk: 'Word'
+    }, loc), wrapInPortalShell(await new WordView(null, null, { still: true }).render(), `${base}/word`, loc)));
+  }
+
+  // Game night: its first screen, the way a newcomer finds it
+  for (const loc of LOCALES) {
+    i18n.setLocale(loc);
+    const base = loc === 'en' ? '' : `/${loc}`;
+    const nightDir = path.join(distDir, loc === 'en' ? '' : loc, 'night');
+    const nightHtml = replaceAppMount(applyMetaReplacements(template, {
+      title: i18n.t('night.seo_title'), desc: i18n.t('night.seo_desc'), canonical: `${domain}${base}/night`, pageChunk: 'Night'
+    }, loc), wrapInPortalShell(await new NightView().render(), `${base}/night`, loc));
+    if (!fs.existsSync(nightDir)) fs.mkdirSync(nightDir, { recursive: true });
+    writePage(nightDir, nightHtml);
+  }
+
+  // 5. Pre-render Root Homepage Shell across all 9 locales (DEF-BOOT-03, DEF-01-01, DEF-01-02, DEF-26-01)
   console.log('[ Pre-render ] Compiling instant-boot root homepage shells into dist/ and localized subdirectories...');
   for (const loc of LOCALES) {
     i18n.setLocale(loc);
@@ -962,20 +1096,38 @@ async function generatePreRenderedRoutes() {
     let rootHtml = applyMetaReplacements(template, {
       title: i18n.t('seo.home_title', { site: SITE_CONFIG.name }),
       desc: i18n.t('seo.home_desc'),
-      canonical: homeCanonical
+      canonical: homeCanonical,
+      pageChunk: 'view-home'
     }, loc);
     rootHtml = replaceAppMount(rootHtml, homePrerenderMarkup);
 
     const homeDir = isEn ? distDir : path.join(distDir, loc);
     if (!fs.existsSync(homeDir)) fs.mkdirSync(homeDir, { recursive: true });
-    fs.writeFileSync(path.join(homeDir, 'index.html'), rootHtml, 'utf8');
+    writePage(homeDir, rootHtml);
+
+    // Addresses with no page of their own (/me, /cartridge/...) are answered with this plain frame
+    // (public/_redirects). They used to get the home page, which showed for a moment first.
+    let frameHtml = applyMetaReplacements(template, {
+      title: SITE_CONFIG.name,
+      desc: i18n.t('seo.home_desc'),
+      canonical: homeCanonical,
+      robots: 'noindex, follow'
+    }, loc);
+    frameHtml = replaceAppMount(frameHtml, wrapInPortalShell(
+      '<div class="page-container shell-frame"><div class="skeleton-bento"></div></div>', isEn ? '/app-shell' : `/${loc}/app-shell`, loc));
+    // Pages answers a wrong address with the nearest 404.html above it, so each language has its own.
+    if (!isEn) writeNotFoundPage(homeDir, loc);
+
+    const frameDir = path.join(homeDir, 'app-shell');
+    if (!fs.existsSync(frameDir)) fs.mkdirSync(frameDir, { recursive: true });
+    fs.writeFileSync(path.join(frameDir, 'index.html'), frameHtml, 'utf8');
   }
   i18n.setLocale('en');
   console.log(`[ Pre-render ] dist/index.html and localized homepages compiled with ${GAMES_DATABASE.length} instant-boot game cards.`);
 
   const totalGames = GAMES_DATABASE.length;
   const locCount = LOCALES.length;
-  console.log(`[ Pre-render ] ${totalGames * locCount} game routes (${totalGames}x${locCount}), ${categories.length * locCount} category routes (${categories.length}x${locCount}), ${Object.keys(TAGS_METADATA).length * locCount} tag routes (${Object.keys(TAGS_METADATA).length}x${locCount}), ${legalPages.length * locCount} legal pages (${legalPages.length}x${locCount}), search, favorites, and ${locCount} homepages pre-rendered successfully across all ${locCount} locales.`);
+  console.log(`[ Pre-render ] ${totalGames * locCount} game routes (${totalGames}x${locCount}), ${categories.length * locCount} category routes (${categories.length}x${locCount}), ${GAME_TAGS.length * locCount} tag routes (${GAME_TAGS.length}x${locCount}), ${legalPages.length * locCount} legal pages (${legalPages.length}x${locCount}), search, favorites, and ${locCount} homepages pre-rendered successfully across all ${locCount} locales.`);
 }
 
 // Fire automation triggers

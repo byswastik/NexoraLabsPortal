@@ -110,7 +110,7 @@ async function run() {
     assert.strictEqual(switchState.gameFrames, 1);
     console.log('✔ [PASS] DEF-37-01: Rapid 8-game 220ms SPA switch produced 0 pageerrors and 1 iframe');
 
-    // 2. DEF-37-02: Portrait games stay at scrollTop === 0 and NextGameDrawer dismisses on canvas tap
+    // 2. DEF-37-02: Portrait games stay at scrollTop === 0
     for (const id of ['retro-blocks', 'water-sort']) {
       await page.evaluate((gid) => {
         const a = document.createElement('a');
@@ -134,13 +134,11 @@ async function run() {
 
       await frame.evaluate(() => window.NexoraSDK?.gameOver(500));
       await new Promise(r => setTimeout(r, 350));
-      // Rule 5 Invariant: GAME_OVER never hijacks viewport with an auto-popup NextGameDrawer or forced scroll jump
+      // Rule 5 Invariant: GAME_OVER never hijacks viewport with a forced scroll jump
       const postGameOver = await page.evaluate(() => ({
-        drawerOpen: Boolean(document.getElementById('nexora-next-game-drawer')?.classList.contains('slide-in')),
         vpScroll: document.querySelector('.main-viewport')?.scrollTop || 0,
         staysOnGame: window.location.pathname.includes('/game/')
       }));
-      assert.strictEqual(postGameOver.drawerOpen, false, `${id} GAME_OVER must not auto-open NextGameDrawer (Rule 5)`);
       assert.strictEqual(postGameOver.vpScroll, 0, `${id} GAME_OVER must preserve viewport scrollTop=0`);
       assert.strictEqual(postGameOver.staysOnGame, true, `${id} GAME_OVER must keep player on game route`);
       await page.mouse.click(navMetrics.frameRect.left + navMetrics.frameRect.width / 2, navMetrics.frameRect.top + 80);
@@ -173,19 +171,19 @@ async function run() {
           .map(el => `${el.tagName}#${el.id}.${el.className}(${Math.round(el.getBoundingClientRect().right)}>${winW})`);
         return { winW, scrollW, overflow };
       });
-      assert.ok(mobAudit.scrollW <= mobAudit.winW + 2, `${id} mobile scrollW ${mobAudit.scrollW} > ${mobAudit.winW}`);
       assert.strictEqual(mobAudit.overflow.length, 0, `${id} mobile overflowing elements: ${JSON.stringify(mobAudit.overflow)}`);
+      assert.ok(mobAudit.scrollW <= mobAudit.winW + 2, `${id} mobile scrollW ${mobAudit.scrollW} > ${mobAudit.winW}`);
     }
     console.log('✔ [PASS] DEF-37-03: All 5 active games fit cleanly inside 356px mobile iframe with 0 overflow');
 
-    // 4. DEF-37-06: neon-drift-3d clears bgmInterval & closes AudioContext on destroy
+    // 4. DEF-37-06: neon-drift-3d stops its music timer & closes AudioContext on destroy
     await page.setViewportSize({ width: 1280, height: 720 });
     await page.goto(`${baseUrl}/games/active/neon-drift-3d/index.html`, { waitUntil: 'domcontentloaded' });
     await page.waitForFunction(() => document.querySelector('canvas')?.width > 0);
     await page.click('#btn-start');
     await new Promise(r => setTimeout(r, 200));
     const qPlayInts = await page.evaluate(() => window.__d37Test.intervals.size);
-    assert.strictEqual(qPlayInts, 1, 'neon-drift-3d should have 1 BGM interval during active play');
+    assert.strictEqual(qPlayInts, 1, 'neon-drift-3d should have 1 music timer during active play');
     await page.evaluate(() => window.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*'));
     await new Promise(r => setTimeout(r, 150));
     const qDestroy = await page.evaluate(() => ({
@@ -195,7 +193,7 @@ async function run() {
     }));
     assert.strictEqual(qDestroy.ints, 0);
     assert.strictEqual(qDestroy.closed, qDestroy.created);
-    console.log('✔ [PASS] DEF-37-06: neon-drift-3d clears bgmInterval & closes AudioContext on destroy');
+    console.log('✔ [PASS] DEF-37-06: neon-drift-3d stops its music timer & closes AudioContext on destroy');
 
     // 5. DSP structural invariants across 6 active games
     for (const id of ['draw-to-smash', 'neon-chess', 'cyber-drifter-2099', 'cyber-rogue', 'laser-path', 'neon-drift-3d']) {

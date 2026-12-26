@@ -23,7 +23,7 @@
     z-index: 200;
     padding: 10px 18px;
     border-radius: var(--radius-pill);
-    background: var(--accent-primary);
+    background: var(--accent-fill);
     color: #ffffff;
     font-weight: 700;
     text-decoration: none;
@@ -38,6 +38,38 @@
   :is(a, button, input, textarea, select, summary, [tabindex]):focus-visible {
     outline: 2px solid var(--focus-ring);
     outline-offset: 2px;
+  }
+
+  /* Where the controller stands: seen from a couch, and never under the bars at the top or bottom */
+  .gamepad-mode-active .gamepad-focused {
+    outline: 4px solid var(--focus-ring);
+    outline-offset: 3px;
+    scroll-margin-block: 110px;
+  }
+
+  .gamepad-mode-active :is(.game-card-link, .ugc-card-link).gamepad-focused {
+    outline: none;
+  }
+
+  .gamepad-mode-active :is(.game-card, .ugc-card):has(.game-card-link.gamepad-focused, .ugc-card-link.gamepad-focused) {
+    outline: 4px solid var(--focus-ring);
+    outline-offset: 3px;
+    transform: scale(1.03);
+  }
+
+  /* A heading that only takes the focus so a screen reader starts there is no button: no ring. */
+  :is(h1, h2, main, #app-viewport-mount)[tabindex="-1"]:focus-visible {
+    outline: none;
+    box-shadow: none;
+  }
+
+  /* The quick search box always holds the caret, so its whole row shows the focus instead of a box in a box */
+  .cp-header input:focus-visible {
+    outline: none;
+  }
+
+  .cp-header:has(input:focus-visible) {
+    box-shadow: inset 0 -2px 0 var(--accent-primary);
   }
 
   /* Native View Transitions API Shared-Element Stage Morphing */
@@ -63,6 +95,54 @@
       animation-iteration-count: 1 !important;
       transition-duration: 0.01ms !important;
       scroll-behavior: auto !important;
+    }
+  }
+
+  /* Windows contrast themes repaint every surface in a handful of system colors: what only a fill said
+     (which choice is on, how full a bar is, where a card ends) is said again in those colors. */
+  @media (forced-colors: active) {
+    :is(button, [role="button"], a, [role="tab"], [role="radio"]):is([aria-pressed="true"], [aria-checked="true"], [aria-selected="true"], [aria-current="page"], [aria-current="true"], .active) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+      border-color: Highlight;
+    }
+
+    :is(.streak-day.active, .cp-item.selected, .search-dropdown-item.selected) {
+      forced-color-adjust: none;
+      background: Highlight;
+      color: HighlightText;
+    }
+
+    :is(.cp-item.selected, .search-dropdown-item.selected) * {
+      color: HighlightText;
+    }
+
+    button,
+    .btn-cyber,
+    .btn-filter,
+    .category-pill-tab,
+    .cyber-keycap,
+    .glass-panel,
+    .game-card,
+    .ugc-card,
+    [role="dialog"] {
+      border: 1px solid ButtonBorder;
+    }
+
+    :is(.home-stage-progress, .star-road-bar, .tool-rank-bar, .badge-progress-track, .quest-progress, .lb-stop-track) {
+      border: 1px solid CanvasText;
+    }
+
+    :is(.home-stage-progress-fill, .star-road-bar-fill, .tool-rank-bar span, .badge-progress-fill, .quest-progress .progress-bar, .lb-stop-fill) {
+      forced-color-adjust: none;
+      background: Highlight;
+    }
+
+    :focus-visible,
+    .gamepad-focused {
+      outline: 3px solid Highlight;
+      outline-offset: 2px;
     }
   }
 }

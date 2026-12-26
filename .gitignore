@@ -75,3 +75,14 @@ playthrough-results/
 .wrangler-playthrough/
 .wrangler-pt/
 .wrangler/
+games-review-results/
+later-levels-results/
+tour-results/
+feel-clips/
+
+# stills recorded for review, never shipped
+card-stills/
+
+# python cache
+__pycache__/
+controller-results/

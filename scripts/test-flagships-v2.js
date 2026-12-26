@@ -3,10 +3,10 @@
  *
  * Strictly zero mocks — boots both live flagship games in real Chromium via Vite:
  *  1. Flagship #2 (Aegis Rampart v2 — /games/active/neon-knight/index.html):
- *     - Verifies PixiJS v8 WebGL initializes behind #gameCanvas (window.__aegisPixi.ready === true)
+ *     - Verifies all five ramparts paint a scene of their own on #gameCanvas, with no second renderer to download
  *     - Verifies visible UTC YYYY-MM-DD Daily Gauntlet HUD pill & deterministic seeded wave spawns
  *     - Exercises slash arcs & parry shockwaves and measures live WebGL FPS >= 28
- *     - Verifies clean NEXORA_DESTROY_GAME PixiJS disposal + canvas zeroing
+ *     - Verifies clean NEXORA_DESTROY_GAME disposal + canvas zeroing
  *     - Asserts 0 console errors, 0 page errors, and 0 HTTP 404s
  *  2. Flagship #3 (Draw & Smash v2 — /games/active/draw-to-smash/index.html):
  *     - Verifies Rapier2D WASM initializes (window.__smashRapier2D.ready === true && worldActive === true)
@@ -30,7 +30,7 @@ const __dirname = path.dirname(__filename);
 const rootDir = path.resolve(__dirname, '..');
 
 console.log('====================================================================');
-console.log('  FLAGSHIPS #2 & #3 v2: PIXIJS v8 + RAPIER2D + BUILDER VERIFICATION ');
+console.log('  FLAGSHIPS #2 & #3 v2: RAMPART SCENES + RAPIER2D + BUILDER VERIFICATION ');
 console.log('====================================================================\n');
 
 let server;
@@ -47,7 +47,7 @@ try {
   const requiredFiles = [
     'public/vendor/pixi.min.mjs',
     'public/vendor/rapier2d-compat.mjs',
-    'games/active/neon-knight/aegis-pixi.mjs',
+    'games/active/neon-knight/index.html',
     'games/active/draw-to-smash/smash-rapier2d.mjs'
   ];
   for (const rel of requiredFiles) {
@@ -55,7 +55,7 @@ try {
     assert(fs.existsSync(full), `Required asset missing: ${rel}`);
     assert(fs.statSync(full).size > 0, `Required asset empty: ${rel}`);
   }
-  pass(`All ${requiredFiles.length} PixiJS v8 & Rapier2D vendor/flagship modules present on disk`);
+  pass(`All ${requiredFiles.length} vendor and flagship files present on disk`);
 
   // 1. Start live Vite dev server on ephemeral port
   server = await createServer({
@@ -69,7 +69,7 @@ try {
   browser = await chromium.launch({ headless: true });
 
   // =========================================================================
-  // FLAGSHIP #2: AEGIS RAMPART v2 (PixiJS v8 + Daily Seeded Gauntlet)
+  // FLAGSHIP #2: AEGIS RAMPART v2 (rampart scenes + Daily Seeded Gauntlet)
   // =========================================================================
   {
     const context = await browser.newContext({ viewport: { width: 1280, height: 720 } });
@@ -78,6 +78,8 @@ try {
     const consoleErrors = [];
     const pageErrors = [];
     const http404s = [];
+    const requested = [];
+    page.on('request', (req) => requested.push(req.url()));
 
     page.on('console', (msg) => {
       if (msg.type() === 'error') consoleErrors.push(msg.text());
@@ -90,35 +92,46 @@ try {
     });
 
     await page.goto(`${baseUrl}/games/active/neon-knight/index.html`, { waitUntil: 'networkidle' });
-    await page.waitForFunction(
-      () => Boolean(window.__aegisPixi && window.__aegisPixi.ready),
-      null,
-      { timeout: 15000 }
-    );
+    await page.waitForFunction(() => Boolean(window.knightGame && window.knightGame.getState), null, { timeout: 15000 });
+    await page.waitForTimeout(600);
 
-    const pixiProbe = await page.evaluate(() => {
-      const pCanvas = document.getElementById('aegisPixiCanvas');
+    const sceneProbe = await page.evaluate(() => {
       const gCanvas = document.getElementById('gameCanvas');
-      const utcDate = new Date().toISOString().slice(0, 10);
-      const hudDate = document.getElementById('hudGauntletDate')?.innerText?.trim() || '';
       return {
-        ready: Boolean(window.__aegisPixi && window.__aegisPixi.ready),
-        pW: pCanvas ? pCanvas.width : 0,
-        pH: pCanvas ? pCanvas.height : 0,
         gW: gCanvas ? gCanvas.width : 0,
         gH: gCanvas ? gCanvas.height : 0,
-        pZ: pCanvas ? Number(getComputedStyle(pCanvas).zIndex || 0) : -1,
-        gZ: gCanvas ? Number(getComputedStyle(gCanvas).zIndex || 0) : -1,
-        utcDate,
-        hudDate
+        canvases: document.querySelectorAll('canvas').length,
+        utcDate: new Date().toISOString().slice(0, 10),
+        hudDate: document.getElementById('hudGauntletDate')?.innerText?.trim() || ''
       };
     });
+    assert(sceneProbe.gW > 0 && sceneProbe.gH > 0, `#gameCanvas must have non-zero size (${sceneProbe.gW}x${sceneProbe.gH})`);
+    assert.strictEqual(sceneProbe.canvases, 1, `Aegis Rampart draws everything on one canvas (found ${sceneProbe.canvases})`);
+    assert(!requested.some((u) => /pixi/i.test(u)), 'Aegis Rampart must not download a second renderer');
+    assert.strictEqual(sceneProbe.hudDate, sceneProbe.utcDate, `HUD UTC Gauntlet pill must show today UTC date (${sceneProbe.utcDate}), got "${sceneProbe.hudDate}"`);
 
-    assert.strictEqual(pixiProbe.ready, true, 'window.__aegisPixi.ready must be true');
-    assert(pixiProbe.pW > 0 && pixiProbe.pH > 0, `PixiJS canvas must have non-zero size (${pixiProbe.pW}x${pixiProbe.pH})`);
-    assert(pixiProbe.pZ < pixiProbe.gZ, `PixiJS canvas z-index (${pixiProbe.pZ}) must sit behind #gameCanvas (${pixiProbe.gZ})`);
-    assert.strictEqual(pixiProbe.hudDate, pixiProbe.utcDate, `HUD UTC Gauntlet pill must show today UTC date (${pixiProbe.utcDate}), got "${pixiProbe.hudDate}"`);
-    pass(`Aegis Rampart v2 PixiJS v8 WebGL active (${pixiProbe.pW}x${pixiProbe.pH}) + UTC Gauntlet HUD (${pixiProbe.hudDate})`);
+    // Pick each rampart on the title in turn; the scenery behind the menu must change every time
+    const looks = [];
+    for (let i = 0; i < 5; i++) {
+      await page.evaluate((k) => window.knightGame.previewRampart(k), i);
+      await page.waitForFunction((k) => { const s = window.knightGame.getState(); return s.look === k && s.lookSettled; }, i, { timeout: 15000 });
+      looks.push(await page.evaluate(() => {
+        const c = document.getElementById('gameCanvas');
+        const t = document.createElement('canvas');
+        t.width = 32; t.height = 18;
+        const g = t.getContext('2d');
+        g.drawImage(c, 0, 0, 32, 18);
+        return Array.from(g.getImageData(0, 0, 32, 18).data);
+      }));
+    }
+    for (let i = 1; i < looks.length; i++) {
+      let diff = 0;
+      for (let p = 0; p < looks[i].length; p++) diff += Math.abs(looks[i][p] - looks[i - 1][p]);
+      diff /= looks[i].length * 0.75;
+      assert(diff > 5, `Rampart ${i + 1} must look different from rampart ${i} (mean colour difference ${diff.toFixed(1)})`);
+    }
+    await page.evaluate(() => window.knightGame.previewRampart(null));
+    pass(`Aegis Rampart v2 paints five different ramparts on one canvas (${sceneProbe.gW}x${sceneProbe.gH}) + UTC Gauntlet HUD (${sceneProbe.hudDate})`);
 
     // Launch Daily Gauntlet & verify deterministic wave generation for UTC date
     await page.click('#daily-gauntlet-btn');
@@ -131,7 +144,7 @@ try {
       };
     });
     assert.strictEqual(run1.isDailyGauntlet, true, 'Daily Gauntlet mode must activate on #daily-gauntlet-btn click');
-    assert.strictEqual(run1.currentSeed, pixiProbe.utcDate, 'Daily Gauntlet seed must match UTC YYYY-MM-DD');
+    assert.strictEqual(run1.currentSeed, sceneProbe.utcDate, 'Daily Gauntlet seed must match UTC YYYY-MM-DD');
     assert(run1.enemies.length >= 2, 'Daily Gauntlet Wave 1 must spawn enemies');
 
     // Re-launch Daily Gauntlet with same UTC date and assert identical enemy composition/speeds
@@ -147,7 +160,7 @@ try {
     assert.deepStrictEqual(run2.enemies, run1.enemies, 'Daily Gauntlet wave spawns must be 100% deterministic for same UTC seed');
     pass(`Daily Seeded Gauntlet deterministic wave spawns verified (${run1.enemies.length} foes identical across runs for ${run1.currentSeed})`);
 
-    // Trigger combat VFX (slash arcs + parry shockwave) & measure live WebGL FPS >= 28
+    // Trigger combat VFX (slash arcs + parry shockwave) & measure live FPS >= 28
     await page.keyboard.down('d');
     await page.keyboard.press('j');
     await page.waitForTimeout(120);
@@ -175,34 +188,29 @@ try {
     }
     await page.keyboard.up('d');
 
-    assert(fpsProbe.fps >= 28, `Aegis Rampart v2 expected >= 28 FPS on WebGL (got ${fpsProbe.fps.toFixed(1)} FPS over ${fpsProbe.frames} frames)`);
-    pass(`Aegis Rampart v2 live PixiJS WebGL gameplay running at ${fpsProbe.fps.toFixed(1)} FPS (>= 28 FPS)`);
+    assert(fpsProbe.fps >= 28, `Aegis Rampart v2 expected >= 28 FPS (got ${fpsProbe.fps.toFixed(1)} FPS over ${fpsProbe.frames} frames)`);
+    pass(`Aegis Rampart v2 live gameplay running at ${fpsProbe.fps.toFixed(1)} FPS (>= 28 FPS)`);
 
-    // Verify NEXORA_DESTROY_GAME disposes PixiJS and zeroes gameCanvas cleanly
+    // Verify NEXORA_DESTROY_GAME zeroes gameCanvas cleanly
     await page.evaluate(() => {
       window.postMessage({ type: 'NEXORA_DESTROY_GAME' }, '*');
     });
     await page.waitForTimeout(200);
 
     const destroyProbe = await page.evaluate(() => {
-      const pCanvas = document.getElementById('aegisPixiCanvas');
       const gCanvas = document.getElementById('gameCanvas');
       return {
-        pixiReady: Boolean(window.__aegisPixi && window.__aegisPixi.ready),
-        pixiCanvasRemoved: !pCanvas,
         gW: gCanvas ? gCanvas.width : -1,
         gH: gCanvas ? gCanvas.height : -1
       };
     });
 
-    assert.strictEqual(destroyProbe.pixiReady, false, 'window.__aegisPixi.ready must be false after NEXORA_DESTROY_GAME');
-    assert.strictEqual(destroyProbe.pixiCanvasRemoved, true, '#aegisPixiCanvas must be removed on NEXORA_DESTROY_GAME');
     assert.strictEqual(destroyProbe.gW, 0, '#gameCanvas.width must be 0 after NEXORA_DESTROY_GAME');
     assert.strictEqual(destroyProbe.gH, 0, '#gameCanvas.height must be 0 after NEXORA_DESTROY_GAME');
     assert.strictEqual(http404s.length, 0, `neon-knight must have 0 HTTP 404s (got: ${http404s.join(', ')})`);
     assert.strictEqual(consoleErrors.length, 0, `neon-knight must have 0 console errors (got: ${consoleErrors.join(' | ')})`);
     assert.strictEqual(pageErrors.length, 0, `neon-knight must have 0 page errors (got: ${pageErrors.join(' | ')})`);
-    pass('Aegis Rampart v2 NEXORA_DESTROY_GAME clean PixiJS disposal (0 errors, 0 404s)');
+    pass('Aegis Rampart v2 NEXORA_DESTROY_GAME clean disposal (0 errors, 0 404s)');
 
     await context.close();
   }
@@ -276,7 +284,7 @@ try {
     // Click SHARE PUZZLE LINK and verify SmashPuzzleCodec < 1,800 chars + lossless round-trip
     await page.click('#pb-share-btn');
     await page.waitForFunction(
-      () => (document.getElementById('pb-share-status')?.textContent || '').includes('?p='),
+      () => (window.__lastSmashShareUrl || '').includes('?p=') && (document.getElementById('pb-share-status')?.textContent || '').length > 0,
       null,
       { timeout: 5000 }
     );

@@ -27,7 +27,6 @@ import '../games/shared/nexora-audio.js';
 import '../games/shared/nexora-juice.js';
 import '../games/shared/nexora-sdk.js';
 import '../games/shared/nexora-engine.js';
-import { TouchController } from '../portal/components/TouchController.js';
 import { MONETIZATION_CONFIG, renderPartnerSlotMarkup, renderSupporterMarkup, mountBannerAd } from '../portal/components/AdContainer.js';
 import { getCumulativeXpForLevel, getLevelFromCumulativeXp, clampGameXp, ECONOMY_CONFIG } from '../portal/utils/xpRules.js';
 import { verifyChallengePayload, signChallengePayload } from '../portal/utils/cryptoVerify.js';
@@ -450,11 +449,6 @@ async function runE2ESuite() {
   // F10: Mobile-First Virtual Controls
   runner.suite('F10: Mobile-First Virtual Controls');
   {
-    runner.assert(typeof TouchController === 'function', 'F10.1: TouchController component exported from portal/components/TouchController.js');
-
-    const tc = new TouchController();
-    runner.assert(tc.deadzone === 12 && tc.maxRadius === 50, 'F10.2: TouchController establishes 12px deadzone and 50px max radius');
-
     const sdk = globalThis.NexoraSDK || globalThis.window?.NexoraSDK;
     runner.assert(Boolean(sdk && sdk.touch), 'F10.3: NexoraSDK.touch controller initialized in runtime');
 
@@ -731,18 +725,10 @@ async function runE2ESuite() {
   // F3 Boundary
   runner.suite('F3 Boundary: Draw to Smash Corner Cases');
   {
-    const tc3 = new TouchController();
-    const v0 = tc3._calcDeadzoneVector ? tc3._calcDeadzoneVector(0, 0) : { x: 0, y: 0 };
-    runner.assert(v0.x === 0 && v0.y === 0, 'F3.B1: TouchController outputs zero vector when thumbstick is at origin');
-    if (tc3._updateVector) tc3._updateVector(100, 0);
-    runner.assert(tc3.vectorX <= 1.0, 'F3.B2: TouchController analog thumbstick X axis clamped strictly to +1.0 boundary');
-    if (tc3._updateVector) tc3._updateVector(-100, 0);
-    runner.assert(tc3.vectorX >= -1.0, 'F3.B3: TouchController analog thumbstick X axis clamped strictly to -1.0 boundary');
     const juice3 = new globalThis.NexoraJuiceEngine(50);
     runner.assert(juice3.poolSize === 50, 'F3.B4: NexoraJuiceEngine pools particles strictly within configured pool ceiling');
     const angle = globalThis.NexoraEngine.angle ? globalThis.NexoraEngine.angle({ x: 0, y: 0 }, { x: 0, y: 0 }) : 0;
     runner.assert(angle === 0, 'F3.B5: Zero velocity produces stable resting heading of 0 radians');
-    tc3.destroy();
   }
 
   // F4 Boundary
@@ -845,24 +831,6 @@ async function runE2ESuite() {
     runner.assert(fallbackVal === 42, 'F9.B4: NexoraSDK.storage.get returns provided fallback value when key is missing');
     const maxLvl = getLevelFromCumulativeXp(1e9);
     runner.assert(maxLvl >= 100, 'F9.B5: Massive cumulative XP computes finite progression level past legacy cap');
-  }
-
-  // F10 Boundary
-  runner.suite('F10 Boundary: Virtual Controls Corner Cases');
-  {
-    const tc10 = new TouchController();
-    tc10.deadzone = 12;
-    const inDeadzone = tc10._calcDeadzoneVector ? tc10._calcDeadzoneVector(5, 5) : { x: 0, y: 0 };
-    runner.assert(inDeadzone.x === 0 && inDeadzone.y === 0, 'F10.B1: Sub-deadzone movement filtered to zero vector by TouchController');
-    const atBoundary = tc10._calcDeadzoneVector ? tc10._calcDeadzoneVector(11.9, 0) : { x: 0, y: 0 };
-    runner.assert(atBoundary.x === 0, 'F10.B2: Movement at 11.9px (< 12px deadzone) caught by deadzone filter');
-    const outDeadzone = tc10._calcDeadzoneVector ? tc10._calcDeadzoneVector(20, 0) : { x: 0.2, y: 0 };
-    runner.assert(outDeadzone.x > 0, 'F10.B3: Movement at 20px breaks out of deadzone with positive vector');
-    tc10.maxRadius = 50;
-    if (tc10._updateVector) tc10._updateVector(200, 0);
-    runner.assert(tc10.vectorX <= 1.0, 'F10.B4: Massive thumb drag beyond max radius clamped to normalized 1.0');
-    runner.assert(typeof tc10.destroy === 'function', 'F10.B5: TouchController provides clean destroy() teardown method');
-    tc10.destroy();
   }
 
   // F11 Boundary

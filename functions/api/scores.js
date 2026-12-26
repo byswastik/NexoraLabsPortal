@@ -6,7 +6,7 @@
  *    are unset on Cloudflare / non-local hosts (local dev / `ALLOW_EPHEMERAL_FALLBACK=true` preserved).
  *  - Optional Cloudflare Turnstile human check whenever `env.TURNSTILE_SECRET_KEY` is bound.
  *  - Verifies stateless HMAC `runToken` (`{ jti, gameId, deviceId, issuedAt }`) and enforces
- *    single-use `jti` anti-replay inside D1 `run_tokens` strictly at score submission time.
+ *    `jti` anti-replay inside D1 `run_tokens` at score submission time: one run may only ever raise its own score.
  *  - Leetspeak/homoglyph/separator-normalized profanity filter for Kid-Safe leaderboards.
  *  - Atomic single-query D1 rate limiting (20/hr/IP, IPv6 /64 normalized), periodic 30-day
  *    `scores` retention pruning, and immediate `caches.default` purge when Top 10/25 changes.
@@ -38,6 +38,7 @@ import {
   verifyHmacSha256Base64Url,
   verifyTurnstileChallenge
 } from '../../shared/edge-security.js';
+import { cutLine } from '../../shared/plain-line.js';
 
 export const CATALOG_LIMITS = catalogLimits;
 export const MAX_SCORE_SUBMISSIONS_PER_HOUR = Number(catalogLimits.maxScoreSubmissionsPerHour) || 20;
@@ -67,7 +68,7 @@ export const GAME_MAX_PPS = Object.freeze(
 
 export function sanitizePlayerName(raw) {
   if (typeof raw !== 'string') return '';
-  const cleaned = stripControlAndMarkup(raw).slice(0, 24);
+  const cleaned = cutLine(stripControlAndMarkup(raw), 24);
   if (!cleaned) return '';
   if (containsBlockedName(cleaned)) return 'Player';
   return cleaned;
@@ -163,27 +164,26 @@ async function verifyRunTokenEnvelope(rawToken, secret, expectedGameId, explicit
 }
 
 /**
- * Periodically prunes raw `scores` rows older than 30 days and expired `run_tokens`
- * while preserving materialized `best_scores` and `best_daily_scores`.
+ * Periodically prunes expired `run_tokens` and this game's daily boards older than 30 days (one game
+ * at a time, so the key does the work and a busy day does not read the whole table). All-time bests stay.
  */
-export async function pruneExpiredScoreData(db, nowMs = Date.now()) {
-  if (!db) return { prunedScores: 0, prunedTokens: 0 };
+export async function pruneExpiredScoreData(db, nowMs = Date.now(), gameId = '') {
+  if (!db) return { prunedTokens: 0 };
   const scoreCutoff = nowMs - SCORE_RETENTION_MS;
   const tokenCutoff = nowMs - MAX_DURATION_MS_FOR_SCORE - 60000;
-  let prunedScores = 0;
   let prunedTokens = 0;
-
-  try {
-    const scoreRes = await db.prepare('DELETE FROM scores WHERE created_at < ?').bind(scoreCutoff).run();
-    prunedScores = Number(scoreRes?.meta?.changes || 0);
-  } catch (_) {}
 
   try {
     const tokRes = await db.prepare('DELETE FROM run_tokens WHERE started_at < ?').bind(tokenCutoff).run();
     prunedTokens = Number(tokRes?.meta?.changes || 0);
   } catch (_) {}
 
-  return { prunedScores, prunedTokens };
+  if (gameId) {
+    const oldest = new Date(scoreCutoff).toISOString().slice(0, 10);
+    await db.prepare('DELETE FROM best_daily_scores WHERE game_id = ? AND seed < ?').bind(gameId, oldest).run().catch(() => {});
+  }
+
+  return { prunedTokens };
 }
 
 async function invalidateLeaderboardCachesIfRanked(db, env, reqUrlOrigin, gameId, seed, deviceId) {
@@ -379,17 +379,6 @@ export async function onRequestPost(context) {
     }
   }
 
-  let metadataObj = {};
-  if (parsed.metadata !== undefined && parsed.metadata !== null) {
-    if (typeof parsed.metadata === 'object' && !Array.isArray(parsed.metadata)) {
-      const serialized = JSON.stringify(parsed.metadata);
-      if (serialized.length <= 512) {
-        metadataObj = { ...parsed.metadata };
-      }
-    }
-  }
-  metadataObj.durationMs = durationMs;
-
   let rate;
   try {
     rate = await checkAndIncrementRateLimit(db, clientIp, env, {
@@ -434,7 +423,7 @@ export async function onRequestPost(context) {
           .prepare(
             'INSERT INTO run_tokens (jti, game_id, device_id, started_at, used_at) ' +
             'VALUES (?, ?, ?, ?, ?) ' +
-            'ON CONFLICT(jti) DO UPDATE SET used_at = excluded.used_at ' +
+            'ON CONFLICT(started_at, jti) DO UPDATE SET used_at = excluded.used_at ' +
             'WHERE run_tokens.used_at IS NULL ' +
             'AND run_tokens.game_id = excluded.game_id ' +
             'AND run_tokens.device_id = excluded.device_id ' +
@@ -443,14 +432,27 @@ export async function onRequestPost(context) {
           .bind(verifiedRun.jti, gameId, verifiedRun.deviceId, verifiedRun.startedAt, createdAt)
           .first();
         if (!claimed || !claimed.jti) {
-          return jsonResponse({ error: 'runToken has already been redeemed or was not issued.' }, 409);
+          // One run may report again while its score rises: a finished stage first, the end of the run later.
+          // The same or a lower score is a replay.
+          const mine = await db
+            .prepare('SELECT jti FROM run_tokens WHERE started_at = ? AND jti = ? AND game_id = ? AND device_id = ?')
+            .bind(verifiedRun.startedAt, verifiedRun.jti, gameId, verifiedRun.deviceId)
+            .first();
+          const best = mine && await db
+            .prepare('SELECT MAX(score) AS score FROM best_daily_scores WHERE game_id = ? AND seed IN (?, ?) AND device_id = ?')
+            .bind(gameId, dailyKey, new Date(verifiedRun.startedAt).toISOString().slice(0, 10), verifiedRun.deviceId)
+            .first();
+          if (!mine || score <= (Number(best?.score) || 0)) {
+            return jsonResponse({ error: 'runToken has already been redeemed or was not issued.' }, 409);
+          }
         }
       } catch (_) {
         return jsonResponse({ ok: false, fallback: true, error: 'Unable to verify runToken state.' }, 503);
       }
     } else {
       const memTok = fallbackRunTokens.get(verifiedRun.jti);
-      if (memTok && (memTok.used_at !== null || memTok.game_id !== gameId || memTok.device_id !== verifiedRun.deviceId)) {
+      const spent = memTok && memTok.used_at !== null && score <= (memTok.score || 0);
+      if (memTok && (spent || memTok.game_id !== gameId || memTok.device_id !== verifiedRun.deviceId)) {
         return jsonResponse({ error: 'runToken has already been redeemed or was not issued.' }, 409);
       }
       fallbackRunTokens.set(verifiedRun.jti, {
@@ -458,7 +460,8 @@ export async function onRequestPost(context) {
         game_id: gameId,
         device_id: verifiedRun.deviceId,
         started_at: verifiedRun.startedAt,
-        used_at: createdAt
+        used_at: createdAt,
+        score
       });
       if (fallbackRunTokens.size > 1024) {
         const oldestKey = fallbackRunTokens.keys().next().value;
@@ -467,17 +470,11 @@ export async function onRequestPost(context) {
     }
   }
 
-  const metadataJson = JSON.stringify(metadataObj).slice(0, 600);
   let saved = 'ephemeral-fallback';
 
   if (db) {
     try {
       const stmts = [
-        db
-          .prepare(
-            'INSERT INTO scores (game_id, device_id, player_name, score, seed, metadata, created_at) VALUES (?, ?, ?, ?, ?, ?, ?)'
-          )
-          .bind(gameId, deviceId, playerName, score, seed, metadataJson, createdAt),
         db
           .prepare(
             'INSERT INTO best_scores (game_id, device_id, player_name, score, seed, achieved_at) ' +
@@ -519,7 +516,7 @@ export async function onRequestPost(context) {
 
       if (Math.random() < 0.05) {
         // Keep the isolate alive until the prune finishes instead of letting it be cut off after the response.
-        const prune = pruneExpiredScoreData(db, createdAt).catch(() => {});
+        const prune = pruneExpiredScoreData(db, createdAt, gameId).catch(() => {});
         if (typeof context?.waitUntil === 'function') context.waitUntil(prune);
       }
 

@@ -6,31 +6,21 @@
 
 import { addXP } from './xpManager.js';
 import { showToast } from '../components/Toast.js';
+import { i18n } from './i18n.js';
+import { MEDAL_TARGETS } from './medalTargets.js';
+
+/** A quest's title or description in the player's language; falls back to the stored English text. */
+export function questText(q, field = 'title') {
+  const key = `quests.${field}.${q?.id}`;
+  const val = i18n.t(key);
+  return val && val !== key ? val : (q?.[field === 'title' ? 'title' : 'desc'] || '');
+}
 
 const STORAGE_KEY = 'nexora_daily_quests';
 
 function getUtcDateString() {
   return new Date().toISOString().split('T')[0];
 }
-
-const GAME_MIN_SCORE_MAP = {
-  'neon-chess': 1,
-  'glitch-dungeon': 1,
-  'water-sort': 1,
-  'laser-path': 1,
-  'draw-to-smash': 1,
-  'stickman-rope': 1,
-  'synthwave-tennis': 3,
-  'cyber-rogue': 3,
-  'pixel-gridiron': 7,
-  'word-block': 10,
-  'neon-knight': 15,
-  'grid-overload': 15,
-  'retro-blocks': 20,
-  'cyber-drifter-2099': 25,
-  'neon-drift-3d': 50,
-  'quantum-pinball': 50
-};
 
 const QUEST_POOL = [
   { id: 'play_3_games',    title: 'Catalog Explorer',       desc: 'Actively play 3 distinct titles for 15s+ today',         type: 'play_games',      target: 3, reward: 150, pinned: true },
@@ -39,7 +29,8 @@ const QUEST_POOL = [
   { id: 'play_puzzle',     title: 'Mind Bender',            desc: 'Actively play any puzzle game for 15s+ today',           type: 'play_genre',      genres: ['puzzle'], target: 1, reward: 150 },
   { id: 'play_action',     title: 'Action Hero',            desc: 'Actively play any action or arcade game for 15s+ today', type: 'play_genre',      genres: ['action', 'arcade'], target: 1, reward: 150 },
   { id: 'beat_pb',         title: 'Record Breaker',         desc: 'Set a new personal high score in any game',              type: 'new_pb',          target: 1, reward: 300 },
-  { id: 'daily_challenge', title: 'Daily Seed Challenger',  desc: 'Play a run on today\'s Daily Seeded Challenge',         type: 'daily_challenge', target: 1, reward: 200 }
+  { id: 'earn_star',       title: 'Earn a star',            desc: 'Earn a new star in any game',                            type: 'earn_star',       target: 1, reward: 200 },
+  { id: 'beat_build',      title: 'Beat what players built', desc: 'Finish a road, room, trap, puzzle or lap of another player', type: 'beat_build',    target: 1, reward: 250 }
 ];
 
 export class QuestManager {
@@ -49,7 +40,8 @@ export class QuestManager {
    */
   static getQuests() {
     const today = getUtcDateString();
-    const stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
+    let stored = null;
+    try { stored = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null; } catch (e) { stored = null; }
 
     if (stored) {
       try {
@@ -157,7 +149,7 @@ export class QuestManager {
           q.progress = Math.min(q.target, q.history.length);
           changed = true;
           if (q.progress === q.target) {
-            showToast(`🎯 Quest Complete: ${q.title}!`);
+            showToast(i18n.t('quests.done', { title: questText(q) }));
           }
         }
       } else if (q.type === 'play_genre' && category) {
@@ -168,7 +160,7 @@ export class QuestManager {
         if (acceptedGenres.some(g => g.toLowerCase() === normalizedCat) && q.progress < q.target) {
           q.progress = 1;
           changed = true;
-          showToast(`🎯 Quest Complete: ${q.title}!`);
+          showToast(i18n.t('quests.done', { title: questText(q) }));
         }
       }
     });
@@ -189,14 +181,14 @@ export class QuestManager {
 
     quests.forEach(q => {
       if (q.type === 'score_points' && !q.claimed) {
-        const perGameMin = gameId && Object.prototype.hasOwnProperty.call(GAME_MIN_SCORE_MAP, gameId)
-          ? GAME_MIN_SCORE_MAP[gameId]
-          : null;
-        const threshold = perGameMin !== null ? perGameMin : (q.minScore || 25);
+        // Built-in games: a bronze medal score. Community games have no medals, so a small fixed score.
+        const threshold = gameId && Object.prototype.hasOwnProperty.call(MEDAL_TARGETS, gameId)
+          ? MEDAL_TARGETS[gameId][0]
+          : (q.minScore || 25);
         if (val >= threshold && q.progress < q.target) {
           q.progress = 1;
           changed = true;
-          showToast(`🎯 Quest Complete: ${q.title}!`);
+          showToast(i18n.t('quests.done', { title: questText(q) }));
         }
       }
     });
@@ -216,7 +208,7 @@ export class QuestManager {
         if (q.progress < q.target) {
           q.progress = 1;
           changed = true;
-          showToast(`🎯 Quest Complete: ${q.title}!`);
+          showToast(i18n.t('quests.done', { title: questText(q) }));
         }
       }
     });
@@ -224,26 +216,20 @@ export class QuestManager {
     if (changed) this.saveQuests(quests);
   }
 
-  /**
-   * Records completion of an active run on today's Daily Seeded Challenge.
-   */
-  static recordDailyChallengePlay() {
-    const quests = this.getQuests();
-    let changed = false;
-    quests.forEach(q => {
-      if (q.type === 'daily_challenge' && !q.claimed && q.progress < q.target) {
-        q.progress = 1;
-        changed = true;
-        showToast(`🎯 Quest Complete: ${q.title}!`);
-      }
-    });
-    if (changed) this.saveQuests(quests);
-  }
+  /** A new star on the Star Road, in any game. */
+  static recordStar() { this._recordOne('earn_star'); }
 
-  /**
-   * Legacy no-op retained for backwards compatibility (switch_theme quest removed)
-   */
-  static recordThemeSwitch() {}
+  /** A run to the end on something another player built. */
+  static recordBuild() { this._recordOne('beat_build'); }
+
+  static _recordOne(type) {
+    const quests = this.getQuests();
+    const q = quests.find((x) => x.type === type && !x.claimed && x.progress < x.target);
+    if (!q) return;
+    q.progress = 1;
+    showToast(i18n.t('quests.done', { title: questText(q) }));
+    this.saveQuests(quests);
+  }
 
   /**
    * Records playtime progress in minutes
@@ -259,7 +245,7 @@ export class QuestManager {
           q.progress = Math.min(q.target, q.progress + minutes);
           changed = true;
           if (q.progress === q.target) {
-            showToast(`🎯 Quest Complete: ${q.title}!`);
+            showToast(i18n.t('quests.done', { title: questText(q) }));
           }
         }
       }
@@ -283,8 +269,8 @@ export class QuestManager {
       quest.claimedAt = now;
       this.saveQuests(quests);
       // Pass isDailyQuestOrStreak = true and completion timestamp to bypass daily gameplay XP cap with monotonic validation (DEF-10-03)
-      addXP(quest.reward, true, { questId, timestamp: now });
-      showToast(`✨ Claimed +${quest.reward} XP for ${quest.title}! ✨`);
+      const paid = addXP(quest.reward, true, { questId, timestamp: now }) || quest.reward;
+      showToast(i18n.t('quests_modal.quest_claimed_toast', { reward: paid, title: questText(quest) }));
       return true;
     }
     return false;

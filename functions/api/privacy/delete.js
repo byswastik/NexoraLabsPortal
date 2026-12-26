@@ -4,7 +4,7 @@
  * GDPR / User Data Deletion Endpoint:
  *  - POST /api/privacy/delete : Validates Origin, `RATE_LIMIT_SALT`, and `{ deviceId }`,
  *    rate-limits per IP (10/hr/IP), deletes all user score rows associated with `deviceId`
- *    across `scores`, `best_scores`, and `best_daily_scores`, and purges affected
+ *    across `best_scores` and `best_daily_scores`, and purges affected
  *    `caches.default` leaderboard cache entries immediately.
  */
 
@@ -114,7 +114,6 @@ export async function onRequestPost(context) {
         .all();
 
       const stmts = [
-        db.prepare('DELETE FROM scores WHERE device_id = ?').bind(deviceId),
         db.prepare('DELETE FROM best_scores WHERE device_id = ?').bind(deviceId),
         db.prepare('DELETE FROM best_daily_scores WHERE device_id = ?').bind(deviceId)
       ];
@@ -129,10 +128,18 @@ export async function onRequestPost(context) {
         }
       }
 
+      await db.prepare('DELETE FROM crew_members WHERE device_id = ?').bind(deviceId).run().catch(() => {});
+      // What it built, its marks on other builds, and its name on the records it holds there
+      for (const sql of [
+        "UPDATE builds SET best_name = 'Player', ghost = '' WHERE id IN (SELECT m.build FROM build_marks m JOIN builds b ON b.id = m.build WHERE m.device_id = ? AND m.result = b.best)",
+        'DELETE FROM build_marks WHERE build IN (SELECT id FROM builds WHERE device_id = ?)',
+        'DELETE FROM builds WHERE device_id = ?',
+        'DELETE FROM build_marks WHERE device_id = ?'
+      ]) await db.prepare(sql).bind(deviceId).run().catch(() => {});
+
       const deleted = {
-        scores: Number(results[0]?.meta?.changes || 0),
-        bestScores: Number(results[1]?.meta?.changes || 0),
-        bestDailyScores: Number(results[2]?.meta?.changes || 0)
+        bestScores: Number(results[0]?.meta?.changes || 0),
+        bestDailyScores: Number(results[1]?.meta?.changes || 0)
       };
 
       const reqOrigin = new URL(req.url).origin;

@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Paddle Duel</title>
+<style>
+body { margin: 0; background: #0b1020; color: #fff; font-family: sans-serif; text-align: center; }
+canvas { background: #121a33; border: 2px solid #3b4a7a; }
+</style>
+</head>
+<body>
+<h2>Paddle Duel</h2>
+<canvas id="c" width="640" height="400"></canvas>
+<p>Player 1: W and S. Player 2: Up and Down.</p>
+<script>
+const c = document.getElementById('c').getContext('2d');
+const keys = {};
+let p1 = 160, p2 = 160, x = 320, y = 200, vx = 3, vy = 2;
+document.addEventListener('keydown', (e) => { keys[e.key] = true; });
+document.addEventListener('keyup', (e) => { keys[e.key] = false; });
+function step() {
+  if (keys['w']) p1 -= 5;
+  if (keys['s']) p1 += 5;
+  if (keys['ArrowUp']) p2 -= 5;
+  if (keys['ArrowDown']) p2 += 5;
+  p1 = Math.max(0, Math.min(320, p1)); p2 = Math.max(0, Math.min(320, p2));
+  x += vx; y += vy;
+  if (y < 6 || y > 394) vy = -vy;
+  if (x < 6 || x > 634) vx = -vx;
+  c.clearRect(0, 0, 640, 400);
+  c.fillStyle = '#7dd3fc'; c.fillRect(14, p1, 12, 80);
+  c.fillStyle = '#fca5a5'; c.fillRect(614, p2, 12, 80);
+  c.fillStyle = '#fff'; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill();
+  document.title = p1 + ' ' + p2;
+  requestAnimationFrame(step);
+}
+step();
+</script>
+</body>
+</html>

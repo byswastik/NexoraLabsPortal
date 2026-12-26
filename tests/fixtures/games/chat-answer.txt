@@ -1,0 +1,47 @@
+Sure! Here's a complete **Bubble Pop** game. Save it as `index.html` and open it in your browser.
+
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Bubble Pop</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-0000000000"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+tailwind.config = { theme: { extend: { colors: { sea: { 500: '#0ea5b7', 900: '#06283d' } } } } }
+</script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/p5.js/1.9.0/p5.min.js"></script>
+</head>
+<body class="m-0 overflow-hidden bg-sea-900">
+<div id="score" class="fixed left-4 top-4 rounded-full bg-sea-500 bg-opacity-80 px-5 py-2 text-2xl text-white" style="font-family: 'Press Start 2P', cursive"><i class="fas fa-star"></i> <span id="count">0</span></div>
+<script>
+let bubbles = [], popped = 0;
+function setup() {
+  createCanvas(windowWidth, windowHeight);
+  for (let i = 0; i < 24; i++) bubbles.push({ x: random(width), y: random(height), r: random(18, 46), h: random(170, 220) });
+}
+function draw() {
+  background('#06283d');
+  noStroke();
+  for (const b of bubbles) {
+    b.y -= 1; if (b.y < -b.r) { b.y = height + b.r; b.x = random(width); }
+    colorMode(HSB); fill(b.h, 60, 95, 0.8); circle(b.x, b.y, b.r * 2); colorMode(RGB);
+  }
+}
+function mousePressed() {
+  bubbles = bubbles.filter((b) => dist(mouseX, mouseY, b.x, b.y) > b.r || (popped++, false));
+  document.getElementById('count').textContent = popped;
+}
+</script>
+</body>
+</html>
+```
+
+### How to play
+- Click a bubble to pop it.
+
+Want me to add sound effects or levels?

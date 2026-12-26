@@ -16,7 +16,6 @@ import { fileURLToPath } from 'node:url';
 import { GAMES_DATABASE } from '../portal/metadata/games-db.js';
 import { fuzzySearch } from '../portal/utils/fuzzySearch.js';
 import { RecommendationEngine } from '../portal/utils/recommendationEngine.js';
-import { NextGameDrawer } from '../portal/components/NextGameDrawer.js';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -145,34 +144,6 @@ await runCheck('DEF-40-04: Recommendation graph has 0 Top-1 2-cycles, 0 Top-4/To
   assert(sameCatRatio <= 0.65, `Top-4 same-category ratio must stay <= 65% (got ${(sameCatRatio * 100).toFixed(1)}%)`);
 });
 
-// ── 3. NextGameDrawer True-LRU Session History & Rule 5 Zero Auto-Redirect ────
-await runCheck('DEF-40-05: NextGameDrawer maintains true LRU session history and preserves Rule 5 zero auto-redirect', () => {
-  const ssMap = new Map();
-  const prevSS = globalThis.sessionStorage;
-  globalThis.sessionStorage = {
-    getItem: (k) => (ssMap.has(k) ? ssMap.get(k) : null),
-    setItem: (k, v) => ssMap.set(k, String(v)),
-    removeItem: (k) => ssMap.delete(k)
-  };
-  try {
-    ssMap.set('nexora_session_played_games', JSON.stringify(['neon-chess', 'synthwave-tennis', 'cyber-drifter-2099', 'laser-path', 'grid-overload', 'water-sort']));
-    const drawer = new NextGameDrawer(GAMES_DATABASE.find(g => g.id === 'neon-chess'), null);
-    const picked = drawer.selectNextGame();
-    assert(picked && picked.id !== 'neon-chess', 'Must pick a valid next game other than current');
-
-    const updated = JSON.parse(ssMap.get('nexora_session_played_games'));
-    assert.strictEqual(updated[updated.length - 1], 'neon-chess', 'Revisited game must be promoted to LRU tail');
-    assert(updated.slice(-5).includes('neon-chess'), 'Promoted revisited game must remain in recent 5 exclusion window');
-
-    // Static contract check on NextGameDrawer.js: 8s timer calls dismiss(), never navigate()
-    const drawerSrc = fs.readFileSync(path.join(rootDir, 'portal/components/NextGameDrawer.js'), 'utf8');
-    assert(/drawer_auto_dismiss[\s\S]{0,80}this\.dismiss\(\)/.test(drawerSrc), '8s expiry must call dismiss(), never navigate()');
-  } finally {
-    if (prevSS === undefined) delete globalThis.sessionStorage;
-    else globalThis.sessionStorage = prevSS;
-  }
-});
-
 // ── 4. Live Playwright Chromium Audit (Search Highlights, Offline, Back-Nav) ─
 await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy highlights, PLAY OFFLINE, and Back-nav filter/pagination retention', async () => {
   const mime = {
@@ -251,6 +222,8 @@ await runCheck('DEF-40-03 & DEF-40-06: Live Chromium verifies /search fuzzy high
 
     // 4c. /tag/arcade count persistence across Back navigation
     await spaNav('/tag/arcade');
+    // the home grid can still be on the page for a moment after the route changes
+    await page.waitForFunction(() => location.pathname === '/tag/arcade' && !document.querySelector('#home-game-grid'));
     await page.waitForSelector('.game-grid .game-card');
     const tagArcadeCount = await page.$$eval('.game-grid .game-card', els => els.length);
     assert.strictEqual(tagArcadeCount, 11, '/tag/arcade must show all 11 arcade-tagged games');

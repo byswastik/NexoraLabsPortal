@@ -7,6 +7,7 @@
  */
 
 import { StorageVault } from '../utils/storageEngine.js';
+import { cutLine } from '../../shared/plain-line.js';
 
 export const CREATOR_KEY_STORAGE = 'nexora_creator_key_v1';
 export const CREATOR_NAME_STORAGE = 'nexora_creator_name_v1';
@@ -66,7 +67,7 @@ export function getCreatorName() {
 }
 
 export function setCreatorName(name) {
-  const clean = String(name || '').replace(/\s+/g, ' ').trim().slice(0, 40);
+  const clean = cutLine(String(name || '').replace(/\s+/g, ' ').trim(), 40);
   writeLocal(CREATOR_NAME_STORAGE, clean || null);
   return clean;
 }
@@ -145,21 +146,8 @@ export function restoreKeyBackup(text) {
   writeLocal(CREATOR_ID_STORAGE, null);
   if (typeof data.name === 'string' && data.name.trim()) setCreatorName(data.name);
   if (typeof data.creatorId === 'string') rememberCreatorId(data.creatorId);
+  markKeyKept(); // the copy is in their hands
   return { ok: true, key: data.key };
-}
-
-export function downloadText(filename, text, type = 'application/json') {
-  const blob = new Blob([text], { type });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  document.body.appendChild(a);
-  a.click();
-  setTimeout(() => {
-    a.remove();
-    URL.revokeObjectURL(url);
-  }, 150);
 }
 
 /* Small per-browser memory of likes and reports so buttons show their state. */
@@ -185,3 +173,14 @@ export const hasLiked = (id) => readIdSet(LIKED_STORAGE).has(id);
 export const markLiked = (id) => addToIdSet(LIKED_STORAGE, id);
 export const hasReported = (id) => readIdSet(REPORTED_STORAGE).has(id);
 export const markReported = (id) => addToIdSet(REPORTED_STORAGE, id);
+
+const KEPT = 'nexora_creator_key_kept';
+
+/** Has this maker saved a copy of the key, or said that they know about it? */
+export function keyIsKept() {
+  try { return localStorage.getItem(KEPT) === '1'; } catch (_) { return true; }
+}
+
+export function markKeyKept() {
+  try { localStorage.setItem(KEPT, '1'); } catch (_) { /* asked again next time */ }
+}

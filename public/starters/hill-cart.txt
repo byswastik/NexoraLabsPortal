@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hill Cart</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #8fd3ff; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Hill Cart',
+  hint: 'Right to go, left to brake. Mind your head!',
+  power: 760,          // how hard the wheels push
+  gravity: 760,
+  fuel: 26,            // seconds until the tank is empty
+  coin: 10
+};
+const COLORS = { sky: '#8fd3ff', low: '#e8f7ff', hill: '#a9dcae', earth: '#8a5a3a', earthDark: '#74492e', grass: '#5fb548', cart: '#e8443a', gold: '#ffd24a', can: '#d62d3a' };
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0;
+function fit() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+}
+function words(text, y, size, fill = '#ffffff', x = W / 2) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.62))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.13;
+  g.strokeStyle = '#1b2a3a';
+  g.strokeText(text, x, y);
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+/** The first page and the last one, over the game */
+function cover() {
+  g.fillStyle = 'rgba(12, 18, 32, 0.55)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 70 : 96, '#ffd24a');
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 46, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to play again', H * 0.4 + 112, 30, '#ffd24a');
+}
+
+// ---------- Points and sound ----------
+let state = 'start', score = 0, best = 0, overAt = 0, audio = null;
+try { best = Number(localStorage.getItem('hillCartBest')) || 0; } catch (e) { /* no storage */ }
+function add(points) { score += points; window.NexoraCartridge?.reportScore(score); }
+function over() {
+  state = 'over';
+  overAt = performance.now();
+  if (score <= best) return;
+  best = score;
+  try { localStorage.setItem('hillCartBest', best); } catch (e) { /* no storage */ }
+}
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+/** A press where nothing is played: starts it, and is used up by that */
+function press() {
+  if (state === 'play') return false;
+  if (state === 'start' || performance.now() - overAt > 600) { score = 0; begin(); state = 'play'; }
+  return true;
+}
+
+// ---------- The land. Everything is measured in points; the cart is about 90 long ----------
+let S = 1, parts = [], spin = [0, 0], fuel = 0, coins = [], made = 0, can = 0, far = 0, keys = {}, touch = 0, bits = [], eye = 0, eyeY = 0, high = 0, still = 0, turned = 0, flip = 0;
+function resize() {
+  fit();
+  S = Math.min(1.15, Math.max(0.55, Math.min(W / 720, H / 520)));
+}
+/** How high the ground is; it grows wilder with the way */
+function ground(x) {
+  const wild = Math.min(1, Math.max(0, x) / 9000), a = Math.min(1, Math.max(0, x - 250) / 500);
+  return -(Math.sin(x / 190) * (26 + wild * 34) + Math.sin(x / 83 + 1) * (8 + wild * 20) + Math.sin(x / 520) * (60 + wild * 70)) * a;
+}
+const slope = (x) => Math.atan2(ground(x + 3) - ground(x - 3), 6);
+const LONG = 62, TALL = 46, R = 17;
+function begin() {
+  // Two wheels and the head of the driver, held together by three rods
+  parts = [[70, 0], [70 + LONG, 0], [70 + LONG * 0.42, -TALL]].map(([x, y]) => ({ x, y: y - R - 1, px: x, py: y - R - 1 }));
+  spin = [0, 0];
+  coins = [];
+  bits = [];
+  fuel = 1;
+  far = high = still = turned = flip = 0;
+  made = 500;
+  can = 4000;
+}
+const RODS = [[0, 1, LONG], [0, 2, Math.hypot(LONG * 0.42, TALL)], [1, 2, Math.hypot(LONG * 0.58, TALL)]];
+function step(dt, gas) {
+  for (const p of parts) {
+    const vx = p.x - p.px, vy = p.y - p.py;
+    p.px = p.x;
+    p.py = p.y;
+    p.x += vx * 0.9993;
+    p.y += vy * 0.9993 + SETTINGS.gravity * dt * dt;
+  }
+  let touching = 0;
+  for (const p of parts.slice(0, 2)) {
+    const deep = p.y + R - ground(p.x);
+    if (deep <= 0) continue;
+    touching += 1;
+    const a = slope(p.x), nx = Math.sin(a), ny = -Math.cos(a), out = deep * Math.cos(a);
+    p.x += nx * out;
+    p.y += ny * out;
+    // No bouncing back out of the ground, and the engine pushes along it
+    const vx = p.x - p.px, vy = p.y - p.py, along = vx * Math.cos(a) + vy * Math.sin(a), away = Math.min(0, -(vx * nx + vy * ny)), go = Math.max(-2.2, Math.min(2.7, (along + gas * SETTINGS.power * dt * dt) * (gas ? 0.9985 : 0.994)));
+    p.px = p.x - go * Math.cos(a) + away * nx * 0.25;
+    p.py = p.y - go * Math.sin(a) + away * ny * 0.25;
+  }
+  if (!touching && gas) { // in the air the engine turns the cart
+    const [a, b] = parts, t = -gas * 26 * dt * dt;
+    a.y -= t * 14; b.y += t * 14;
+  }
+  for (let n = 0; n < 8; n += 1) for (const [i, j, long] of RODS) {
+    const a = parts[i], b = parts[j], dx = b.x - a.x, dy = b.y - a.y, d = Math.hypot(dx, dy), k = (d - long) / d / 2;
+    a.x += dx * k; a.y += dy * k;
+    b.x -= dx * k; b.y -= dy * k;
+  }
+  return touching;
+}
+function update(dt) {
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 500 * dt; b.left -= dt; }
+  bits = bits.filter((b) => b.left > 0);
+  const gas = state === 'play' && fuel > 0 ? touch || (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) : 0, [a, b, head] = parts;
+  let touching = 0;
+  if (state !== 'over' || bits.length) for (let n = 0; n < 4; n += 1) touching += step(dt / 4, gas);
+  const angle = Math.atan2(b.y - a.y, b.x - a.x);
+  parts.slice(0, 2).forEach((p, i) => { spin[i] += (p.x - p.px) * 4 / R + (touching ? 0 : gas * dt * 12); });
+  eye += (a.x + 110 - eye) * Math.min(1, dt * 7);
+  eyeY += (ground(a.x + 90) - eyeY) * Math.min(1, dt * 3);
+  while (made < a.x + 2200) {
+    if (made > can) { coins.push({ x: made, y: ground(made) - 34, can: true }); can += 4200 + made * 0.09; } // farther and farther apart
+    else for (let i = 0; i < 4; i += 1) coins.push({ x: made + i * 38, y: ground(made + i * 38) - 34 - Math.sin(i) * 14 });
+    made += 420;
+  }
+  if (state !== 'play') return;
+  fuel = Math.max(0, fuel - dt / SETTINGS.fuel);
+  if (Math.floor((a.x - 70) / 50) > far) { add(Math.floor((a.x - 70) / 50) - far); far = Math.floor((a.x - 70) / 50); }
+  for (const c of coins) if (!c.gone && Math.hypot(c.x - (a.x + b.x) / 2, c.y - a.y + 14) < 46) {
+    c.gone = true;
+    if (c.can) { fuel = 1; beep(300, 700, 0.3); } else { add(SETTINGS.coin); beep(880, 1320, 0.09); }
+  }
+  coins = coins.filter((c) => !c.gone && c.x > a.x - 700);
+  // A turn right over in the air counts
+  let by = angle - turned;
+  if (by > Math.PI) by -= Math.PI * 2;
+  if (by < -Math.PI) by += Math.PI * 2;
+  turned = angle;
+  flip = touching ? 0 : flip + by;
+  if (Math.abs(flip) > 5.4) { flip = 0; add(100); high = 1.2; [523, 659, 784].forEach((f, n) => setTimeout(beep, n * 80, f, f, 0.15)); }
+  high -= dt;
+  still = fuel <= 0 && Math.abs(a.x - a.px) < 0.02 ? still + dt : 0;
+  if (head.y + 11 > ground(head.x) || still > 1) {
+    over();
+    beep(240, 60, 0.5, 'sawtooth');
+    for (let i = 0; i < 24; i += 1) bits.push({ x: head.x, y: head.y, vx: (Math.random() - 0.5) * 500, vy: -Math.random() * 400, left: 0.8 });
+  }
+}
+
+// ---------- Fingers and keys ----------
+addEventListener('pointerdown', (e) => { if (!press()) touch = e.clientX < W / 2 ? -1 : 1; });
+addEventListener('pointermove', (e) => { if (touch) touch = e.clientX < W / 2 ? -1 : 1; });
+addEventListener('pointerup', () => { touch = 0; });
+addEventListener('keydown', (e) => {
+  if (!/^Arrow|Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  keys[e.code] = true;
+  if (!e.repeat) press();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+// ---------- Drawing ----------
+function land(fill, height, stepBy = 12) {
+  g.fillStyle = fill;
+  g.beginPath();
+  g.moveTo(0, H);
+  for (let sx = 0; sx <= W + stepBy; sx += stepBy) g.lineTo(sx, height(sx));
+  g.lineTo(W, H);
+  g.fill();
+}
+function draw() {
+  const sky = g.createLinearGradient(0, 0, 0, H), X = (x) => W * 0.42 + (x - eye) * S, Y = (y) => H * 0.62 + (y - eyeY) * S, back = (sx) => (sx - W * 0.42) / S + eye;
+  sky.addColorStop(0, COLORS.sky);
+  sky.addColorStop(1, COLORS.low);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+  dot(W * 0.8, H * 0.18, 34 * S, '#fff3b0');
+  land('#c5e8dc', (sx) => H * 0.55 + Math.sin((sx + eye * 0.12) / 130) * 34 + Math.sin((sx + eye * 0.12) / 57) * 12);
+  land(COLORS.hill, (sx) => H * 0.64 + Math.sin((sx + eye * 0.3) / 170) * 40);
+  land(COLORS.grass, (sx) => Y(ground(back(sx))));
+  land(COLORS.earth, (sx) => Y(ground(back(sx)) + 13));
+  land(COLORS.earthDark, (sx) => Y(ground(back(sx)) + 95 + Math.sin(back(sx) / 60) * 12));
+  for (const c of coins) {
+    if (c.can) { g.fillStyle = COLORS.can; g.fillRect(X(c.x) - 13 * S, Y(c.y) - 16 * S, 26 * S, 32 * S); g.fillStyle = '#ffffff'; g.fillRect(X(c.x) - 7 * S, Y(c.y) - 3 * S, 14 * S, 5 * S); g.fillStyle = COLORS.can; g.fillRect(X(c.x) + 2 * S, Y(c.y) - 23 * S, 8 * S, 8 * S); }
+    else { dot(X(c.x), Y(c.y), 11 * S, '#d99a1c'); dot(X(c.x), Y(c.y), 8 * S, COLORS.gold); }
+  }
+  const [a, b] = parts;
+  g.save();
+  g.translate(X((a.x + b.x) / 2), Y((a.y + b.y) / 2));
+  g.rotate(Math.atan2(b.y - a.y, b.x - a.x));
+  g.scale(S, S);
+  dot(-5, -40, 13, '#6b4a33'); // the driver
+  g.fillStyle = '#6b4a33';
+  g.beginPath(); for (let i = 0; i < 22; i += 1) { const t = i / 22 * 6.283, r = i % 2 ? 17 : 12; g.lineTo(-7 + Math.cos(t) * r, -40 + Math.sin(t) * r); } g.fill();
+  dot(3, -38, 9, '#f0cfa5');
+  dot(6, -41, 2, '#1c1410');
+  dot(12, -37, 2.6, '#1c1410');
+  g.fillStyle = COLORS.cart;
+  g.beginPath(); g.moveTo(-46, -26); g.lineTo(-40, -4); g.lineTo(42, -4); g.lineTo(48, -16); g.lineTo(22, -22); g.lineTo(16, -30); g.lineTo(-20, -28); g.fill();
+  g.fillStyle = '#ffffff';
+  g.fillRect(-34, -17, 66, 4);
+  g.restore();
+  parts.slice(0, 2).forEach((p, i) => {
+    dot(X(p.x), Y(p.y), R * S, '#2a2f3a');
+    dot(X(p.x), Y(p.y), 9 * S, '#d5dbe6');
+    g.strokeStyle = '#2a2f3a';
+    g.lineWidth = 2.5 * S;
+    for (const t of [0, 1.571]) { g.beginPath(); g.moveTo(X(p.x) - Math.cos(spin[i] + t) * 9 * S, Y(p.y) - Math.sin(spin[i] + t) * 9 * S); g.lineTo(X(p.x) + Math.cos(spin[i] + t) * 9 * S, Y(p.y) + Math.sin(spin[i] + t) * 9 * S); g.stroke(); }
+  });
+  for (const p of bits) dot(X(p.x), Y(p.y), 7 * S * p.left, '#6b4a33');
+  if (state !== 'play') return;
+  words(String(score), 46, 38);
+  const wide = Math.min(220, W * 0.5);
+  g.fillStyle = '#1b2a3a';
+  g.fillRect(W / 2 - wide / 2 - 3, 61, wide + 6, 14);
+  g.fillStyle = fuel < 0.25 && Math.floor(last / 200) % 2 ? '#ffffff' : fuel < 0.25 ? COLORS.can : COLORS.gold;
+  g.fillRect(W / 2 - wide / 2, 64, wide * fuel, 8);
+  if (high > 0) words('+100', H * 0.3, 44, COLORS.gold);
+}
+
+// ---------- Every picture ----------
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  update(dt);
+  draw();
+  if (state !== 'play') cover();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+begin();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

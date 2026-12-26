@@ -1,0 +1,311 @@
+{
+ "seo": "{title} : {what}, gratuit en ligne",
+ "heading": "À propos de {title}",
+ "keep": "C'est gratuit, sans téléchargement ni compte, et ton record reste sur cet appareil.",
+ "more": "D'autres petits jeux",
+ "games": {
+  "cave-bat": {
+   "what": "jeu de grotte à un bouton",
+   "about": "Appuie pour monter, relâche pour descendre. La grotte va de plus en plus vite et se resserre, et chaque gemme en chemin vaut dix points. Joue avec un doigt, la souris ou la barre d'espace."
+  },
+  "roof-runner": {
+   "what": "course sans fin sur les toits",
+   "about": "Tu cours sans t'arrêter sur les toits d'une ville : il ne te reste qu'à sauter, et une fois de plus en l'air quand le vide est large. Attention aux pointes, ramasse les pièces et vois jusqu'où tu vas avant que la vitesse gagne."
+  },
+  "brick-pop": {
+   "what": "casse-briques",
+   "about": "Déplace la raquette, garde la balle en jeu et casse tout le mur. Certaines briques demandent plusieurs coups, d'autres lâchent un cadeau : une raquette plus large ou deux balles de plus. Tu as trois vies, et chaque niveau va un peu plus vite."
+  },
+  "pairs": {
+   "what": "jeu de mémoire avec des cartes",
+   "about": "Retourne deux cartes et trouve celles qui vont ensemble. Le premier niveau a quatre paires, chaque niveau suivant deux de plus. Une erreur fait baisser la valeur de la paire suivante, alors regarde bien avant de retourner."
+  },
+  "marble-tray": {
+   "what": "labyrinthe à bille",
+   "about": "Penche ton téléphone, fais glisser ou prends les flèches pour mener la bille jusqu'au bout du labyrinthe. Un trou te coûte quatre secondes, et chaque labyrinthe terminé t'en rend. Combien en feras-tu avant la fin du temps ?"
+  },
+  "four-in-line": {
+   "what": "quatre à la suite à deux",
+   "about": "Lâche tes jetons dans les sept colonnes et sois le premier à en aligner quatre, à plat, debout ou en diagonale. Joue contre l'ordinateur ou envoie un lien : chaque coup voyage dans le lien, vous jouez donc quand vous voulez."
+  },
+  "puck-duel": {
+   "what": "hockey sur table à un ou deux",
+   "about": "Envoie le palet dans l'autre but avec un doigt, la souris ou les flèches. Sept buts et c'est gagné. Joue contre l'ordinateur, plus rapide à chacune de tes victoires, ou envoie un lien et joue en direct avec quelqu'un."
+  },
+  "paper-plane": {
+   "what": "jeu d'avion en papier en 3D",
+   "about": "Passe dans les anneaux avec ton avion en papier : chacun ajoute quelques secondes, et sans eux le temps s'épuise. Évite les rochers. Plus tu prends d'anneaux, plus tu voles vite."
+  },
+  "garden-snake": {
+   "what": "jeu du serpent",
+   "about": "Guide le serpent dans le jardin du doigt ou avec les flèches. Chaque pomme le rend plus long et plus rapide, et après chaque cinquième une pomme dorée reste là quelques secondes : elle en vaut cinq. Attention à la haie et à ta propre queue."
+  },
+  "solitaire": {
+   "what": "jeu de cartes Klondike",
+   "about": "Monte les quatre couleurs de l'as au roi et descends les cartes sur la table en alternant rouge et noir. Appuie sur une carte et elle va là où elle peut, ou fais-la glisser. Chaque donne a déjà été résolue, tu peux donc toutes les gagner. La première du jour est la même pour tous."
+  },
+  "sudoku": {
+   "what": "grille de chiffres, trois niveaux",
+   "about": "Chaque ligne, colonne et carré doit avoir les chiffres de 1 à 9 une seule fois. La première grille du jour, avec une étoile, est la même pour tous : les points se comparent. Les autres sont nouvelles. Prends des notes, annule, demande un indice : une grille commencée t’attend."
+  },
+  "mole-patch": {
+   "what": "démineur sans jamais deviner",
+   "about": "Des taupes dorment sous l'herbe. Chaque chiffre dit combien il y en a dans les cases autour. Creuse là où c'est sûr et plante une fleur sur chaque taupe. Chaque jardin se résout en réfléchissant, tu n'as jamais à deviner."
+  },
+  "checkers": {
+   "what": "dames, en solo ou à deux",
+   "about": "Avance tes pions sur les cases sombres et saute par-dessus tous ceux du camp adverse. Qui peut sauter le doit, et un pion qui traverse le plateau devient dame. Joue contre l’ordinateur sur trois niveaux, à deux sur un écran ou en direct avec un lien."
+  },
+  "double-up": {
+   "what": "puzzle de nombres quatre sur quatre",
+   "about": "Glisse, et toutes les tuiles avancent ; deux pareilles en font une qui vaut le double. Commence avec 2 et 4 et vois si tu atteins 2048. Tu peux annuler trois coups par partie, et une partie ouverte t’attend."
+  },
+  "bubble-reef": {
+   "what": "jeu de bulles à éclater",
+   "about": "Vise, lâche et réunis trois bulles d’une même couleur. Ce qui pend dessous tombe aussi et compte double. Les tirs qui n’éclatent rien font descendre le récif, alors cherche le rebond sur le mur."
+  },
+  "tile-garden": {
+   "what": "mahjong solitaire aux tuiles dessinées",
+   "about": "Retire les tuiles par paires. Une tuile peut partir quand rien n’est posé dessus et que son côté gauche ou droit est libre. Chaque jardin peut être vidé, il y en a cinq, et les paires rapides à la suite comptent plus."
+  },
+  "reversi": {
+   "what": "retourne les pions, seul ou à deux",
+   "about": "Enferme une ligne de l’autre couleur entre deux de tes pions, et elle passe toute à la tienne. Les coins ne se retournent plus jamais, alors vise-les. Joue contre l’ordinateur sur trois niveaux, à deux sur un écran, ou en direct par un lien."
+  },
+  "spider": {
+   "what": "solitaire Spider, d’une à quatre couleurs",
+   "about": "Forme des suites du roi à l’as ; une suite entière d’une couleur quitte la table. Appuie sur une carte et elle va où elle peut, ou fais-la glisser. Commence avec une couleur, puis deux et quatre. Annule autant que tu veux. La première donne du jour est la même pour tous."
+  },
+  "nonogram": {
+   "what": "dessins cachés dans des chiffres",
+   "about": "Les chiffres de chaque ligne et colonne disent combien de cases de suite sont pleines. Remplis-les, barre les vides, et un dessin apparaît. Tous se résolvent par la seule réflexion. Le premier dessin du jour, avec une étoile, est le même pour tous."
+  },
+  "word-search": {
+   "what": "trouve les mots cachés",
+   "about": "Glisse sur chaque mot de la liste, ou appuie sur sa première et sa dernière lettre. En facile ils vont en largeur et vers le bas, en difficile dans les huit sens. Huit thèmes et toujours une nouvelle grille. La première du jour, avec une étoile, est la même pour tous."
+  },
+  "tower-stack": {
+   "what": "empiler avec un seul bouton",
+   "about": "Appuie quand le bloc est juste au-dessus de la tour. Ce qui dépasse est coupé, et le suivant est plus petit. Un coup exact ne perd rien, plusieurs de suite comptent plus, et après quatre le bloc regrandit."
+  },
+  "cloud-hop": {
+   "what": "saute toujours plus haut",
+   "about": "Ta grenouille saute toute seule ; tu la mènes de nuage en nuage avec le doigt, la souris ou les flèches. Les nuages fins fondent après un saut, les champignons te lancent très haut, et qui sort d’un côté rentre de l’autre. Jusqu’où montes-tu ?"
+  },
+  "rock-storm": {
+   "what": "tir sur des rochers dans l’espace",
+   "about": "Vole dans une tempête de rochers. Le vaisseau tire tout seul, tu le diriges : tiens le doigt ou la souris là où il doit aller, ou prends les flèches. Les gros rochers se brisent en plus petits, et certains cachent un triple tir ou un bouclier. Chaque vague en ajoute un."
+  },
+  "flower-pipes": {
+   "what": "tourne les tuyaux, arrose les fleurs",
+   "about": "Appuie sur un tuyau pour le tourner, jusqu’à ce que l’eau de la source atteigne toutes les fleurs. Chaque jardin fini te donne du temps, et le suivant est plus grand. Il y a toujours une solution, car chaque jardin naît d’un jardin résolu."
+  },
+  "freecell": {
+   "what": "solitaire où toutes les cartes se voient",
+   "about": "Toutes les cartes sont visibles dès le début : c’est la réflexion qui décide, pas la chance. Quatre places libres gardent une carte chacune ; descends en alternant rouge et noir et ramène les couleurs de l’as au roi. Appuie sur une carte et elle va où elle peut."
+  },
+  "tic-tac-toe": {
+   "what": "trois en ligne, avec une surprise",
+   "about": "Trois en ligne gagnent, mais chaque camp n’a que trois signes : pose le quatrième et ton plus ancien s’en va. Personne ne peut donc viser le match nul. Joue contre l’ordinateur sur trois niveaux, à deux sur un écran ou avec quelqu’un sur son propre appareil."
+  },
+  "sea-battle": {
+   "what": "trouve les bateaux cachés",
+   "about": "Deux mers, cinq bateaux chacune. Tire sur une case : touché, tu rejoues ; raté, c’est à l’autre. L’ordinateur chasse sur trois niveaux, ou envoie un lien et jouez sur deux appareils. Les bateaux ne se touchent jamais, et ça aide quand on y pense."
+  },
+  "balloon-words": {
+   "what": "devine le mot, garde les ballons",
+   "about": "Un hérisson pend sous six ballons au-dessus de la mer, et chaque mauvaise lettre en crève un. Trouve le mot d’après son thème, lettre après lettre, puis passe au suivant. Huit thèmes, des animaux à l’espace, et les mots longs comptent plus."
+  },
+  "road-hop": {
+   "what": "traverse routes et rivières",
+   "about": "Saute entre les voitures, passe les rivières sur des troncs et ramasse des pièces en chemin. Touche pour avancer, glisse pour aller de côté, ou prends les flèches. Chaque rangée va plus vite, et si tu attends trop, un aigle vient te chercher."
+  },
+  "mini-golf": {
+   "what": "mini-golf de douze trous",
+   "about": "Tire en arrière n’importe où, vise et lâche. Douze trous avec des coins, du sable, de l’eau et des murs qui bougent, chacun avec son par. Moins de coups donnent plus de points, et un trou en un donne un bonus. Tous se font dans le par ou mieux."
+  },
+  "pool-table": {
+   "what": "vide la table en solo",
+   "about": "Les quinze boules, sans tour ni adversaire : rentre-les dans l’ordre que tu veux et en peu de coups. Une ligne montre où va la blanche et où l’autre va rouler. Plusieurs de suite comptent de plus en plus, et une table vide donne un bonus."
+  },
+  "hedge-maze": {
+   "what": "mange les baies, gare aux renards",
+   "about": "Mène un hérisson dans un labyrinthe de haies et mange toutes les baies avant que trois renards t’attrapent. Un champignon renverse tout : pendant six secondes, les renards te fuient. Un nouveau labyrinthe pousse à chaque niveau, sans impasse, et les renards accélèrent."
+  },
+  "fruit-swap": {
+   "what": "échange des fruits, trois en ligne",
+   "about": "Échange deux voisins pour aligner trois fruits pareils ou plus. Ils partent, le reste tombe, et avec de la chance la ligne suivante vient toute seule. Quatre en ligne laissent une étoile qui emporte tout autour. Atteins le but avant la fin de tes coups et tu en reçois d’autres."
+  },
+  "fruit-drop": {
+   "what": "lâche les fruits, deux en font un plus gros",
+   "about": "Laisse tomber les fruits où tu veux. Quand deux pareils se touchent, ils deviennent le suivant, de la cerise jusqu’au melon. La boîte se remplit vite, et ce qui dépasse trop longtemps la ligne finit la partie. Chaque fruit a son visage."
+  },
+  "block-fit": {
+   "what": "place les pièces, vide les lignes",
+   "about": "Glisse les trois pièces sur le plateau. Une ligne ou une colonne pleine disparaît, plusieurs d’un coup valent bien plus, et vider coup après coup vaut encore plus. Rien ne tombe et aucune horloge ne tourne : tu as tout le temps de réfléchir."
+  },
+  "ludo": {
+   "what": "le jeu de plateau de deux à quatre",
+   "about": "Lance le dé et mène tes quatre pions autour du plateau jusqu’à la maison. Un six en sort un et rejoue, et tomber sur un autre pion le renvoie au départ ; sur une étoile, personne n’est pris. Contre trois ordinateurs, ou à deux ou quatre sur un écran."
+  },
+  "five-dice": {
+   "what": "lance cinq dés, remplis la grille",
+   "about": "Trois lancers par tour : garde les dés qui te plaisent et relance les autres. Puis inscris le tour dans une des treize lignes, de trois pareils à cinq de suite, et chaque ligne ne compte qu’une fois. Avec 63 points dans les six premières, tu en gagnes 35 de plus."
+  },
+  "traffic-run": {
+   "what": "file à travers la circulation",
+   "about": "Conduis dans la circulation sur une route à quatre voies, de midi jusqu’à la nuit puis au matin. Passer tout près donne des points, et plus à chaque fois de suite. Ça va de plus en plus vite, et un choc finit la course."
+  },
+  "snow-slope": {
+   "what": "descends à ski entre les portes",
+   "about": "Mène un hérisson à ski sur une pente sans fin. Passe les portes, car chacune de suite compte plus, saute sur les tremplins et évite arbres et rochers. Plus tu descends, plus ça va vite et plus les arbres se serrent."
+  },
+  "hill-cart": {
+   "what": "roule sur les collines, surveille le réservoir",
+   "about": "Conduis un petit chariot sur des collines de plus en plus folles. Accélère et freine avec deux touches ou deux pouces, et penche-toi en l’air pour retomber sur les roues. Ramasse les pièces et les bidons rouges avant la panne. Un tour complet en l’air donne 100 points."
+  }
+ },
+ "texts": {
+  "'Hold to fly up, let go to sink'": "'Appuie pour monter, relâche pour descendre'",
+  "'Press to start'": "'Appuie pour commencer'",
+  "'New best!'": "'Nouveau record !'",
+  "`Best ${best}`": "`Record ${best}`",
+  "'Press to try again'": "'Appuie pour réessayer'",
+  "'Press to jump, press again in the air to jump twice'": "'Appuie pour sauter, et encore en l’air pour un second saut'",
+  "'Press to run again'": "'Appuie pour repartir'",
+  "'Move with your finger, the mouse or the arrow keys'": "'Déplace-toi avec le doigt, la souris ou les flèches'",
+  "`Score ${score}`": "`Score ${score}`",
+  "`Level ${level + 1}`": "`Niveau ${level + 1}`",
+  "'Press to launch'": "'Appuie pour lancer'",
+  ">Turn two cards. Find all the pairs.<": ">Retourne deux cartes. Trouve toutes les paires.<",
+  "`Card ${i + 1}`": "`Carte ${i + 1}`",
+  ">Next level<": ">Niveau suivant<",
+  "`Best score ${best}`": "`Meilleur score ${best}`",
+  "'Tilt your phone, drag, or use the arrow keys'": "'Penche ton téléphone, glisse ou prends les flèches'",
+  "' seconds'": "' secondes'",
+  "'Maze '": "'Labyrinthe '",
+  "'Roll the marble to the green ring'": "'Mène la bille à l’anneau vert'",
+  "'Mazes: '": "'Labyrinthes : '",
+  "'Best '": "'Record '",
+  "'Press to play again'": "'Appuie pour rejouer'",
+  "['Yellow', 'Red']": "['Jaune', 'Rouge']",
+  "'Your move in Four in Line!'": "'À toi de jouer à Four in Line !'",
+  "'Look how our Four in Line ended!'": "'Regarde comment notre Four in Line s’est fini !'",
+  "`Get ${SETTINGS.inLine} in a line.`": "`Aligne ${SETTINGS.inLine} jetons.`",
+  "'Play the computer'": "'Jouer contre l’ordinateur'",
+  "'Play a friend by link'": "'Jouer à deux par lien'",
+  "'The board is full. Nobody wins.'": "'La grille est pleine. Personne ne gagne.'",
+  "`You win! ${wins} in a row.`": "`Gagné ! ${wins} de suite.`",
+  "'You win!'": "'Gagné !'",
+  "'The computer wins.'": "'L’ordinateur gagne.'",
+  "'Your friend wins.'": "'L’autre camp gagne.'",
+  "`Your move. You are ${SETTINGS.names[me]}.`": "`À toi. Ta couleur : ${SETTINGS.names[me]}.`",
+  "'The computer thinks.'": "'L’ordinateur réfléchit.'",
+  "'Sent. When their link comes, open it and play on.'": "'Envoyé. Quand son lien arrive, ouvre-le et continue.'",
+  "'Now send your move to your friend.'": "'Maintenant, envoie ton coup.'",
+  "'Send it again'": "'Renvoyer'",
+  "'Send my move'": "'Envoyer mon coup'",
+  "'New game'": "'Nouvelle partie'",
+  "'Back'": "'Retour'",
+  "`Column ${c + 1}, ${discs.length} of ${SETTINGS.rows} full`": "`Colonne ${c + 1}, ${discs.length} sur ${SETTINGS.rows} prises`",
+  "'Hit the puck into the other goal, with a finger, the mouse or the arrow keys.'": "'Envoie le palet dans l’autre but, avec un doigt, la souris ou les flèches.'",
+  "['You', 'Computer']": "['Toi', 'Ordinateur']",
+  "'Your friend is gone.'": "'L’autre joueur est parti.'",
+  "`${names[1]} wins`": "`${names[1]} gagne`",
+  "`. ${wins} in a row! The computer gets faster.`": "`. ${wins} de suite ! L’ordinateur accélère.`",
+  "'Play again'": "'Rejouer'",
+  "'Leave'": "'Quitter'",
+  "'Play a friend online'": "'Jouer à deux en ligne'",
+  "'Fly through the rings: each one gives you more time. Steer with a finger, the mouse or the arrow keys.'": "'Passe dans les anneaux : chacun te donne du temps. Dirige avec un doigt, la souris ou les flèches.'",
+  "`${score} ${score === 1 ? 'ring' : 'rings'}. Your best: ${best}`": "`${score} ${score < 2 ? 'anneau' : 'anneaux'}. Ton record : ${best}`",
+  "'Fly again'": "'Revoler'",
+  "'Out of time'": "'Temps écoulé'",
+  "'Bump!'": "'Boum !'",
+  "'Take off'": "'Décoller'",
+  "'Swipe or use the arrow keys to turn'": "'Glisse le doigt ou prends les flèches pour tourner'",
+  ">Undo<": ">Annuler<",
+  "'Undo'": "'Annuler'",
+  ">New deal<": ">Nouvelle donne<",
+  "`Moves ${moves}`": "`Coups ${moves}`",
+  "[['Easy', 42], ['Medium', 34], ['Hard', 28]]": "[['Facile', 42], ['Moyen', 34], ['Difficile', 28]]",
+  ">New<": ">Nouveau<",
+  "'Notes'": "'Notes'",
+  "'Hint'": "'Indice'",
+  "`Solved! ${time}`": "`Résolu ! ${time}`",
+  "[['Small', 9, 9, 10], ['Medium', 14, 10, 22], ['Large', 20, 12, 44]]": "[['Petit', 9, 9, 10], ['Moyen', 14, 10, 22], ['Grand', 20, 12, 44]]",
+  "'All moles found!'": "'Toutes trouvées !'",
+  "'You woke a mole!'": "'Tu as réveillé une taupe !'",
+  "'Dig anywhere. Hold to plant a flower on a mole.'": "'Creuse où tu veux. Appui long : une fleur sur une taupe.'",
+  "`Moles ${moles - flowers}`": "`Taupes ${moles - flowers}`",
+  "'Flower'": "'Fleur'",
+  "'Dig'": "'Creuser'",
+  "'Jump over every piece of the other side. Who can jump, must.'": "'Saute par-dessus tous les pions d’en face. Qui peut sauter le doit.'",
+  "'You lose'": "'Perdu'",
+  "'Red wins!'": "'Les rouges gagnent !'",
+  "'White wins!'": "'Les blancs gagnent !'",
+  "'A draw'": "'Match nul'",
+  ">Two on this screen<": ">À deux sur cet écran<",
+  "'Your turn'": "'À toi'",
+  "'Wait'": "'Attends'",
+  "'No move left'": "'Plus aucun coup'",
+  "'You made it!'": "'Bravo !'",
+  "'Aim, let go, and bring three of one color together'": "'Vise, lâche et réunis trois bulles de même couleur'",
+  ">Hint<": ">Indice<",
+  ">Shuffle<": ">Mélanger<",
+  "'Garden cleared!'": "'Jardin vidé !'",
+  "'No pair left. Shuffle!'": "'Plus de paire. Mélange !'",
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Facile', 2], ['Moyen', 4], ['Difficile', 6]]",
+  "'Find two alike with an open side'": "'Trouve deux pareilles avec un côté libre'",
+  "'Swipe or use the arrow keys'": "'Glisse le doigt ou prends les flèches'",
+  "'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.'": "'Pose un pion qui enferme une ligne de l’autre couleur : tous passent à la tienne. Le plus de pions gagne.'",
+  "[['Easy', 0], ['Medium', 2], ['Hard', 4]]": "[['Facile', 0], ['Moyen', 2], ['Difficile', 4]]",
+  "'Black wins!'": "'Les noirs gagnent !'",
+  "[['1 suit', 1], ['2 suits', 2], ['4 suits', 4]]": "[['1 couleur', 1], ['2 couleurs', 2], ['4 couleurs', 4]]",
+  "[['Small', 5], ['Medium', 10], ['Large', 15]]": "[['Petit', 5], ['Moyen', 10], ['Grand', 15]]",
+  ">Fill<": ">Remplir<",
+  ">Cross<": ">Barrer<",
+  "'Fill as many side by side as the numbers say'": "'Remplis autant de cases de suite que disent les chiffres'",
+  "[['Easy', 8, 6, 2], ['Medium', 10, 9, 4], ['Hard', 12, 12, 8]]": "[['Facile', 8, 6, 2], ['Moyen', 10, 9, 4], ['Difficile', 12, 12, 8]]",
+  "'Press when the block is right above the tower'": "'Appuie quand le bloc est juste au-dessus de la tour'",
+  "'Steer with your finger, the mouse or the arrow keys'": "'Dirige avec le doigt, la souris ou les flèches'",
+  "'Drag to fly, or use the arrow keys. The ship shoots by itself.'": "'Glisse pour voler, ou prends les flèches. Le vaisseau tire tout seul.'",
+  "'Turn the pipes until the water reaches every flower'": "'Tourne les tuyaux jusqu’à ce que l’eau atteigne chaque fleur'",
+  "['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA']": "['Animaux', 'TIGRE CHEVAL LAPIN SINGE SERPENT AIGLE BALEINE CHAMEAU SOURIS MOUTON PANDA CHAT']",
+  "['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS']": "['À table', 'PAIN FROMAGE PIZZA SOUPE SALADE RIZ BEURRE MIEL TARTE SUCRE NOIX VIANDE']",
+  "['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR']": "['Fruits', 'POMME CITRON CERISE BANANE MELON RAISIN MANGUE PRUNE ORANGE KIWI POIRE FRAISE']",
+  "['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS']": "['Espace', 'LUNE SOLEIL TERRE MARS GALAXIE ORBITE ASTRE SATURNE NAVETTE COSMOS JUPITER NEPTUNE']",
+  "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['En mer', 'BATEAU ANCRE VAGUE REQUIN MARIN CORAIL PLAGE PERLE POISSON SABLE CRABE PHARE']",
+  "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['Le temps', 'ORAGE PLUIE NUAGE NEIGE TONNERRE VENT BRUME SOLEIL GEL CHALEUR BRISE FROID']",
+  "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Couleurs', 'JAUNE VERT VIOLET ORANGE NOIR BLANC ARGENT ROSE BRUN BLEU GRIS ROUGE']",
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Maison', 'TABLE CHAISE PORTE LAMPE TAPIS MIROIR CUISINE ESCALIER TOIT LIT JARDIN BUREAU']",
+  "'Three in a line wins: across, down or slanting.'": "'Trois en ligne gagnent : en largeur, en hauteur ou en biais.'",
+  "'Three in a line wins, but each side has only three marks: the oldest one goes.'": "'Trois en ligne gagnent, mais chaque camp n’a que trois signes : le plus ancien s’en va.'",
+  "'Three marks each'": "'Trois signes chacun'",
+  "'The old way'": "'À l’ancienne'",
+  "[['Easy', 0.4], ['Medium', 0.8], ['Hard', 1]]": "[['Facile', 0.4], ['Moyen', 0.8], ['Difficile', 1]]",
+  "'X wins!'": "'X gagne !'",
+  "'O wins!'": "'O gagne !'",
+  ">Move my ships<": ">Déplacer mes bateaux<",
+  "'Find the ships of the other side before yours are found. A hit gives you another shot.'": "'Trouve les bateaux d’en face avant qu’on trouve les tiens. Touché, tu rejoues.'",
+  "['Easy', 'Medium', 'Hard']": "['Facile', 'Moyen', 'Difficile']",
+  "'Next word'": "'Mot suivant'",
+  "'Tap to hop, swipe to go sideways'": "'Touche pour sauter, glisse pour aller de côté'",
+  "'Pull back anywhere, aim and let go'": "'Tire en arrière, vise et lâche'",
+  "'Hole in one!'": "'Trou en un !'",
+  "`Shots ${shots}`": "`Coups ${shots}`",
+  "'Eat the berries, mind the foxes'": "'Mange les baies, gare aux renards'",
+  "`Score ${points}`": "`Points ${points}`",
+  "'Swap two neighbors to line up three'": "'Échange deux voisins pour en aligner trois'",
+  "'Two of a kind become a larger one'": "'Deux pareils en font un plus gros'",
+  "'Drag the pieces in. A full row or column goes.'": "'Glisse les pièces. Une ligne pleine disparaît.'",
+  ">Play the computer<": ">Jouer contre l’ordinateur<",
+  ">Four on this screen<": ">À quatre sur cet écran<",
+  "'Bring your four pieces home. A six brings one out and rolls again.'": "'Ramène tes quatre pions. Un six en sort un et rejoue.'",
+  "'Three rolls a turn. Keep dice, then fill a row.'": "'Trois lancers par tour. Garde des dés, puis remplis une ligne.'",
+  "['Three alike', 'Four alike', 'Full house', 'Four in a row', 'Five in a row', 'Five alike', 'Any']": "['Trois pareils', 'Quatre pareils', 'Trois et deux', 'Quatre de suite', 'Cinq de suite', 'Cinq pareils', 'N’importe']",
+  "'Roll'": "'Lancer'",
+  "'Steer left and right through the traffic'": "'Va à gauche et à droite dans la circulation'",
+  "'Steer down the slope and through the gates'": "'Descends la pente et passe les portes'",
+  "'Right to go, left to brake. Mind your head!'": "'Droite pour avancer, gauche pour freiner. Gare à la tête !'"
+ }
+}

@@ -3,10 +3,10 @@
  *
  * Strictly executes against the built production preview (`dist/`) in headless Chromium:
  *   - Desktop (1440x900, pointer: fine, hover: hover):
- *       01-homepage-sunlit.png
- *       01b-bento-catalog-sunlit.png
+ *       01-homepage-night.png
+ *       01b-bento-catalog-night.png
  *       02-card-video-hover.png (asserts real .card-hover-video readyState >= 2 && currentTime > 0)
- *       03-homepage-midnight-oled.png
+ *       03-homepage-day.png
  *       04-search-dropdown.png
  *       05-command-palette.png (Control+k)
  *       06-daily-quests.png
@@ -43,6 +43,12 @@ if (!fs.existsSync(screenshotsDir)) {
 }
 
 async function collectBrokenImages(page, label) {
+  // A lazy picture further down the page has not been asked for yet: ask now, and hold it to the same test
+  await page.evaluate(() => Promise.all(Array.from(document.querySelectorAll('img[loading="lazy"]'), (img) => {
+    if (img.complete) return null;
+    img.loading = 'eager';
+    return Promise.race([img.decode().catch(() => {}), new Promise((done) => setTimeout(done, 5000))]);
+  })));
   const broken = await page.evaluate(() => {
     const imgs = Array.from(document.querySelectorAll('img'));
     const bad = [];
@@ -102,6 +108,10 @@ function fixtureGame(i) {
   };
 }
 const FIXTURE_GAMES = FIXTURE_TITLES.map((_, i) => fixtureGame(i));
+// The first screenshots show the site as a visitor sees it on launch day: no player games yet,
+// so no made-up titles, plays or likes. The gallery fixtures are switched on only for the
+// creator-flow steps further down.
+let creatorFixturesListed = false;
 
 async function installApiFixtures(context) {
   const payload = Buffer.concat([Buffer.from('NXZ1'), zlib.deflateRawSync(Buffer.from(FIXTURE_GAME_HTML))]);
@@ -109,8 +119,12 @@ async function installApiFixtures(context) {
     const url = new URL(route.request().url());
     const json = (body, status = 200) => route.fulfill({ status, contentType: 'application/json', body: JSON.stringify(body) });
     const parts = url.pathname.split('/').filter(Boolean); // api, games, :id, :action
-    if (parts[1] === 'games' && parts.length === 2) return json({ ok: true, hasMore: false, games: FIXTURE_GAMES });
+    if (parts[1] === 'games' && parts.length === 2) return json({ ok: true, hasMore: false, games: creatorFixturesListed ? FIXTURE_GAMES : [] });
+    if (parts[1] === 'games' && parts[2] === 'tools') {
+      return json({ ok: true, tools: creatorFixturesListed ? [...new Set(FIXTURE_GAMES.map(g => g.tool))].map(id => ({ id, games: 1, plays: 0, likes: 0, top: FIXTURE_GAMES.find(g => g.tool === id) })) : [] });
+    }
     if (parts[1] === 'games' && parts[2] === 'mine') return json({ ok: true, games: [] });
+    if (parts[1] === 'games' && parts[3] === 'like') return json({ ok: true, likes: 0 });
     if (parts[1] === 'creators' && parts[2]) {
       const games = FIXTURE_GAMES.filter(g => g.creatorId === parts[2]);
       if (!games.length) return json({ ok: false, error: 'Creator not found.' }, 404);
@@ -128,6 +142,9 @@ async function installApiFixtures(context) {
       }
       return json({ ok: true });
     }
+    // Sponsor view and click counts are sampled at random (1 in 10 views), so without this the
+    // audit failed on a 404 from the Functions-less preview server only now and then.
+    if (parts[1] === 'sponsor' && parts[2] === 'event') return route.fulfill({ status: 204, body: '' });
     // Everything else (scores, runs, cartridge shares) is not part of the creator fixtures:
     // let it reach the preview server exactly as it did before the fixtures existed.
     return route.continue();
@@ -136,6 +153,19 @@ async function installApiFixtures(context) {
 
 // For agents that can read CI logs but not download artifacts: with NEXORA_AUDIT_INLINE=1 the
 // listed screenshots are re-captured as small JPEGs and printed as base64 between markers.
+// Boot timeline of the Touge game frame: its touge:* marks and every long task, so a slow
+// start shows which phase held the page (module load, glTF, shader builds, first frame).
+async function logTougeBootTimeline(page, label) {
+  const frame = page.frames().find((f) => /\/games\/active\/neon-drift-3d\//.test(f.url()));
+  if (!frame) { console.log(`  [touge boot ${label}] game frame not found`); return; }
+  const data = await frame.evaluate(() => ({
+    marks: performance.getEntriesByType('mark').filter((m) => m.name.startsWith('touge:')).map((m) => `${m.name.slice(6)}@${Math.round(m.startTime)}`),
+    longTasks: (window.__auditLongTasks || []).map((t) => `${Math.round(t[0])}+${Math.round(t[1])}`),
+    now: Math.round(performance.now())
+  })).catch((e) => ({ error: String(e).slice(0, 160) }));
+  console.log(`  [touge boot ${label}] ${JSON.stringify(data)}`);
+}
+
 async function printInlinePreview(page, name) {
   if (process.env.NEXORA_AUDIT_INLINE !== '1') return;
   const buf = await page.screenshot({ type: 'jpeg', quality: 55 });
@@ -196,23 +226,40 @@ async function runVisualAudit() {
     const page = await desktopContext.newPage();
     attachErrorListeners(page, 'desktop');
 
-    // 1. Boot Homepage (Sunlit Playground)
-    console.log('[STEP 1] Booting Homepage (Sunlit Playground 1440x900)...');
+    // 1. Boot Homepage (Night theme is the default)
+    console.log('[STEP 1] Booting Homepage (Night theme 1440x900)...');
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#home-game-grid .game-card', { timeout: 10000 });
-    // The "fresh from creators" row fills in after the gallery request; wait so later hovers
-    // don't race the layout shift it causes.
-    await page.waitForSelector('#home-fresh-track .ugc-card', { timeout: 10000 });
+    // With no player games yet, the "Made with AI by players" row stays hidden instead of
+    // showing an empty shelf or stand-in games.
     await page.waitForTimeout(700);
     assert.strictEqual(
-      await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
-      'sunlit',
-      'Default desktop theme must be sunlit'
+      await page.locator('#home-fresh-strip').evaluate(el => el.classList.contains('hidden')),
+      true,
+      'With no player games the "Made with AI by players" row must stay hidden'
     );
-    await page.screenshot({ path: path.join(screenshotsDir, '01-homepage-sunlit.png') });
+    assert.strictEqual(
+      await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
+      'oled',
+      'Default desktop theme must be the Night theme (oled)'
+    );
+    await page.screenshot({ path: path.join(screenshotsDir, '01-homepage-night.png') });
     capturedCount++;
-    console.log('  ✔ Captured 01-homepage-sunlit.png');
-    await printInlinePreview(page, '01-homepage-sunlit');
+    console.log('  ✔ Captured 01-homepage-night.png');
+    await printInlinePreview(page, '01-homepage-night');
+
+    // On a computer the banner starts playing a film of the real game, and each pick brings its own
+    for (const [i, id] of ['neon-drift-3d', 'neon-knight', 'glitch-dungeon'].entries()) {
+      if (i) await page.click(`.home-stage-pick[data-index="${{ 'neon-knight': 1, 'glitch-dungeon': 4 }[id]}"]`);
+      await page.waitForSelector(`.home-stage-slide.is-active[href$="${id}"] .home-stage-film.is-playing`, { timeout: 15000 });
+      await page.waitForTimeout(1400);
+      assert.strictEqual(await page.locator('.home-stage-film').count(), 1, 'Only one banner film may exist at a time');
+      await printInlinePreview(page, `01c-banner-film-${id}`);
+    }
+    await page.click('#home-stage-pause');
+    assert.strictEqual(await page.locator('.home-stage-film').evaluate((v) => v.paused), true, 'Pausing the banner must pause its film');
+    await page.click('#home-stage-pause');
+    await page.click('.home-stage-pick[data-index="0"]');
 
     // 2. Scroll down to Bento catalog
     await page.evaluate(() => {
@@ -224,9 +271,10 @@ async function runVisualAudit() {
       }
     });
     await page.waitForTimeout(600);
-    await page.screenshot({ path: path.join(screenshotsDir, '01b-bento-catalog-sunlit.png') });
+    await page.screenshot({ path: path.join(screenshotsDir, '01b-bento-catalog-night.png') });
     capturedCount++;
-    console.log('  ✔ Captured 01b-bento-catalog-sunlit.png');
+    console.log('  ✔ Captured 01b-bento-catalog-night.png');
+    await printInlinePreview(page, '01b-bento-catalog-night');
     brokenImages.push(...await collectBrokenImages(page, 'desktop-home'));
 
     await page.evaluate(() => {
@@ -303,20 +351,21 @@ async function runVisualAudit() {
     await page.mouse.move(10, 10);
     await page.waitForTimeout(250);
 
-    // 5. Switch to Midnight OLED -> capture -> switch back to Sunlit
-    console.log('[STEP 3] Testing Midnight OLED theme switch...');
-    await switchTheme(page, 'oled');
+    // 5. Switch to the Day (sunlit) theme -> capture -> switch back to Night
+    console.log('[STEP 3] Testing Day theme switch...');
+    await switchTheme(page, 'sunlit');
     await page.waitForTimeout(450);
     assert.strictEqual(
       await page.evaluate(() => document.documentElement.getAttribute('data-theme')),
-      'oled',
-      'Clicking OLED theme dot must apply data-theme="oled"'
+      'sunlit',
+      'Clicking the Day theme dot must apply data-theme="sunlit"'
     );
-    await page.screenshot({ path: path.join(screenshotsDir, '03-homepage-midnight-oled.png') });
+    await page.screenshot({ path: path.join(screenshotsDir, '03-homepage-day.png') });
     capturedCount++;
-    console.log('  ✔ Captured 03-homepage-midnight-oled.png');
+    console.log('  ✔ Captured 03-homepage-day.png');
+    await printInlinePreview(page, '03-homepage-day');
 
-    await switchTheme(page, 'sunlit');
+    await switchTheme(page, 'oled');
     await page.waitForTimeout(350);
 
     // 6. Search 'drift' dropdown
@@ -378,9 +427,49 @@ async function runVisualAudit() {
 
     // 10. GamePlayer Stage (/game/neon-drift-3d)
     console.log('[STEP 8] Testing GamePlayer Stage (/game/neon-drift-3d)...');
+    // Long tasks in every frame from here on, read back by logTougeBootTimeline.
+    await page.addInitScript(() => {
+      try {
+        window.__auditLongTasks = [];
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries()) window.__auditLongTasks.push([e.startTime, e.duration]);
+        }).observe({ type: 'longtask', buffered: true });
+      } catch (_) {}
+    });
     await page.goto(`${baseUrl}/game/neon-drift-3d`, { waitUntil: 'networkidle' });
-    await page.waitForSelector('#nexora-game-frame', { timeout: 10000 });
+    try {
+      // The same check as a visible-element wait (laid out, not hidden), polled on a timer:
+      // while software-rendered WebGL loads in the frame, the page can go a long time
+      // between animation frames, and a frame-paced wait then never gets to look.
+      await page.waitForFunction(() => {
+        const f = document.getElementById('nexora-game-frame');
+        if (!f || !f.isConnected) return false;
+        const r = f.getBoundingClientRect();
+        const cs = getComputedStyle(f);
+        return r.width > 0 && r.height > 0 && cs.visibility !== 'hidden' && cs.display !== 'none';
+      }, null, { timeout: 10000, polling: 250 });
+    } catch (err) {
+      const state = await page.evaluate(() => {
+        const f = document.getElementById('nexora-game-frame');
+        const r = f ? f.getBoundingClientRect() : null;
+        const cs = f ? getComputedStyle(f) : null;
+        const overlay = document.getElementById('player-loading-overlay');
+        return {
+          url: location.pathname,
+          title: document.title,
+          frame: f ? { w: r.width, h: r.height, display: cs.display, visibility: cs.visibility, opacity: cs.opacity, src: f.getAttribute('src') } : null,
+          overlay: overlay ? overlay.innerText.slice(0, 160) : null,
+          bodyClass: document.body.className,
+          main: (document.querySelector('main') || document.body).innerText.slice(0, 300)
+        };
+      }).catch(e => ({ evalError: String(e) }));
+      console.log('  Game frame not visible; page state: ' + JSON.stringify(state));
+      await logTougeBootTimeline(page, 'stuck');
+      await printInlinePreview(page, '08-gameplayer-stage-stuck').catch(() => {});
+      throw err;
+    }
     await page.waitForTimeout(1200);
+    await logTougeBootTimeline(page, 'ready');
     brokenImages.push(...await collectBrokenImages(page, 'desktop-gameplayer'));
     await page.screenshot({ path: path.join(screenshotsDir, '08-gameplayer-stage.png') });
     capturedCount++;
@@ -462,7 +551,17 @@ async function runVisualAudit() {
 
     // 12f. Bring-your-own-game flow: paste code on the home page, land on the private play page,
     // open the publish sheet. Then the gallery and a published game page with its daily board.
+    // The gallery as it looks on launch day, before any player has published a game.
+    console.log('[STEP 10f-0] Capturing the empty player gallery...');
+    await page.goto(`${baseUrl}/explore`, { waitUntil: 'networkidle' });
+    await page.waitForTimeout(500);
+    await page.screenshot({ path: path.join(screenshotsDir, '21a-explore-empty.png') });
+    capturedCount++;
+    console.log('  ✔ Captured 21a-explore-empty.png');
+    await printInlinePreview(page, '21a-explore-empty');
+
     console.log('[STEP 10f] Capturing paste-to-play and publish sheet...');
+    creatorFixturesListed = true;
     await page.goto(`${baseUrl}/`, { waitUntil: 'networkidle' });
     await page.waitForSelector('#byog-hero', { timeout: 10000 });
     await page.click('#byog-hero-paste-toggle');
@@ -523,6 +622,7 @@ async function runVisualAudit() {
       deviceScaleFactor: 2
     });
     await installApiFixtures(mobileContext);
+    creatorFixturesListed = false; // launch-day home on the phone too
     const mobilePage = await mobileContext.newPage();
     attachErrorListeners(mobilePage, 'mobile');
 

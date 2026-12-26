@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Cave Runner</title>
+<style>
+  body { margin: 0; background: #14101f; color: #fff; font-family: sans-serif; display: flex; flex-direction: column; align-items: center; }
+  h1 { margin: 12px 0 4px; }
+  canvas { border: 4px solid #6b4eff; }
+</style>
+</head>
+<body>
+<h1>Cave Runner</h1>
+<p>Press ENTER to start, A and D to run, SPACE to jump, R to restart</p>
+<canvas id="gameCanvas" width="800" height="500"></canvas>
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const keys = {};
+let state = 'menu';
+let hero = { x: 380, y: 400, vy: 0 };
+let coins = [];
+let score = 0;
+function reset() { hero = { x: 380, y: 400, vy: 0 }; score = 0; coins = [120, 260, 520, 700].map((x) => ({ x, y: 330, got: false })); }
+document.addEventListener('keydown', (e) => {
+  keys[e.keyCode] = true;
+  if (e.keyCode === 13 && state === 'menu') state = 'play';
+  if (e.keyCode === 82) reset();
+});
+document.addEventListener('keyup', (e) => { keys[e.keyCode] = false; });
+function update() {
+  if (state !== 'play') return;
+  if (keys[65]) hero.x -= 6;
+  if (keys[68]) hero.x += 6;
+  if (keys[32] && hero.y >= 400) hero.vy = -15;
+  hero.vy += 0.8; hero.y = Math.min(400, hero.y + hero.vy);
+  hero.x = Math.max(0, Math.min(760, hero.x));
+  for (const c of coins) if (!c.got && Math.abs(c.x - hero.x) < 34 && Math.abs(c.y - hero.y) < 60) { c.got = true; score += 10; }
+}
+function draw() {
+  ctx.fillStyle = '#241a3d'; ctx.fillRect(0, 0, 800, 500);
+  ctx.fillStyle = '#4b3a7c'; ctx.fillRect(0, 440, 800, 60);
+  ctx.fillStyle = '#ffd166'; for (const c of coins) if (!c.got) { ctx.beginPath(); ctx.arc(c.x, c.y, 13, 0, 7); ctx.fill(); }
+  ctx.fillStyle = '#ff6b6b'; ctx.fillRect(hero.x, hero.y, 40, 40);
+  ctx.fillStyle = '#fff'; ctx.font = '24px sans-serif'; ctx.fillText('Score: ' + score, 20, 36);
+  if (state === 'menu') { ctx.font = '40px sans-serif'; ctx.fillText('PRESS ENTER', 270, 220); }
+  document.title = state + ' ' + Math.round(hero.x) + ' ' + (hero.y < 400 ? 'air' : 'ground');
+}
+reset();
+(function loop() { update(); draw(); requestAnimationFrame(loop); })();
+</script>
+</body>
+</html>

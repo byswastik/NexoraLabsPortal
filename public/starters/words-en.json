@@ -1,0 +1,168 @@
+{
+ "seo": "{title}: {what}, free online",
+ "heading": "About {title}",
+ "keep": "It is free, needs no download and no account, and your best stays on this device.",
+ "more": "More small games",
+ "games": {
+  "cave-bat": {
+   "what": "one-button cave game",
+   "about": "Hold to fly up, let go to sink. The cave comes faster and gets narrower as you go, and every gem on the way is worth ten points. Play with one finger, the mouse or the space bar."
+  },
+  "roof-runner": {
+   "what": "endless rooftop runner",
+   "about": "You run by yourself across the roofs of a city; all you do is jump, and once more in the air when the gap is wide. Mind the spikes, pick up the coins and see how far you get before the speed wins."
+  },
+  "brick-pop": {
+   "what": "brick breaker",
+   "about": "Move the paddle, keep the ball in play and clear the wall. Some bricks take more than one hit, and some drop a gift: a wider paddle, or two more balls. You have three lives, and every level is a little faster."
+  },
+  "pairs": {
+   "what": "memory card game",
+   "about": "Turn over two cards and find the ones that match. The first level has four pairs, each level after it two more. A wrong try makes the next pair worth less, so look closely before you turn."
+  },
+  "marble-tray": {
+   "what": "tilt maze with a marble",
+   "about": "Tilt your phone, drag, or use the arrow keys to roll the marble through the maze to its end. A hole costs you four seconds, and every maze you finish gives you some back. How many can you do before the clock runs out?"
+  },
+  "four-in-line": {
+   "what": "four in a row for two",
+   "about": "Drop your discs into the seven columns and be the first with four in a line, across, up or slanting. Play the computer, or send a friend a link: each move travels in the link, so you can play whenever you both have time."
+  },
+  "puck-duel": {
+   "what": "air hockey for one or two",
+   "about": "Hit the puck into the other goal with a finger, the mouse or the arrow keys. Seven goals win. Play the computer, which gets quicker every time you beat it, or send a link and play a friend live."
+  },
+  "paper-plane": {
+   "what": "3D paper plane game",
+   "about": "Fly your paper plane through the rings: each one adds a few seconds, and without them your time runs out. Steer around the rocks. The more rings you take, the faster you fly."
+  },
+  "garden-snake": {
+   "what": "snake game",
+   "about": "Lead the snake through the garden with a swipe or the arrow keys. Every apple makes it longer and faster, and after every fifth a golden one lies there for a few seconds, worth five. Mind the hedge and your own tail."
+  },
+  "solitaire": {
+   "what": "Klondike card game",
+   "about": "Build the four suits up from ace to king, and move cards down the table in turns of red and black. Press a card and it goes where it fits, or drag it. Every deal has been solved once, so you can win them all. The first one of the day is the same for everybody."
+  },
+  "sudoku": {
+   "what": "number puzzle, three levels",
+   "about": "Fill the board so that every row, column and box has the numbers 1 to 9 once. The first puzzle of the day, with a star, is the same for everybody, so scores compare; every other one is made fresh. Take notes, undo, ask for a hint: an unfinished puzzle waits for you."
+  },
+  "mole-patch": {
+   "what": "minesweeper that never makes you guess",
+   "about": "Moles sleep under the grass. Each number says how many are in the squares around it. Dig where it is safe and plant a flower on every mole. Each patch can be solved by thinking alone, so you never have to guess."
+  },
+  "checkers": {
+   "what": "checkers, alone or with a friend",
+   "about": "Move your pieces along the dark squares and jump over all of the other side. Who can jump, must, and a piece that crosses the board becomes a king. Play the computer on three levels, share one screen, or send a link and play a friend live."
+  },
+  "double-up": {
+   "what": "number puzzle on four by four",
+   "about": "Swipe, and all the tiles slide; two that are alike become one of twice the value. Start with 2 and 4 and see if you reach 2048. You may take back three moves in a game, and an open game waits for you."
+  },
+  "bubble-reef": {
+   "what": "bubble shooter",
+   "about": "Aim, let go, and bring three bubbles of one color together. Whatever hangs on them falls off too and counts double. Shots that pop nothing let the reef come down, so look for the bank shot off the wall."
+  },
+  "tile-garden": {
+   "what": "mahjong solitaire with drawn tiles",
+   "about": "Take the tiles away in pairs. A tile may go when nothing lies on it and its left or its right side is open. Every garden is laid so that it can be cleared, there are five of them, and quick pairs in a row count more."
+  },
+  "reversi": {
+   "what": "turn the discs, alone or with a friend",
+   "about": "Trap a line of the other color between two of your discs, and all of it turns to yours. The corners can never be turned back, so play for them. Take on the computer on three levels, share one screen, or send a link and play a friend live."
+  },
+  "spider": {
+   "what": "Spider solitaire, one to four suits",
+   "about": "Build rows from king to ace; a whole row of one suit leaves the table. A press sends a card where it fits, or drag it. Start with one suit, then try two and four. Undo as often as you like. The first deal of the day is the same for everybody."
+  },
+  "nonogram": {
+   "what": "picture puzzle by numbers",
+   "about": "The numbers beside each row and column say how many squares in a row are full. Fill them in, cross out the empty ones, and a picture appears. Thinking alone solves every one of them. The first picture of the day, with a star, is the same for everybody."
+  },
+  "word-search": {
+   "what": "find the hidden words",
+   "about": "Draw over every word of the list, or press its first and its last letter. On easy they run across and down, on hard in all eight directions. Eight topics, and always a new board. The first one of the day, with a star, is the same for everybody."
+  },
+  "tower-stack": {
+   "what": "one-button stacking game",
+   "about": "Press when the sliding block is right above the tower. What hangs over is cut off, so the next one gets smaller. An exact hit loses nothing, counts more each time in a row, and after four of them the block grows again."
+  },
+  "cloud-hop": {
+   "what": "jump higher and higher",
+   "about": "Your frog jumps by itself; you steer it from cloud to cloud with a finger, the mouse or the arrow keys. Thin clouds melt after one jump, mushrooms throw you far up, and what leaves on one side comes in on the other. How high do you get?"
+  },
+  "rock-storm": {
+   "what": "space rock shooter",
+   "about": "Fly through a storm of rocks. The ship shoots by itself, you steer: hold a finger or the mouse where it should go, or use the arrow keys. Large rocks break into smaller ones, and some hold a triple shot or a shield. Every wave brings one more."
+  },
+  "flower-pipes": {
+   "what": "turn the pipes, water the flowers",
+   "about": "Press a pipe to turn it, until the water from the spring reaches every flower. Each garden you finish gives you more time, and the next one is larger. There is always a way, since every garden is grown from a finished one."
+  },
+  "freecell": {
+   "what": "solitaire where every card lies open",
+   "about": "Every card lies open from the start, so thinking decides, not luck. Four free places take one card each; build down in turns of red and black, and send the suits home from ace to king. A press sends a card where it fits. The first deal of the day is the same for everybody."
+  },
+  "tic-tac-toe": {
+   "what": "three in a line, with a twist",
+   "about": "Three in a line wins, but each side has only three marks: put a fourth one down and your oldest goes. So nobody can sit on a draw. Play the computer on three levels, two on one screen, or a friend on their own device. The old way is one press away."
+  },
+  "sea-battle": {
+   "what": "find the hidden ships",
+   "about": "Two seas, five ships each. Shoot at a square: a hit gives you another shot, a miss passes the turn. The computer hunts on three levels, or send a friend a link and hunt each other from two devices. Ships never touch, which helps when you think about it."
+  },
+  "balloon-words": {
+   "what": "guess the word, keep the balloons",
+   "about": "A hedgehog hangs under six balloons over the sea, and every wrong letter bursts one. Find the word from its topic, letter by letter, and go straight on to the next one. Eight topics from animals to space, and longer words count more."
+  },
+  "road-hop": {
+   "what": "cross the roads and the rivers",
+   "about": "Hop through traffic, ride logs over rivers and pick up coins on the way. Tap to hop on, swipe to go sideways, or use the arrow keys. It gets faster with every row, and if you wait too long an eagle comes for you."
+  },
+  "mini-golf": {
+   "what": "twelve holes of mini golf",
+   "about": "Pull back anywhere on the screen, aim and let go. Twelve holes with corners, sand, water and walls that move, each with its own par. Fewer strokes give more points, and a hole in one gives a bonus. Every hole can be done in par or better."
+  },
+  "pool-table": {
+   "what": "clear the table alone",
+   "about": "All fifteen balls, no turns and no other player: pot them in any order and in as few shots as you can. A line shows where the white ball goes and where the other one will roll. Several in a row count more and more, and a clear table gives a bonus."
+  },
+  "hedge-maze": {
+   "what": "eat the berries, mind the foxes",
+   "about": "Lead a hedgehog through a maze of hedges and eat every berry before three foxes catch you. A mushroom turns it round: for six seconds the foxes run from you. A new maze grows for every level, without dead ends, and the foxes get faster."
+  },
+  "fruit-swap": {
+   "what": "swap fruit, three in a line",
+   "about": "Swap two neighbors so that three or more of a fruit stand in a line. They go, the rest falls down, and with luck the next line comes by itself. Four in a line leave a star that takes everything around it. Reach the goal before your moves run out, and you get more of them."
+  },
+  "fruit-drop": {
+   "what": "drop fruit, two become a larger one",
+   "about": "Let the fruit fall where you want it. When two of a kind touch, they become the next larger one, from the cherry up to the melon. The box fills quickly, and what stands over the line for too long ends the round. Every fruit has a face of its own."
+  },
+  "block-fit": {
+   "what": "fit the pieces, clear the lines",
+   "about": "Drag the three pieces onto the board. A full row or a full column goes, several at once count far more, and clearing one move after the other counts more again. Nothing falls and no clock runs, so there is all the time you need to think."
+  },
+  "ludo": {
+   "what": "the board game for two to four",
+   "about": "Roll the dice, bring your four pieces around the board and home. A six brings one out and rolls again, and landing on another piece sends it back to the start; on a star nobody is caught. Play three computers, or two or four of you on one screen."
+  },
+  "five-dice": {
+   "what": "roll five dice, fill the table",
+   "about": "Three rolls a turn: keep the dice you like and roll the others again. Then write the turn into one of thirteen rows, from three alike to five in a row, and every row counts only once. With 63 points in the first six you get 35 more."
+  },
+  "traffic-run": {
+   "what": "race through the traffic",
+   "about": "Steer through the traffic on a road with four lanes, from noon into the night and out into the morning. Passing close by gives points, and more for each one in a row. It gets faster all the time, and one crash ends the drive."
+  },
+  "snow-slope": {
+   "what": "ski down, through the gates",
+   "about": "Steer a hedgehog on skis down a hill that never ends. Go through the gates, because each one in a row counts more, jump off the ramps, and stay clear of trees and rocks. The longer you ride, the faster it gets and the closer the trees stand."
+  },
+  "hill-cart": {
+   "what": "drive over hills, keep the tank full",
+   "about": "Drive a small cart over hills that get wilder the farther you go. Give gas and brake with two keys or two thumbs, and tilt in the air so that you land on the wheels. Pick up coins and the red cans before the tank runs dry. A full turn in the air gives 100 points."
+  }
+ }
+}

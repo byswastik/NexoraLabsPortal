@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
+import { minifyGames } from './scripts/minify-games.js';
 
 function copyStaticGamesAndSwPlugin() {
   return {
@@ -11,13 +12,6 @@ function copyStaticGamesAndSwPlugin() {
       const rootDir = process.cwd();
       const distDir = path.resolve(rootDir, 'dist');
       if (!fs.existsSync(distDir)) return;
-
-      // Copy offline.html to dist/
-      const offlineSrc = path.resolve(rootDir, 'offline.html');
-      const offlineDest = path.resolve(distDir, 'offline.html');
-      if (fs.existsSync(offlineSrc)) {
-        fs.copyFileSync(offlineSrc, offlineDest);
-      }
 
       // Copy ONLY games/active and games/shared into dist/games/
       const activeSrc = path.resolve(rootDir, 'games/active');
@@ -31,6 +25,12 @@ function copyStaticGamesAndSwPlugin() {
         fs.cpSync(sharedSrc, sharedDest, { recursive: true, force: true });
       }
 
+      // Ship the games minified, the same as the portal bundle: inline game scripts and shared
+      // game files lose whitespace, comments and local names. Top-level names stay, because the
+      // shared files and the page talk through them. NEXORA_READABLE_GAMES=1 keeps them readable
+      // for the CI job whose test drivers read game internals.
+      if (process.env.NEXORA_READABLE_GAMES !== '1') minifyGames(activeDest, sharedDest);
+
       // Copy sw.js and inject production hashed asset bundles into PRECACHE_SHELL
       const swSrc = path.resolve(rootDir, 'sw.js');
       const swDest = path.resolve(distDir, 'sw.js');
@@ -42,7 +42,7 @@ function copyStaticGamesAndSwPlugin() {
           const assetNames = fs.readdirSync(assetsDir)
             .filter(file => (file.endsWith('.js') || file.endsWith('.css')) && !file.includes('.map'))
             .sort();
-          const coreAssetFiles = assetNames.map(file => `  '/assets/${file}',`);
+          const coreAssetFiles = assetNames.filter(file => !/^(locale-|Admin\.)/.test(file)).map(file => `  '/assets/${file}',`);
           // Strip unbundled dev paths from production sw.js
           swContent = swContent.replace(/\s*'\/(?:portal\/[^\r\n']+|styles\/[^\r\n']+)',?/g, '');
           if (coreAssetFiles.length > 0) {
@@ -182,15 +182,36 @@ export default defineConfig({
       output: {
         manualChunks: (id) => {
           if (id.includes('vite/preload-helper')) return 'shared-core';
+          // Each language other than English is its own small file, fetched only by people who use it.
+          const localeMatch = id.match(/\/portal\/utils\/locales\/([a-z-]+)\.js$/);
+          if (localeMatch && localeMatch[1] !== 'en') return `locale-${localeMatch[1]}`;
           if (id.includes('node_modules')) return 'vendor';
+          // The search and its words in nine languages: only for people who search
+          if (/\/(?:utils\/fuzzySearch|metadata\/(?:search|small)-words)\.js$/.test(id)) return 'search';
           if (id.includes('/metadata/')) return 'metadata';
           if (
-            (id.includes('/portal/utils/') && !id.includes('/utils/cryptoVerify') && !id.includes('/utils/challengeManager')) ||
+            (id.includes('/portal/utils/') && !id.includes('/utils/cryptoVerify') && !id.includes('/utils/challengeManager') && !id.includes('/utils/qr')) ||
             id.includes('/portal/config/') ||
             id.includes('/games/shared/protocol') ||
             id.includes('/components/Toast') ||
-            id.includes('/components/GameCard')
+            id.includes('/components/GameCard') ||
+            // Tiny, and read by the consent prompt on every page: keep it out of the player chunk.
+            id.includes('/components/NetworkBanner') ||
+            // Read by main and by several pages. Left alone, each would land in whichever page's chunk
+            // comes first, and every other page would then fetch that whole page.
+            id.includes('/creator/coverPack') ||
+            id.includes('/shared/today-order') ||
+            id.endsWith('/shared/builds.js') ||
+            id.includes('/components/liveGames') ||
+            id.includes('/creator/starters') ||
+            id.includes('/components/DailyRow') ||
+            id.includes('/components/nightBand') ||
+            id.endsWith('/site.config.js')
           ) return 'shared-core';
+          // The banner strip, read by the player and by three other pages
+          if (id.includes('/components/SponsorSlot') || id.includes('/shared/sponsor-campaigns')) return 'comp-strip';
+          // What the home page, the gallery and a made game's page have in common: cards, makers, the games API.
+          if (/\/(?:portal\/creator\/(?:creatorCards|creatorGamePanel|creatorIdentity|gamesApi|following|makerNews|heldRecords|jamText|playedGames|localCards|toolLinks|starterPrompt|fileTypes|jamArt|crew)|shared\/(?:plain-line|jams))\.js$/.test(id)) return 'creator-core';
           if (id.includes('/pages/GamePlayer')) return 'view-player';
           if (id.includes('/pages/Home')) return 'view-home';
           if (id.includes('/pages/Legal')) return 'view-legal';

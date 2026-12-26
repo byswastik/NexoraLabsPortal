@@ -7,6 +7,7 @@
  */
 
 import assert from 'node:assert/strict';
+import crypto from 'node:crypto';
 import fs from 'node:fs';
 import path from 'node:path';
 import vm from 'node:vm';
@@ -35,11 +36,18 @@ console.log('===============================================================\n')
 // ── 1. CSP Cleanliness in index.html and public/_headers ──────────────────────
 await runCheck('DEF-36-03: index.html has zero inline event handlers and public/_headers covers /tag/* and all 7 locales', () => {
   const indexHtml = fs.readFileSync(path.join(rootDir, 'index.html'), 'utf8');
+  const early = [...indexHtml.matchAll(/<script>([\s\S]*?)<\/script>/g)].map((m) => m[1]);
+  assert.strictEqual(early.length, 1, 'index.html has one inline script, which sets the light look early');
+  const allowed = `script-src 'self' 'sha256-${crypto.createHash('sha256').update(early[0]).digest('base64')}';`;
+  for (const file of ['public/_headers', 'shared/page-shell.js', 'functions/c/[[id]].js']) {
+    const rules = fs.readFileSync(path.join(rootDir, file), 'utf8');
+    assert(rules.includes(allowed) && !rules.includes("script-src 'self';"), `${file} does not allow the inline script of index.html`);
+  }
   assert(!/\s(?:onload|onclick|onerror)=/i.test(indexHtml), 'index.html must not contain inline event handlers blocked by script-src self');
 
   const headers = fs.readFileSync(path.join(rootDir, 'public', '_headers'), 'utf8');
   assert(/\/tag\/\*\s+[\s\S]*?Content-Security-Policy:/m.test(headers), 'public/_headers must include CSP for /tag/*');
-  for (const loc of ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja']) {
+  for (const loc of ['es', 'pt-br', 'de', 'fr', 'tr', 'ar', 'ja', 'hi']) {
     assert(headers.includes(`\n/${loc}\n`) || headers.includes(`\n/${loc}\r\n`), `public/_headers must include /${loc} route`);
     assert(headers.includes(`\n/${loc}/*\n`) || headers.includes(`\n/${loc}/*\r\n`), `public/_headers must include /${loc}/* route`);
   }
@@ -58,15 +66,15 @@ await runCheck('DEF-36-02: Header.js, Sidebar.js and MobileNav.js render Arabic 
 
     const sidebarHtml = renderSidebar('/');
     assert(sidebarHtml.includes('dir="ltr"'), 'Sidebar brand wordmark must isolate dir="ltr" to prevent PLAY NEXORA reversal');
-    assert(sidebarHtml.includes('لوحة التحكم'), 'Sidebar must render localized Arabic Dashboard label');
-    assert(sidebarHtml.includes('تصنيفات الألعاب'), 'Sidebar must render localized Arabic Categories header');
-    assert(!sidebarHtml.includes('>Dashboard<'), 'Arabic sidebar must not render untranslated English Dashboard');
+    assert(sidebarHtml.includes('الرئيسية'), 'Sidebar must render localized Arabic Home label');
+    assert(sidebarHtml.includes('التصنيفات'), 'Sidebar must render localized Arabic Categories header');
+    assert(!sidebarHtml.includes('>Home<'), 'Arabic sidebar must not render untranslated English Home');
 
     const mobileHtml = renderMobileNav('/');
-    assert(mobileHtml.includes('آركيد'), 'MobileNav must render localized Arabic Arcade label');
+    assert(mobileHtml.includes('الرئيسية'), 'MobileNav must render localized Arabic Home label');
     assert(mobileHtml.includes('لاعبان'), 'MobileNav must render localized Arabic 2-Player label');
     assert(mobileHtml.includes('اليومي'), 'MobileNav must render localized Arabic Daily label');
-    assert(mobileHtml.includes('مختبر AI'), 'MobileNav must render localized Arabic AI Lab label');
+    assert(mobileHtml.includes('أضف لعبة'), 'MobileNav must render localized Arabic Add game label');
     assert(!mobileHtml.includes('>Shuffle<'), 'Arabic MobileNav must not render untranslated English Shuffle');
   } finally {
     i18n.setLocale(prev);
@@ -184,8 +192,9 @@ await runCheck('DEF-36-04: single sw.js falls back /game/<slug> to cached "/" wh
     assert.strictEqual(await gameResp.text(), 'cached:/',
       `${rel}: offline navigation to /game/<slug> must fall back to cached "/" SPA shell before /offline.html`);
 
-    // 3. Offline '/ar/game/neon-drift-3d' works via precached GAMES_CACHE + '/' SPA fallback,
+    // 3. Offline '/ar/game/neon-drift-3d' works via the saved game in GAMES_CACHE + '/' SPA fallback,
     //    whereas uncached '/ar/game/uncached-slug-xyz' (when /ar and game are uncached) MUST serve '/offline.html'
+    await getBucket('nexora-games-v1').addAll(['/games/active/neon-drift-3d/index.html']); // saved by playing it
     let cachedLocaleGameP;
     listeners.fetch({
       request: {
@@ -199,7 +208,7 @@ await runCheck('DEF-36-04: single sw.js falls back /game/<slug> to cached "/" wh
     });
     const cachedLocaleGameResp = await cachedLocaleGameP;
     assert.strictEqual(await cachedLocaleGameResp.text(), 'cached:/',
-      `${rel}: offline navigation to precached /ar/game/neon-drift-3d falls back to cached "/" SPA shell`);
+      `${rel}: offline navigation to a saved /ar/game/neon-drift-3d falls back to cached "/" SPA shell`);
 
     let uncachedRespP;
     listeners.fetch({
@@ -224,6 +233,7 @@ await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes, truthful
   assert.strictEqual(fs.existsSync(path.join(distDir, 'games', 'templates')), false, 'dist/games/templates must NOT leak into production dist/');
   assert.strictEqual(fs.existsSync(path.join(distDir, 'manifest.json')), false, 'dist/manifest.json must not exist');
   assert.strictEqual(fs.existsSync(path.join(distDir, 'manifest.webmanifest')), true, 'dist/manifest.webmanifest must exist');
+  assert(/template="https:\/\/[^"]+\/search\?q=\{searchTerms\}"/.test(fs.readFileSync(path.join(distDir, 'opensearch.xml'), 'utf8')), 'the address bar must be able to search the site');
 
   const distPrivacy = fs.readFileSync(path.join(distDir, 'privacy', 'index.html'), 'utf8');
   assert(distPrivacy.includes('nexoraplay.pages.dev'), 'dist/privacy/index.html must reference nexoraplay.pages.dev');
@@ -268,6 +278,28 @@ await runCheck('DEF-36-01 / DEF-36-03 / DEF-36-04: dist/ non-EN routes, truthful
     const faqNode = parsed['@graph'].find(n => n['@type'] === 'FAQPage');
     assert(faqNode && faqNode.inLanguage === loc, `${loc} FAQPage schema inLanguage must equal ${loc}`);
     assert(!faqNode.mainEntity[0].name.startsWith('How do you play'), `${loc} FAQPage question 1 must be localized`);
+  }
+});
+
+// ── 5. A translated page leads to translated pages, and every one of them is there ─
+await runCheck('Translated pages link to translated pages that exist, and the small games have pages of their own', () => {
+  const lines = (file) => fs.readFileSync(path.join(distDir, file), 'utf8').split('\n').map((l) => l.trim()).filter((l) => l && !l.startsWith('#'));
+  const answered = [...lines('_redirects').map((l) => l.split(/\s+/)[0]), ...JSON.parse(fs.readFileSync(path.join(distDir, '_routes.json'), 'utf8')).include];
+  const isThere = (to) => fs.existsSync(path.join(distDir, `${to}.html`)) || fs.existsSync(path.join(distDir, to, 'index.html'))
+    || answered.some((rule) => (rule.endsWith('*') ? to.startsWith(rule.slice(0, -1)) : rule === to));
+  for (const loc of Object.keys(SUPPORTED_LOCALES)) {
+    const base = loc === 'en' ? '' : `/${loc}`;
+    for (const page of ['', '/mini', '/mini/pairs', '/category/puzzle', '/night', '/word', '/builds', '/privacy', '/app-shell']) {
+      const html = fs.readFileSync(path.join(distDir, base, page, 'index.html'), 'utf8');
+      const links = [...html.matchAll(/<a\b[^>]*>/g)].map(([tag]) => tag).filter((tag) => /\sdata-link[\s>=]/.test(tag)).map((tag) => tag.match(/\shref="([^"]*)"/)?.[1]).filter(Boolean);
+      assert(links.length > 5, `${base}${page} has ${links.length} links`);
+      for (const link of links) {
+        const to = link.split(/[?#]/)[0];
+        assert(loc === 'en' || to === base || to.startsWith(`${base}/`), `${base}${page} leads out of its language: ${link}`);
+        assert(to === '/' || isThere(to), `${base}${page} leads to ${link}, which is not there`);
+      }
+    }
+    assert(/class="glass-panel small-about"/.test(fs.readFileSync(path.join(distDir, base, 'mini/pairs.html'), 'utf8')), `${base}/mini/pairs says nothing about the game`);
   }
 });
 

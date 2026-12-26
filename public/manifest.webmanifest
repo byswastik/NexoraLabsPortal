@@ -1,21 +1,75 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
   "id": "/#nexoraplay",
-  "name": "NexoraPlay Arcade",
+  "name": "NexoraPlay",
   "short_name": "NexoraPlay",
-  "description": "Play curated studio-crafted HTML5 & 3D web games online with zero install and 100% offline support.",
+  "description": "Free games, right in your browser. No download, no account, and they keep working offline.",
   "start_url": "/?source=pwa",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["window-controls-overlay", "standalone", "minimal-ui"],
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
   "orientation": "any",
-  "background_color": "#f4f6fb",
-  "theme_color": "#f4f6fb",
-  "categories": ["games", "entertainment", "arcade"],
+  "background_color": "#0a0912",
+  "theme_color": "#0a0912",
+  "categories": [
+    "games",
+    "entertainment",
+    "arcade"
+  ],
   "prefer_related_applications": false,
   "launch_handler": {
     "client_mode": "focus-existing"
   },
+  "share_target": {
+    "action": "/share-game",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "title",
+      "text": "text",
+      "url": "url",
+      "files": [
+        {
+          "name": "files",
+          "accept": [
+            "text/html",
+            "text/plain",
+            "text/markdown",
+            "text/javascript",
+            "application/zip",
+            ".html",
+            ".htm",
+            ".jsx",
+            ".tsx",
+            ".js",
+            ".vue",
+            ".svelte",
+            ".txt",
+            ".md",
+            ".zip"
+          ]
+        }
+      ]
+    }
+  },
+  "file_handlers": [
+    {
+      "action": "/create",
+      "accept": {
+        "text/html": [
+          ".html",
+          ".htm"
+        ],
+        "text/jsx": [
+          ".jsx",
+          ".tsx"
+        ]
+      }
+    }
+  ],
   "icons": [
     {
       "src": "/assets/logos/icon-192.png",
@@ -44,48 +98,87 @@
   ],
   "screenshots": [
     {
-      "src": "/assets/logos/og-image.png",
+      "src": "/assets/logos/og-image.jpg",
       "sizes": "1200x630",
-      "type": "image/png",
+      "type": "image/jpeg",
       "form_factor": "wide",
-      "label": "NexoraPlay Desktop Arcade Catalog & Instant Play"
+      "label": "Free games on NexoraPlay"
     },
     {
-      "src": "/assets/screenshots/mobile-catalog-narrow.png",
-      "sizes": "750x1334",
-      "type": "image/png",
+      "src": "/assets/screenshots/phone-home.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
       "form_factor": "narrow",
-      "label": "NexoraPlay Mobile Arcade Experience"
+      "label": "The games on a phone"
+    },
+    {
+      "src": "/assets/screenshots/phone-game.jpg",
+      "sizes": "780x1688",
+      "type": "image/jpeg",
+      "form_factor": "narrow",
+      "label": "A game ready to play"
     }
   ],
   "shortcuts": [
     {
-      "name": "Instant Mystery Shuffle",
-      "short_name": "Quick Play",
-      "description": "Jump directly into a top-rated random arcade game",
+      "name": "Play a random game",
+      "short_name": "Random game",
+      "description": "Jump into a game picked for you",
       "url": "/?action=shuffle",
-      "icons": [{ "src": "/assets/logos/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/assets/logos/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "Offline Arcade Vault",
-      "short_name": "Offline Vault",
-      "description": "Play cached arcade games with zero Wi-Fi",
+      "name": "Small games and puzzles",
+      "short_name": "Small games",
+      "description": "Solitaire, sudoku, snake and more, with the puzzles of the day",
+      "url": "/mini",
+      "icons": [
+        {
+          "src": "/assets/logos/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
+      "name": "Games that play offline",
+      "short_name": "Offline games",
+      "description": "Games you can play with no connection",
       "url": "/?filter=offline",
-      "icons": [{ "src": "/assets/logos/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/assets/logos/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "My Favorites",
-      "short_name": "Favorites",
-      "description": "View your saved games",
+      "name": "Saved games",
+      "short_name": "Saved",
+      "description": "The games you saved",
       "url": "/?action=favorites",
-      "icons": [{ "src": "/assets/logos/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/assets/logos/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     },
     {
-      "name": "Daily Quests",
+      "name": "Daily quests",
       "short_name": "Quests",
-      "description": "Earn daily XP and achievements",
+      "description": "Small goals for today",
       "url": "/?action=quests",
-      "icons": [{ "src": "/assets/logos/icon-192.png", "sizes": "192x192" }]
+      "icons": [
+        {
+          "src": "/assets/logos/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
     }
   ]
 }

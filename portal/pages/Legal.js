@@ -99,40 +99,44 @@ export class LegalView {
 
     return `
       <section>
-        <h2>1. Introduction &amp; Overview</h2>
-        <p>NexoraPlay ("we", "us", or "our") operates the instant browser gaming platform at <strong>${siteHost}</strong>. We respect your privacy and minimize data collection from the ground up: you can play every game on NexoraPlay without creating an account, submitting an email address, or sharing personal information.</p>
+        <h2>1. The short version</h2>
+        <p>You can play every game on NexoraPlay (<strong>${siteHost}</strong>) without an account, an email address or a name. NexoraPlay loads zero programmatic third-party ad networks, so nothing follows you around the web, and we don't sell anything about you. Most of what NexoraPlay remembers stays in your own browser.</p>
 
-        <h2>2. Local Browser Storage &amp; IndexedDB Vault</h2>
-        <p>To save your game progress, audio settings, and local AI cartridges, NexoraPlay stores data strictly inside your own browser (<code>localStorage</code> and <code>IndexedDB</code>):</p>
+        <h2>2. What stays in your browser</h2>
+        <p>Your browser keeps these on your device. We can't see them:</p>
         <ul>
-          <li><code>nexora_favorites</code> &amp; <code>nexora_recent_games</code>: Remembers your favorite and recently played games.</li>
-          <li><code>nexora_game_muted</code>, <code>nexora_ambient_on</code>, <code>nexora_theme</code>: Stores audio and visual theme choices (Sunlit Playground or Midnight OLED).</li>
-          <li><code>nexora_consent_v1</code>: Records your privacy preferences.</li>
-          <li><code>nexora_cartridge_vault</code> (IndexedDB): Holds custom HTML games you choose to import in the Bring-Your-Own-Game Deck.</li>
+          <li>Games you saved, games you played recently, your Star Road stars and your level.</li>
+          <li>Your sound and theme choices, and your privacy choices.</li>
+          <li>Games you add in the Studio before you publish them.</li>
+          <li>Your creator key: a secret code that proves you made the games you published. Anyone with it can change or delete those games, so keep a backup and don't share it.</li>
         </ul>
-        <p>You can clear local data at any time through your browser settings or via the "Reset" actions inside the portal.</p>
+        <p>You can clear all of this in your browser's settings at any time.</p>
 
-        <h2>3. Edge Leaderboards, Device Identifier &amp; Shared Cartridges (Cloudflare D1)</h2>
+        <h2>3. What our server keeps</h2>
         <ul>
-          <li><strong>Public High Scores (<code>/api/scores</code>, <code>/api/leaderboard</code>):</strong> When you submit a new high score, your chosen display nickname, numeric score, optional seed ID, game ID, and a pseudonymous random <code>device_id</code> (stored locally in IndexedDB) are recorded in Cloudflare D1 to enforce anti-cheat run verification and allow per-device leaderboard deletion.</li>
-          <li><strong>Abuse Prevention Rate Limits:</strong> Write endpoints hash the request IP address (normalized to /64 for IPv6) with our server-side <code>RATE_LIMIT_SALT</code> to enforce 5/hr cartridge upload limits, 15/hr abuse reports, and 20/hr score limits. Raw IP addresses are never stored in D1.</li>
-          <li><strong>User-Shared AI Cartridges (<code>/c/&lt;id&gt;</code>):</strong> Only when you explicitly click <em>Share via Cloud Link</em> is a sanitized HTML cartridge (up to 64 KB) stored in D1 so friends can open it via link.</li>
+          <li><strong>Scores:</strong> when you send a score, we keep the nickname you chose, the score, the game, the date and a random ID made for your browser. The ID lets you erase your scores later.</li>
+          <li><strong>Games you publish:</strong> the game file, its title, the name you enter, the AI tool, the description and the cover picture, plus counts of plays and likes. For your creator key we keep only a scrambled copy (a hash), never the key itself.</li>
+          <li><strong>Likes and reports:</strong> to count one like or report per person, we keep a scrambled mix of your browser ID and your network address. A report also keeps the reason you type.</li>
+          <li><strong>Shared links:</strong> when you share a game as a link, we keep that game file so the link works.</li>
+          <li><strong>Stopping spam:</strong> to limit how often anyone can publish, report or send scores, we keep a scrambled copy of your network address for a short time. We never store the address itself.</li>
+          <li><strong>Sponsor banners:</strong> we count how many times a banner was shown and clicked each day. These are totals only, with nothing about who saw them.</li>
         </ul>
+        <p>NexoraPlay runs on Cloudflare. Like any web host, Cloudflare handles your network address to deliver pages and may keep short-lived logs under its own privacy policy.</p>
 
-        <h2>4. Split-Trust Sandboxing &amp; Air-Gapped Custom Games</h2>
-        <p>First-party curated games run in same-origin sandboxed iframes (<code>sandbox="allow-scripts allow-pointer-lock allow-same-origin"</code>) and can access same-origin storage. Untrusted BYOG custom cartridges run inside opaque <code>sandbox="allow-scripts allow-pointer-lock"</code> (null-origin) iframes with Content Security Policy <code>connect-src blob: data: &lt;origin&gt;/vendor/</code> to limit network connections.</p>
+        <h2>4. Games made by other people</h2>
+        <p>Games that people add or publish run in a locked sandbox. They can't read your NexoraPlay data, your accounts or other websites. Never type a password into a game.</p>
 
-        <h2>5. Zero Third-Party Ad Networks &amp; Privacy Standards (GDPR / CCPA / COPPA)</h2>
-        <p><strong>NexoraPlay loads zero programmatic third-party ad networks</strong> (no Google AdSense, no behavioral ad trackers, and no pop-unders). Optional diagnostics and sponsor slots default to OFF unless you explicitly opt in. We do not knowingly collect personal identifiable information from children under 13.</p>
+        <h2>5. Children</h2>
+        <p>NexoraPlay asks for no personal details. We don't knowingly collect personal information from children under 13. If you think a child has shared something with us, write to us and we will remove it.</p>
 
-        <h2>6. Your Rights, GDPR Erasure &amp; Contact</h2>
-        <p>You can inspect or toggle storage preferences, or erase all remote leaderboard records tied to your browser's <code>device_id</code> via <code>POST /api/privacy/delete</code>, at any time:</p>
+        <h2>6. Your choices</h2>
+        <p>You can change your privacy choices, or erase every score tied to this browser, here:</p>
         <div class="legal-action-row">
           <button type="button" class="btn-cyber-3d" data-action="open-consent">${escapeHtml(i18n.t('legal.manage_cookies'))}</button>
           <button type="button" class="btn-cyber" id="legal-gdpr-delete-btn">${escapeHtml(i18n.t('legal.erase_btn'))}</button>
         </div>
         <p id="legal-gdpr-status" class="legal-status-msg" role="status" aria-live="polite"></p>
-        <p>For manual deletion requests targeting a shared <code>/c/&lt;id&gt;</code> cartridge, use the privacy contact below.<br>${contactLink('privacy')}.</p>
+        <p>You can delete games you published from My games. For anything else, such as removing a shared link, write to ${contactLink('privacy')}.</p>
       </section>
     `;
   }
@@ -141,22 +145,26 @@ export class LegalView {
     const siteHost = escapeHtml(SITE_CONFIG.url.replace(/^https?:\/\//i, ''));
     return `
       <section>
-        <h2>1. Acceptance of Terms</h2>
-        <p>By accessing or using NexoraPlay (<strong>${siteHost}</strong>), you agree to these Terms of Service and applicable laws.</p>
+        <h2>1. Using NexoraPlay</h2>
+        <p>By using NexoraPlay (<strong>${siteHost}</strong>) you agree to these terms. You can play for free, for your own fun.</p>
 
-        <h2>2. Permitted Use</h2>
-        <p>NexoraPlay grants a free, personal, non-commercial license to play hosted games and load your own lawful HTML5 cartridges in the BYOG Deck. You agree not to:</p>
+        <h2>2. Please don't</h2>
         <ul>
-          <li>Spam leaderboard or cartridge API endpoints, bypass rate limits, or submit automated/forged scores.</li>
-          <li>Upload malicious, infringing, deceptive, or illegal HTML payloads via shared <code>/c/&lt;id&gt;</code> cartridge links.</li>
-          <li>Re-distribute proprietary NexoraPlay source builds or assets without permission.</li>
+          <li>Send fake scores, flood the site with requests or try to get around its limits.</li>
+          <li>Publish or share games that are harmful, misleading, illegal or that copy someone else's work without permission.</li>
+          <li>Use a game to ask players for passwords or personal details.</li>
+          <li>Copy NexoraPlay's own games, design or code without permission.</li>
         </ul>
 
-        <h2>3. Intellectual Property &amp; User Cartridges</h2>
-        <p>Original NexoraPlay portal UI, branding, and built-in games belong to NexoraPlay or their respective CC0/MIT asset authors. Custom HTML games loaded via BYOG remain the responsibility of the person who created or shared them.</p>
+        <h2>3. Games you publish</h2>
+        <p>You keep the rights to games you publish. By publishing, you confirm you're allowed to share the game, and you let NexoraPlay host it, show it, make a cover for it and let people play and share it. You can delete it at any time from My games.</p>
+        <p>We may hide or remove any game that breaks these terms, gets reported or causes problems, and we may refuse a game for the public gallery.</p>
 
-        <h2>4. Disclaimer of Warranties &amp; Limitation of Liability</h2>
-        <p>All games and BYOG sharing tools are provided on an "AS IS" and "AS AVAILABLE" basis without warranties of any kind. To the maximum extent permitted by law, NexoraPlay is not liable for indirect, incidental, or consequential damages arising from platform use or third-party links.</p>
+        <h2>4. No guarantees</h2>
+        <p>NexoraPlay and its games are provided as they are. We do our best to keep them working and safe, but we can't promise they will always be available or free of mistakes. As far as the law allows, we aren't responsible for losses that come from using the site or from sites it links to.</p>
+
+        <h2>5. Changes</h2>
+        <p>We may update these terms. The date at the top of this page shows the latest version.</p>
       </section>
     `;
   }
@@ -164,23 +172,22 @@ export class LegalView {
   renderAboutUs() {
     return `
       <section>
-        <h2>The NexoraPlay Mission</h2>
-        <p>NexoraPlay was built around a simple goal: <strong>instant, ad-clutter-free browser games that feel crisp on both desktop and phone</strong>.</p>
-        <p>Instead of bloated bundles, dark patterns, or forced redirects, NexoraPlay curates hand-tuned HTML5, PixiJS, and Three.js games alongside an air-gapped Bring-Your-Own-Game Deck for running your own AI-built HTML5 games.</p>
+        <h2>What NexoraPlay is</h2>
+        <p>NexoraPlay is a free games site with two halves. One is our own collection of games that play right in your browser on a phone or a computer. The other is a home for games people make with AI tools like Claude, ChatGPT and Gemini: drop in the file, play it safely, and share it with a link.</p>
 
-        <h2>Core Engineering Pillars</h2>
+        <h2>How we build it</h2>
         <div class="legal-pillars-grid">
           <div class="legal-pillar-card">
-            <div class="legal-pillar-title">⚡ Instant Edge Loading</div>
-            <p class="legal-pillar-desc">Static edge hosting with an Offline Vault service worker and zero heavy runtime dependencies.</p>
+            <div class="legal-pillar-title">Fast to start</div>
+            <p class="legal-pillar-desc">Games open in a second, with no download, no account and no pop-ups. Once loaded, many keep working without internet.</p>
           </div>
           <div class="legal-pillar-card">
-            <div class="legal-pillar-title">🛡️ Sandboxed BYOG Deck</div>
-            <p class="legal-pillar-desc">Play and share single-file AI HTML5 &amp; Three.js cartridges in an isolated <code>connect-src 'none'</code> sandbox.</p>
+            <div class="legal-pillar-title">Safe by default</div>
+            <p class="legal-pillar-desc">Games from other people run in a locked sandbox that can't reach your data or other websites.</p>
           </div>
           <div class="legal-pillar-card">
-            <div class="legal-pillar-title">📱 Responsive Controls</div>
-            <p class="legal-pillar-desc">Tactile touch zones on phones, crisp keyboard/mouse controls on desktop, and Sunlit + Midnight OLED themes.</p>
+            <div class="legal-pillar-title">Calm ads</div>
+            <p class="legal-pillar-desc">At most one labelled sponsor banner at a time. No video ads and no ad trackers.</p>
           </div>
         </div>
       </section>
@@ -191,25 +198,25 @@ export class LegalView {
 
     return `
       <section>
-        <h2>Get In Touch</h2>
-        <p>Report a bug, request removal of a shared cartridge link, or ask about sponsoring a clean slot on NexoraPlay:</p>
+        <h2>Write to us</h2>
+        <p>We read every message and usually answer within two days.</p>
 
         <div class="legal-contact-grid">
           <div class="legal-contact-card">
-            <div class="legal-contact-title">General Support &amp; Feedback</div>
-            <p class="legal-contact-desc">Questions, bug reports, or Gold Supporter Key support.</p>
+            <div class="legal-contact-title">Help and feedback</div>
+            <p class="legal-contact-desc">Something broken, a game idea or a question about your published games.</p>
             ${contactLink('contact', ' &rarr;')}
           </div>
 
           <div class="legal-contact-card">
-            <div class="legal-contact-title">Creator Syndication &amp; Sponsors</div>
-            <p class="legal-contact-desc">Direct sponsorship inquiries or licensing questions.</p>
+            <div class="legal-contact-title">Sponsors</div>
+            <p class="legal-contact-desc">Banner spots and weekly themes. See the Advertise page for what we offer.</p>
             ${contactLink('contact', ' &rarr;')}
           </div>
 
           <div class="legal-contact-card">
-            <div class="legal-contact-title">DMCA &amp; Takedown Notices</div>
-            <p class="legal-contact-desc">Fast takedowns within 48 hours of verified notice.</p>
+            <div class="legal-contact-title">Copyright and takedowns</div>
+            <p class="legal-contact-desc">If a game here uses your work without permission.</p>
             ${contactLink('dmca', ' &rarr;')}
           </div>
         </div>
@@ -222,14 +229,14 @@ export class LegalView {
 
     return `
       <section>
-        <h2>DMCA Copyright Policy &amp; 48-Hour Takedown Commitment</h2>
-        <p>NexoraPlay respects intellectual property rights under 17 U.S.C. &sect; 512 ("DMCA"). Verified notices targeting any hosted asset or user-shared <code>/c/&lt;id&gt;</code> cartridge are reviewed and acted upon within <strong>48 hours</strong>.</p>
+        <h2>Copyright policy</h2>
+        <p>NexoraPlay respects intellectual property rights under 17 U.S.C. &sect; 512 ("DMCA"). We review complete notices about any game on the site, including games people published at <code>/g/&lt;id&gt;</code> and shared links at <code>/c/&lt;id&gt;</code>, and aim to act within <strong>48 hours</strong>.</p>
 
         <h2>How to Submit a Takedown Notice</h2>
         <ol>
           <li>Your physical or electronic signature as copyright owner or authorized agent.</li>
           <li>Description of the copyrighted work claimed to be infringed.</li>
-          <li>Exact URL on <strong>${siteUrl}</strong> (for example <code>${siteUrl}/c/&lt;id&gt;</code>) identifying the material.</li>
+          <li>Exact URL on <strong>${siteUrl}</strong> (for example <code>${siteUrl}/g/&lt;id&gt;</code>) identifying the material.</li>
           <li>Your contact email and mailing details.</li>
           <li>A good-faith statement that the use is unauthorized, plus a statement under penalty of perjury that your notice is accurate.</li>
         </ol>

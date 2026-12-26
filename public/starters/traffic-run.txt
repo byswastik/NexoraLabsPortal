@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Traffic Run</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1b2340; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Traffic Run',
+  hint: 'Steer left and right through the traffic',
+  speed: 26,           // meters a second at the start
+  faster: 0.35,        // and more every second
+  top: 62,
+  lanes: 4,
+  near: 25             // points for passing close by, more for each in a row
+};
+const CARS = ['#ff5d5d', '#ffd24a', '#5ad1ff', '#a78bfa', '#ffffff', '#59d98e'];
+// The hours one drives through, 900 meters each: sky above, sky below, meadow, road
+const HOURS = [['#4aa3ff', '#cfeaff', '#5fae4a', '#5a6070'], ['#6a4bb0', '#ff9d6b', '#6b7a3f', '#554f62'], ['#0b1030', '#27356b', '#16302c', '#30364a'], ['#4b4f9b', '#ffc3a0', '#3f7a55', '#4b5164']];
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0;
+function fit() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+}
+function words(text, y, size, fill = '#ffffff', x = W / 2) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.62))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.13;
+  g.strokeStyle = '#1b2a3a';
+  g.strokeText(text, x, y);
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+/** The first page and the last one, over the game */
+function cover() {
+  g.fillStyle = 'rgba(12, 18, 32, 0.55)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 70 : 96, '#ffd24a');
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 46, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to play again', H * 0.4 + 112, 30, '#ffd24a');
+}
+
+// ---------- Points and sound ----------
+let state = 'start', score = 0, best = 0, overAt = 0, audio = null;
+try { best = Number(localStorage.getItem('trafficRunBest')) || 0; } catch (e) { /* no storage */ }
+function add(points) { score += points; window.NexoraCartridge?.reportScore(score); }
+function over() {
+  state = 'over';
+  overAt = performance.now();
+  if (score <= best) return;
+  best = score;
+  try { localStorage.setItem('trafficRunBest', best); } catch (e) { /* no storage */ }
+}
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+/** A press where nothing is played: starts it, and is used up by that */
+function press() {
+  if (state === 'play') return false;
+  if (state === 'start' || performance.now() - overAt > 600) { score = 0; begin(); state = 'play'; }
+  return true;
+}
+
+// ---------- The road. It is 2 wide, from -1 to 1; the camera flies behind the car ----------
+const HIGH = 1.25, BACK = 5;
+let far = 0, speed = 0, x = 0, vx = 0, cars = [], row = 0, said = '', saidFor = 0, bits = [], keys = {}, touch = 0, horizon = 0, wide = 0, passed = 0;
+function resize() {
+  fit();
+  horizon = H * 0.4;
+  wide = Math.min(W * 0.62, H * 0.62); // half of the road, right in front
+}
+/** Where a point lies on the screen: `d` meters ahead, `side` across */
+function at(d, side) {
+  const s = BACK / (d + BACK), bend = Math.sin(far / 210) * 1.1 + Math.sin(far / 77) * 0.5, off = bend * d * d / 30000;
+  return [W / 2 + (side - x * 0.75) * wide * s + off * wide, horizon + (H * 0.94 - horizon) * s, s];
+}
+const lane = (n) => (n + 0.5) * 2 / SETTINGS.lanes - 1;
+function begin() {
+  far = x = vx = row = passed = 0;
+  speed = SETTINGS.speed;
+  cars = [];
+  bits = [];
+}
+/** Another row of cars: never all lanes at once, and always a way over from the last gap */
+let gap = 1;
+function traffic() {
+  const last = cars.length ? Math.max(...cars.map((c) => c.d)) : 60;
+  if (last > 230) return;
+  const d = last + 20 + speed * 0.55 + Math.random() * 14;
+  gap = Math.max(0, Math.min(SETTINGS.lanes - 1, gap + Math.floor(Math.random() * 3) - 1));
+  const free = [...Array(SETTINGS.lanes).keys()].filter((n) => n !== gap).sort(() => Math.random() - 0.5);
+  for (const n of free.slice(0, 1 + Math.floor(Math.random() * Math.min(3, 1.8 + far / 2500)))) cars.push({ d: d + Math.random() * 7, side: lane(n), v: 14, color: CARS[Math.floor(Math.random() * CARS.length)], truck: Math.random() < 0.18 });
+}
+function update(dt) {
+  saidFor -= dt;
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.vy += 700 * dt; b.left -= dt; }
+  bits = bits.filter((b) => b.left > 0);
+  if (state === 'over') { speed *= 1 - dt * 3; far += speed * dt; return; }
+  far += speed * dt;
+  if (state !== 'play') { speed = 20; return; }
+  speed = Math.min(SETTINGS.top, speed + SETTINGS.faster * dt);
+  const want = touch || (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0);
+  vx += (want * 1.75 - vx) * Math.min(1, dt * 9);
+  x += vx * dt;
+  if (Math.abs(x) > 0.93) { x = Math.sign(x) * 0.93; vx = 0; speed = Math.max(18, speed - 26 * dt); row = 0; } // the verge brakes
+  if (Math.floor(far / 10) > passed) { add(Math.floor(far / 10) - passed); passed = Math.floor(far / 10); }
+  traffic();
+  for (const c of cars) {
+    c.d -= (speed - c.v) * dt;
+    const long = c.truck ? 5.5 : 2.6, side = Math.abs(c.side - x);
+    if (c.d < 1.4 && c.d > -long && side < 0.36) return crash();
+    if (!c.by && c.d < -long) {
+      c.by = true;
+      if (side > 0.56) continue;
+      row += 1;
+      add(SETTINGS.near * row);
+      said = `+${SETTINGS.near * row}`;
+      saidFor = 0.7;
+      beep(500 + row * 60, 900 + row * 60, 0.12);
+    }
+  }
+  cars = cars.filter((c) => c.d > -9);
+}
+function crash() {
+  over();
+  beep(300, 40, 0.7, 'sawtooth');
+  for (let i = 0; i < 40; i += 1) bits.push({ x: W / 2 + x * wide * 0.25, y: H * 0.88, vx: (Math.random() - 0.5) * 900, vy: -Math.random() * 700, left: 0.9, color: ['#ffd24a', '#ff5d5d', '#ffffff'][i % 3] });
+}
+
+// ---------- Fingers and keys ----------
+addEventListener('pointerdown', (e) => { if (!press()) touch = e.clientX < W / 2 ? -1 : 1; });
+addEventListener('pointermove', (e) => { if (touch) touch = e.clientX < W / 2 ? -1 : 1; });
+addEventListener('pointerup', () => { touch = 0; });
+addEventListener('keydown', (e) => {
+  if (!/^Arrow|Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  keys[e.code] = true;
+  if (!e.repeat) press();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+// ---------- Drawing ----------
+function mix(a, b, t) { return `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t)).join()})`; }
+function box(cx, y, w, h, fill) { g.fillStyle = fill; g.fillRect(cx - w / 2, y - h, w, h); }
+function drawCar(cx, y, w, color, truck, lean = 0) {
+  g.save();
+  g.translate(cx, y);
+  g.rotate(lean);
+  box(0, w * 0.05, w * 1.08, w * 0.12, '#0005');
+  for (const s of [-1, 1]) box(s * w * 0.36, w * 0.04, w * 0.2, w * 0.24, '#14161f');
+  box(0, -w * 0.08, w, w * (truck ? 1.1 : 0.34), color);
+  if (truck) box(0, -w * 0.16, w * 0.88, w * 0.95, '#ffffff30');
+  else { g.fillStyle = color; g.beginPath(); g.moveTo(-w * 0.42, -w * 0.4); g.lineTo(-w * 0.3, -w * 0.68); g.lineTo(w * 0.3, -w * 0.68); g.lineTo(w * 0.42, -w * 0.4); g.fill(); box(0, -w * 0.43, w * 0.58, w * 0.2, '#22304a'); }
+  for (const s of [-1, 1]) box(s * w * 0.38, -w * 0.2, w * 0.18, w * 0.09, '#ff3b3b');
+  g.restore();
+}
+function draw() {
+  const hour = far / 900 % HOURS.length, n = Math.floor(hour), t = Math.max(0, (hour - n - 0.7) / 0.3), [high, low, grass, road] = HOURS[n].map((c, k) => mix(c, HOURS[(n + 1) % HOURS.length][k], t));
+  const sky = g.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, high);
+  sky.addColorStop(1, low);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, horizon + 1);
+  dot(W * 0.72, horizon * 0.42, H * 0.05, '#fff6d8');
+  g.fillStyle = '#0002';
+  for (let k = -1; k < 9; k += 1) { const w = W / 5, cx = k * w - (Math.sin(far / 900) + 1) * w * 0.4; g.beginPath(); g.moveTo(cx - w, horizon); g.lineTo(cx, horizon - H * (0.05 + (k * 7 % 5) * 0.018)); g.lineTo(cx + w, horizon); g.fill(); }
+  g.fillStyle = grass;
+  g.fillRect(0, horizon, W, H);
+  // The road in strips, the farthest first
+  const strip = (a, b, l, r, fill) => { const [x1, y1, s1] = at(a, 0), [x2, y2, s2] = at(b, 0); g.fillStyle = fill; g.beginPath(); g.moveTo(x1 + l * wide * s1, y1); g.lineTo(x1 + r * wide * s1, y1); g.lineTo(x2 + r * wide * s2, y2 - 0.6); g.lineTo(x2 + l * wide * s2, y2 - 0.6); g.fill(); };
+  const first = -far % 12;
+  for (let k = 21; k >= 0; k -= 1) {
+    const a = Math.max(-1.5, first + k * 12), b = first + k * 12 + 12, even = (Math.floor(far / 12 + 0.001) + k) % 2;
+    if (b < -1.4) continue;
+    if (even) strip(a, b, -30, 30, '#0000000d');
+    strip(a, b, -1.1, 1.1, even ? '#f4f4f4' : '#e2474a');
+    strip(a, b, -1.03, 1.03, road);
+    if (even) for (let l = 1; l < SETTINGS.lanes; l += 1) strip(a, Math.min(b, a + 6), l * 2 / SETTINGS.lanes - 1.012, l * 2 / SETTINGS.lanes - 0.988, '#ffffffc0');
+  }
+  const things = cars.map((c) => ({ ...c, car: true }));
+  for (let k = 0; k < 22; k += 1) for (const s of [-1, 1]) things.push({ d: first * 2 + k * 24 + (s > 0 ? 12 : 0), side: s * (1.45 + (k + Math.floor(far / 24)) * 37 % 7 * 0.14), tree: true });
+  for (const c of things.sort((a, b) => b.d - a.d)) {
+    if (c.d < -2.2 || c.d > 240) continue;
+    const [cx, y, s] = at(c.d, c.side), w = wide * 0.36 * s;
+    if (c.car) drawCar(cx, y, w * (c.truck ? 1.12 : 1), c.color, c.truck);
+    else { box(cx, y, w * 0.14, w * 0.8, '#5b4030'); for (const k of [0, 1, 2]) { g.fillStyle = mix('#1f5b34', '#ffffff', 0.03 + k * 0.05); g.beginPath(); g.moveTo(cx - w * (0.62 - k * 0.13), y - w * (0.5 + k * 0.5)); g.lineTo(cx, y - w * (1.5 + k * 0.42)); g.lineTo(cx + w * (0.62 - k * 0.13), y - w * (0.5 + k * 0.5)); g.fill(); } }
+  }
+  if (state !== 'over') drawCar(...at(0, x).slice(0, 2), wide * 0.36, '#ff7a1a', false, vx * 0.05);
+  for (const b of bits) dot(b.x, b.y, b.left * 9, b.color);
+  if (state !== 'play') return;
+  words(String(score), 46, 38);
+  if (saidFor > 0) words(said, H * 0.62 - (0.7 - saidFor) * 60, 34, '#ffd24a');
+}
+
+// ---------- Every picture ----------
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  update(dt);
+  draw();
+  if (state !== 'play') cover();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+begin();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

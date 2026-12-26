@@ -356,6 +356,20 @@ for (let step = 0; step < 5; step++) {
   assert.equal(sdkEmptyHash.random(), sdkEmpty.random(), `Empty-seed hashSeed32 step ${step} must match NexoraSDK default seed`);
 }
 
+// A name travels whole, in any script, and is covered by the tag
+for (const name of ['StarGamer_412', 'さくらとゲームの日々です', 'لاعب النجوم الكبير', 'Zoë 🎮 Müller-Lüden']) {
+  const token = encodeBitPackToken(gameId, score, name, seed, 120000, now);
+  const back = decodeBitPackToken(token, gameId);
+  assert.equal(back.status, 'VERIFIED', `${name}: ${back.reason}`);
+  assert(back.challenger.length > 0 && name.startsWith(back.challenger), `${name} came back as ${back.challenger}`);
+  if (new TextEncoder().encode(name).length <= 40) assert.equal(back.challenger, name);
+  assert.equal((await verifyBitPackChallengeStatus(token, gameId)).status, 'VERIFIED');
+  const raw = Uint8Array.from(atob(token.replace(/-/g, '+').replace(/_/g, '/') + '==='.slice((token.length + 3) % 4)), (c) => c.charCodeAt(0));
+  raw[31] ^= 1;
+  const forged = btoa(String.fromCharCode(...raw)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  assert.equal(decodeBitPackToken(forged, gameId).isVerified, false, 'a changed name must break the seal');
+}
+
 // Tamper score bytes inside BitPack-56 token without re-MACing
 const bpB64 = bitPackToken.replace(/-/g, '+').replace(/_/g, '/');
 const bpBin = atob(bpB64 + '==='.slice((bpB64.length + 3) % 4));

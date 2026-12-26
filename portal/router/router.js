@@ -186,7 +186,9 @@ export class Router {
         finalPath = `/${activeLocale}${cleanPath === '/' ? '' : cleanPath}`;
       }
 
-      this.navigateTo(finalPath + targetUrl.search + targetUrl.hash);
+      const target = finalPath + targetUrl.search + targetUrl.hash;
+      if (this.newRelease) window.location.assign(target); // set in main.js: this page belongs to the release before
+      else this.navigateTo(target);
     } catch (_) {}
   }
 
@@ -272,6 +274,10 @@ export class Router {
       }
     }
     this._activeHistoryKey = historyKey;
+
+    // Someone who follows a link before the first page has finished drawing has still changed page:
+    // the new page gets the focus and is read out, unlike a page that merely loads.
+    if (!replace) this._hasMountedInitialRoute = true;
 
     return this.handleRoute({ isPopState: false });
   }
@@ -378,13 +384,13 @@ export class Router {
     // unprefixed URLs preserve persisted localStorage and navigator.languages detection cleanly.
     let activeLocale = explicitLocale || (typeof i18n !== 'undefined' ? i18n.getLocale() : pathLocale);
     if (explicitLocale && typeof i18n !== 'undefined' && explicitLocale !== i18n.getLocale()) {
-      i18n.setLocale(explicitLocale);
+      await i18n.setLocaleReady(explicitLocale);
     } else if (!explicitLocale && typeof i18n !== 'undefined') {
       const queryLang = normalizeLocaleCode(searchParams.get('lang'));
       if (queryLang) {
         activeLocale = queryLang;
         if (queryLang !== i18n.getLocale()) {
-          i18n.setLocale(queryLang);
+          await i18n.setLocaleReady(queryLang);
         }
       }
     }
@@ -436,11 +442,18 @@ export class Router {
     // 4. Instantiate Candidate View (Do NOT unmount current view yet! DEF-02-02)
     let candidateView = null;
     let renderedHtml = '';
+    let leaving = false;
 
     try {
       let ViewClass = matchedRoute.view;
       if (!ViewClass && typeof matchedRoute.loader === 'function') {
-        ViewClass = await matchedRoute.loader();
+        const onLeave = () => { leaving = true; };
+        window.addEventListener?.('beforeunload', onLeave);
+        try {
+          ViewClass = await matchedRoute.loader();
+        } finally {
+          window.removeEventListener?.('beforeunload', onLeave);
+        }
         // Check race condition guard after dynamic import
         if (abortController.signal.aborted || currentNavId !== this._navId) return;
         matchedRoute.view = ViewClass; // Cache resolved constructor
@@ -454,6 +467,14 @@ export class Router {
     } catch (err) {
       // Aborted or superseded render
       if (abortController.signal.aborted || currentNavId !== this._navId) return;
+
+      // Safari and Firefox drop a page's code the moment the visitor goes elsewhere: a reload now
+      // would pull them back. Only someone still here ten seconds later gets it.
+      if (leaving) {
+        setTimeout(() => this._reloadForMissingCode(err), 10000);
+        return;
+      }
+      if (this._reloadForMissingCode(err)) return;
 
       console.error('[Router] Route rendering failed:', err);
       analytics.trackCrash('portal-router', err, {
@@ -537,6 +558,9 @@ export class Router {
         });
       } catch (_) {}
 
+      // The page came finished from the server, and somebody may already have scrolled down in it
+      const readAlready = !this._hasMountedInitialRoute && typeof window !== 'undefined' && this.mountNode.childElementCount > 0 ? window.scrollY || 0 : 0;
+
       this.mountNode.innerHTML = renderedHtml;
       this.currentView = candidateView;
       this.currentPath = path;
@@ -571,7 +595,7 @@ export class Router {
         }
       }
       if (typeof window !== 'undefined') {
-        window.scrollTo(0, 0);
+        window.scrollTo(0, readAlready);
       }
 
       // 8b. Move focus to destination heading/landmark on SPA route transitions and announce politely (DEF-13-03)
@@ -725,6 +749,24 @@ export class Router {
   }
 
   /**
+   * A tab left open over a release asks for code that is no longer there, and a shaky line can lose
+   * a piece of code too. Loading the page once from the start mends both. Once, not for ever.
+   */
+  _reloadForMissingCode(err) {
+    if (!/dynamically imported module|importing a module script|module script failed|unable to preload/i.test(String(err?.message || err))) return false;
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return false;
+    try {
+      const last = Number(sessionStorage.getItem('nexora_code_reload')) || 0;
+      if (Date.now() - last < 60000) return false;
+      sessionStorage.setItem('nexora_code_reload', String(Date.now()));
+    } catch (_) {
+      return false; // nowhere to note it: better an error card than a loop
+    }
+    window.location.reload();
+    return true;
+  }
+
+  /**
    * Renders resilient error boundary markup (DEF-02-14)
    */
   _renderErrorBoundary(err) {
@@ -733,14 +775,14 @@ export class Router {
     const returnBtn = (typeof i18n !== 'undefined' && i18n.t('common.back_to_home')) || 'Return to Home';
     const returnHref = this.localizePath('/');
 
+    const again = (typeof i18n !== 'undefined' && i18n.t('labels.try_again')) || 'Try again';
     this.mountNode.innerHTML = `
       <div class="page-container legal-page-container">
-        <div class="glass-panel category-hero-card">
-          <div class="player-section-heading">${title}</div>
+        <div class="glass-panel empty-state-panel" role="alert">
+          <h1 class="player-section-heading">${title}</h1>
           <p class="player-sheet-body">${desc}</p>
-          <a href="${returnHref}" data-link class="btn-cyber">
-            ${returnBtn}
-          </a>
+          <button type="button" class="btn-cyber" data-try-again="code">${again}</button>
+          <a href="${returnHref}" data-link class="btn-cyber-outline">${returnBtn}</a>
         </div>
       </div>
     `;

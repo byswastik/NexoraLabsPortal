@@ -4,6 +4,7 @@
  */
 
 import catalogLimits from './catalog-limits.json' with { type: 'json' };
+import { onlySeen } from './plain-line.js';
 
 export const DEV_FALLBACK_RATE_SALT = 'nexora-dev-rate-limit-salt-local-only';
 export const DEV_FALLBACK_RUN_SECRET = 'nexora-dev-run-hmac-secret-local-only';
@@ -328,7 +329,7 @@ export async function verifyHmacSha256Base64Url(secret, message, sigB64Url) {
 }
 
 export function stripControlAndMarkup(raw) {
-  return String(raw || '')
+  return onlySeen(raw)
     .replace(/<script\b[^>]*>[\s\S]*?<\/script>/gi, '')
     .replace(/<[^>]*>/g, '')
     .replace(/[<>]/g, '')
@@ -381,7 +382,7 @@ export function normalizeProfanityText(raw, { leetOneAsL = false } = {}) {
  * characters, unicode confusables, and leetspeak while avoiding Scunthorpe false positives.
  */
 export function containsBlockedName(raw) {
-  const cleaned = stripControlAndMarkup(raw);
+  const cleaned = stripControlAndMarkup(raw).replace(/[\u200C\u200D]/g, '');
   if (!cleaned) return false;
   if (BLOCKED_NAME_RE.test(cleaned)) return true;
 

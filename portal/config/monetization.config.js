@@ -19,8 +19,8 @@ export const MONETIZATION_CONFIG = {
   supporter: {
     enabled: true,
     checkoutUrl: '',
-    label: 'NexoraPlay Gold Supporter • Keep the Arcade 100% Pop-Up Free',
-    subtext: 'Creator supporter checkout is paused while NexoraPlay stays 100% free. Existing Ed25519 NXGOLD keyholders can unlock the Gold Cabinet frame offline.',
+    label: 'Like NexoraPlay? Bookmark it',
+    subtext: 'Every game here is free, with no pop-ups. A bookmark brings you straight back.',
     ctaText: 'Unlock Gold Key'
   },
   sponsoredTile: {
@@ -39,30 +39,46 @@ export const MONETIZATION_CONFIG = {
   },
   creatorToolkit: [
     {
-      name: 'Kenney CC0 Assets',
+      id: 'kenney',
+      name: 'Kenney',
       tag: 'Free CC0',
       desc: 'Thousands of public-domain 3D models, UI packs, and arcade sprites.',
       href: 'https://kenney.nl/assets'
     },
     {
-      name: 'Meshy 3D AI',
+      id: 'meshy',
+      name: 'Meshy',
       tag: 'AI 3D Models',
       desc: 'Generate game-ready .glb meshes and PBR textures from text prompts.',
       href: 'https://www.meshy.ai/'
     },
     {
-      name: 'ElevenLabs SFX',
+      id: 'elevenlabs',
+      name: 'ElevenLabs',
       tag: 'AI Audio',
       desc: 'Synthesize crisp game sound effects and arcade voice cues in seconds.',
       href: 'https://elevenlabs.io/sound-effects'
     },
     {
-      name: 'Cursor AI Editor',
+      id: 'cursor',
+      name: 'Cursor',
       tag: 'AI Builders',
       desc: 'Build single-file HTML5 & Three.js cartridges using our starter prompt.',
       href: 'https://cursor.com/'
     }
   ],
+  // Banner-only ad network (Adsterra or similar). Empty means no network banner anywhere.
+  // Paste each unit's key and the script address from the network's banner code. Network
+  // banners load only in a sandboxed frame (public/ad-frame.html) and only after the player
+  // allows advertising in the consent prompt. A booked sponsor always comes first.
+  bannerNetwork: {
+    name: '',
+    units: {
+      leaderboard: { width: 728, height: 90, key: '', src: '' },
+      rectangle: { width: 300, height: 250, key: '', src: '' },
+      mobile: { width: 320, height: 50, key: '', src: '' }
+    }
+  },
   intermission: {
     minCooldownSeconds: 120
   },

@@ -88,18 +88,15 @@ class NexoraStorageVault {
           this.db = e.target.result;
 
           // Prevent multi-tab deadlocks and handle unexpected disconnections (DEF-16-06)
-          this.db.onversionchange = () => {
-            console.warn('NexoraVault: Database version changed in another tab. Closing.');
-            try { this.db.close(); } catch (_) {}
+          const db = this.db;
+          const gone = () => {
+            try { db.close(); } catch (_) {}
+            if (this.db !== db) return; // another one is open already
             this.db = null;
             this._initPromise = null;
           };
-
-          this.db.onclose = () => {
-            console.warn('NexoraVault: Database connection unexpectedly closed.');
-            this.db = null;
-            this._initPromise = null;
-          };
+          db.onversionchange = gone;
+          db.onclose = gone;
 
           this.db.onerror = (err) => {
             console.error('NexoraVault: Unhandled database error:', err);
@@ -136,7 +133,11 @@ class NexoraStorageVault {
     if (typeof navigator !== 'undefined' && navigator.storage && typeof navigator.storage.persist === 'function') {
       try {
         const isPersisted = await navigator.storage.persisted?.();
-        if (!isPersisted) {
+        // Firefox puts this question to the visitor, in a window over the page. Nobody has to answer
+        // that on a first visit; saving a game of one's own asks it, see cartridgeVault.js.
+        if (!isPersisted && /Firefox\//.test(navigator.userAgent || '')) {
+          this.isPersisted = false;
+        } else if (!isPersisted) {
           this.isPersisted = await navigator.storage.persist();
         } else {
           this.isPersisted = true;
@@ -161,93 +162,77 @@ class NexoraStorageVault {
 
   // ── Generic Object Store Helpers ─────────────────────────────────────
 
-  async get(storeName, key) {
-    await this.init();
-    const memKey = `${storeName}:${key}`;
-    if (!this.db) {
-      return this._memGet(memKey);
-    }
-
-    return new Promise((resolve) => {
+  /**
+   * One question to the database, answered when it is done: a change counts from `oncomplete`, when it
+   * is on the disk (DEF-16-02 / DEF-16-03). iPhones take the connection away from a tab that slept for
+   * a while, now and then without a word (`onclose`), so what fails is asked once more over a new one.
+   * Throws when there is no database (`null`) or it says no twice.
+   */
+  async _ask(storeName, mode, what) {
+    for (let again = false; ; again = true) {
+      const db = await this.init();
+      if (!db) throw null;
       try {
-        const tx = this.db.transaction(storeName, 'readonly');
-        const store = tx.objectStore(storeName);
-        const req = store.get(key);
-        req.onsuccess = () => resolve(req.result ? req.result.payload : null);
-        tx.onerror = () => resolve(this._memGet(memKey));
-        tx.onabort = () => resolve(this._memGet(memKey));
-      } catch (_) {
-        resolve(this._memGet(memKey));
+        return await new Promise((resolve, reject) => {
+          const tx = db.transaction(storeName, mode);
+          const req = what(tx.objectStore(storeName));
+          if (mode === 'readonly') req.onsuccess = () => resolve(req.result);
+          else tx.oncomplete = () => resolve(true);
+          tx.onerror = () => reject(tx.error || req.error);
+          tx.onabort = () => reject(tx.error || req.error);
+        });
+      } catch (err) {
+        if (again || err?.name === 'QuotaExceededError') throw err;
+        if (this.db === db) {
+          this.db = null;
+          this._initPromise = null;
+          try { db.close(); } catch (_) {}
+        }
       }
-    });
+    }
   }
 
-  /**
-   * DEF-16-02 / DEF-16-03 Fix: Enforce commit durability by resolving on
-   * IDBTransaction.oncomplete, NOT IDBRequest.onsuccess.
-   * Only retains payloads in bounded memFallback when IndexedDB is unavailable.
-   */
-  async set(storeName, key, payload) {
-    await this.init();
+  async get(storeName, key) {
     const memKey = `${storeName}:${key}`;
+    // What could not be written is newer than what lies on the disk
+    if (this.memFallback.has(memKey)) return this._memGet(memKey);
+    const row = await this._ask(storeName, 'readonly', (store) => store.get(key)).catch(() => null);
+    return row ? row.payload : null;
+  }
 
-    if (!this.db) {
-      this._memSet(memKey, payload);
+  /** Says whether it is on the disk (or in memory, where there is no disk). Either way it can be read again until the tab closes. */
+  async set(storeName, key, payload) {
+    const memKey = `${storeName}:${key}`;
+    try {
+      await this._ask(storeName, 'readwrite', (store) => store.put({
+        [store.keyPath]: key,
+        payload,
+        updatedAt: (payload && typeof payload === 'object' && payload.updatedAt) ? payload.updatedAt : Date.now()
+      }));
+      this.memFallback.delete(memKey);
       return true;
+    } catch (err) {
+      this._memSet(memKey, payload);
+      if (err === null) return true;
+      console.warn(`NexoraVault: could not write ${storeName}:${key}`, err);
+      return false;
     }
-
-    return new Promise((resolve) => {
-      try {
-        const tx = this.db.transaction(storeName, 'readwrite');
-        const store = tx.objectStore(storeName);
-        const record = {
-          [store.keyPath]: key,
-          payload,
-          updatedAt: (payload && typeof payload === 'object' && payload.updatedAt) ? payload.updatedAt : Date.now()
-        };
-
-        store.put(record);
-
-        // Strict commit guarantee: wait for transaction completion on disk
-        tx.oncomplete = () => {
-          this.memFallback.delete(memKey);
-          resolve(true);
-        };
-
-        tx.onerror = () => {
-          console.warn(`NexoraVault: Transaction error writing ${storeName}:${key}`, tx.error);
-          resolve(false);
-        };
-
-        tx.onabort = () => {
-          console.warn(`NexoraVault: Transaction aborted writing ${storeName}:${key}`, tx.error);
-          resolve(false);
-        };
-      } catch (err) {
-        console.warn(`NexoraVault: Failed to initialize transaction for ${storeName}`, err);
-        resolve(false);
-      }
-    });
   }
 
   async delete(storeName, key) {
-    await this.init();
     this.memFallback.delete(`${storeName}:${key}`);
-    if (!this.db) return true;
+    return this._ask(storeName, 'readwrite', (store) => store.delete(key)).catch((err) => err === null);
+  }
 
-    return new Promise((resolve) => {
-      try {
-        const tx = this.db.transaction(storeName, 'readwrite');
-        const store = tx.objectStore(storeName);
-        store.delete(key);
+  /** Every game's saved state, as stored: [{ gameId, payload }]. */
+  async allGameSaves() {
+    const rows = await this._ask('game_saves', 'readonly', (store) => store.getAll()).catch(() => []);
+    return (rows || []).map((r) => ({ gameId: r.gameId, payload: r.payload }));
+  }
 
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (_) {
-        resolve(false);
-      }
-    });
+  async clearGameSaves() {
+    for (const key of [...this.memFallback.keys()]) if (key.startsWith('game_saves:')) this.memFallback.delete(key);
+    return this._ask('game_saves', 'readwrite', (store) => store.clear()).catch((err) => err === null);
   }
 
   // ── Specialized Domain Operations & Dual-Tier Reconciliation ──────────
@@ -367,7 +352,6 @@ class NexoraStorageVault {
         await caches.delete('nexora-thumbs-v1');
       } catch (_) {}
     }
-    await this.pruneOldReviews();
   }
 
   /**
@@ -444,7 +428,15 @@ class NexoraStorageVault {
    * matching `/api/run/start` and `/api/scores` `[a-zA-Z0-9_-]{8,64}` constraints without exposing flat `localStorage`.
    * @returns {Promise<string>}
    */
-  async getOrCreateDeviceId() {
+  getOrCreateDeviceId() {
+    // One answer for everybody who asks while the first is still being worked out. Two callers on a
+    // first visit used to get two different ids: a like given with one could not be taken back with
+    // the other.
+    this._deviceIdPromise ||= this._readOrMakeDeviceId().finally(() => { this._deviceIdPromise = null; });
+    return this._deviceIdPromise;
+  }
+
+  async _readOrMakeDeviceId() {
     const SECRET_KEY = 'nexora_device_id';
     const VALID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
     if (this._cachedDeviceId && VALID_RE.test(this._cachedDeviceId)) {
@@ -470,37 +462,11 @@ class NexoraStorageVault {
       fresh = `dev_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 10)}`;
     }
     this._cachedDeviceId = fresh;
-    await this.setSecureSecret(SECRET_KEY, fresh).catch(() => {});
+    // Written down only where there surely is none yet: likes, crews and board entries hang on the one
+    // that a database out of reach may still hold
+    const none = await this._ask('catalog_meta', 'readonly', (store) => store.get(SECRET_KEY)).then((row) => !row?.payload, (err) => err === null);
+    if (none) await this.setSecureSecret(SECRET_KEY, fresh).catch(() => {});
     return fresh;
-  }
-
-  async pruneOldReviews(maxPerGame = 20) {
-    await this.init();
-    if (!this.db) return true;
-    return new Promise((resolve) => {
-      try {
-        const tx = this.db.transaction('reviews', 'readwrite');
-        const store = tx.objectStore('reviews');
-        const req = store.openCursor();
-        req.onsuccess = (e) => {
-          const cursor = e.target.result;
-          if (cursor) {
-            const data = cursor.value;
-            if (Array.isArray(data.payload) && data.payload.length > maxPerGame) {
-              data.payload = data.payload.slice(0, maxPerGame);
-              cursor.update(data);
-            }
-            cursor.continue();
-          }
-        };
-        req.onerror = () => resolve(false);
-        tx.oncomplete = () => resolve(true);
-        tx.onerror = () => resolve(false);
-        tx.onabort = () => resolve(false);
-      } catch (_) {
-        resolve(false);
-      }
-    });
   }
 }
 

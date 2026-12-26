@@ -9,8 +9,34 @@
     inherits its parent's CSP, so cartridges with inline scripts could not run there. This page is
     served under the /games/* policy instead. It stays in an opaque-origin sandbox (no
     allow-same-origin), waits for the portal to send the compiled cartridge, then replaces itself.
+
+    The script stands in the page on purpose. A frame without an origin has no "self" in Safari, so
+    `script-src 'self'` lets no file in there, and every game stayed blank on an iPhone.
+
+    Browsers keep this page for a week (public/_headers): a change the portal relies on needs a new file name.
   -->
-  <script src="/games/shared/cartridge-host.js"></script>
+  <script>
+    // Receives one compiled cartridge document from the portal and writes it into this frame.
+    // Only the direct parent (the portal's CartridgePlay view) may supply it, and only once.
+    (function () {
+      if (!window.parent || window.parent === window) return;
+      // Never write a cartridge with the site's own origin: only inside a sandbox with no origin.
+      if (self.origin !== 'null') return;
+      var loaded = false;
+      function onMessage(event) {
+        if (loaded || event.source !== window.parent) return;
+        var data = event.data;
+        if (!data || data.type !== 'NEXORA_CARTRIDGE_HOST_LOAD' || typeof data.html !== 'string') return;
+        loaded = true;
+        window.removeEventListener('message', onMessage);
+        document.open();
+        document.write(data.html);
+        document.close();
+      }
+      window.addEventListener('message', onMessage);
+      window.parent.postMessage({ type: 'NEXORA_CARTRIDGE_HOST_READY' }, '*');
+    })();
+  </script>
 </head>
 <body></body>
 </html>

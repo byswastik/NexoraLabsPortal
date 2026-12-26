@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tower Stack</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2a1f55; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Tower Stack',
+  hint: 'Press when the block is right above the tower',
+  size: 200,          // how wide the first block is
+  high: 38,           // how high every block is
+  speed: 230,         // how fast the first one slides
+  faster: 5,          // and how much faster every next one
+  exact: 7,           // this close counts as exact: nothing is cut off
+  growAfter: 4,       // so many exact ones in a row make the block larger again
+  hue: 200            // the color at the bottom, and how it goes on
+};
+
+// ---------- The screen: the tower is seen from a corner ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, scale = 1;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = innerWidth * sharp;
+  canvas.height = innerHeight * sharp;
+  scale = Math.min(canvas.width / 460, canvas.height / 640);
+  W = canvas.width / scale;
+  H = canvas.height / scale;
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- The tower ----------
+let state = 'start', best = 0, score = 0, exact = 0, tower, slide, pieces, rings, eye = 0, overAt = 0;
+try { best = Number(localStorage.getItem('towerStackBest')) || 0; } catch (e) { /* no storage */ }
+function reset() {
+  tower = [{ x: 0, z: 0, w: SETTINGS.size, d: SETTINGS.size }]; // the middle of a block, how wide and how deep it is
+  pieces = [];
+  rings = [];
+  score = exact = eye = 0;
+  next();
+}
+function next() {
+  const under = tower[tower.length - 1], along = tower.length % 2 ? 'x' : 'z';
+  slide = { ...under, along, at: 0, way: Math.random() < 0.5 ? 1 : -1 };
+  slide.start = -300 * slide.way;
+  slide[along] = under[along] + slide.start;
+}
+function drop() {
+  const under = tower[tower.length - 1], { along } = slide, side = along === 'x' ? 'w' : 'd';
+  const off = slide[along] - under[along], left = under[side] - Math.abs(off), block = { x: slide.x, z: slide.z, w: slide.w, d: slide.d };
+  if (left <= 0) return lose(block);
+  if (Math.abs(off) <= SETTINGS.exact) {
+    block[along] = under[along];
+    exact += 1;
+    rings.push({ level: tower.length, left: 1, ...block });
+    if (exact % SETTINGS.growAfter === 0) for (const k of ['w', 'd']) block[k] = Math.min(SETTINGS.size, block[k] + 22);
+    beep(400 + Math.min(exact, 12) * 50, 420 + Math.min(exact, 12) * 100, 0.18);
+  } else {
+    exact = 0;
+    const cut = { ...block, level: tower.length, fall: 0, speed: 0, along, way: Math.sign(off) }; // what hangs over falls
+    cut[side] = Math.abs(off);
+    cut[along] = under[along] + Math.sign(off) * (under[side] + Math.abs(off)) / 2;
+    pieces.push(cut);
+    block[side] = left;
+    block[along] = under[along] + off / 2;
+    beep(260, 180, 0.12);
+  }
+  tower.push(block);
+  score += exact ? 1 + Math.min(4, exact - 1) : 1;
+  window.NexoraCartridge?.reportScore(score);
+  next();
+}
+function lose(block) {
+  pieces.push({ ...block, level: tower.length, fall: 0, speed: 0, along: slide.along, way: 0 });
+  slide = null;
+  state = 'over';
+  overAt = performance.now();
+  beep(260, 60, 0.6, 'sawtooth');
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('towerStackBest', best); } catch (e) { /* no storage */ }
+  }
+}
+function press() {
+  if (state === 'play') return drop();
+  if (state === 'over' && performance.now() - overAt < 600) return;
+  reset();
+  state = 'play';
+  beep(300, 600, 0.15);
+}
+addEventListener('pointerdown', press);
+addEventListener('keydown', (e) => {
+  if (!/Space|Enter|ArrowDown/.test(e.code)) return;
+  e.preventDefault();
+  if (!e.repeat) press();
+});
+
+// ---------- Drawing ----------
+const point = (x, y, z) => [W / 2 + (x - z) * 0.72, H * 0.62 + (x + z) * 0.36 - y + eye];
+const color = (level, light) => `hsl(${SETTINGS.hue + level * 7}, 62%, ${light}%)`;
+function side(points, fill) {
+  g.fillStyle = g.strokeStyle = fill;
+  g.lineWidth = 0.7;
+  g.beginPath();
+  for (const p of points) g.lineTo(...p);
+  g.closePath();
+  g.fill();
+  g.stroke();
+}
+function block({ x, z, w, d }, level, down = 0) {
+  const low = level * SETTINGS.high - down, up = low + SETTINGS.high, a = x - w / 2, b = x + w / 2, c = z - d / 2, e = z + d / 2;
+  side([point(a, low, e), point(b, low, e), point(b, up, e), point(a, up, e)], color(level, 44));
+  side([point(b, low, c), point(b, low, e), point(b, up, e), point(b, up, c)], color(level, 33));
+  side([point(a, up, c), point(b, up, c), point(b, up, e), point(a, up, e)], color(level, 62));
+}
+function words(text, y, size, fill = '#ffffff') {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.56))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.fillStyle = fill;
+  g.fillText(text, W / 2, y);
+}
+function draw() {
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, H), n = tower.length;
+  const night = 245 + Math.sin(n / 12) * 35; // the sky stays cool and dark, so every block stands out
+  sky.addColorStop(0, `hsl(${night}, 48%, 13%)`);
+  sky.addColorStop(1, `hsl(${night + 25}, 45%, 36%)`);
+  g.fillStyle = sky;
+  g.fillRect(0, 0, W, H);
+  const first = Math.max(0, n - 22);
+  side([point(-100, 0, 100), point(100, 0, 100), point(100, -900, 100), point(-100, -900, 100)], color(-1, 40));
+  side([point(100, 0, -100), point(100, 0, 100), point(100, -900, 100), point(100, -900, -100)], color(-1, 30));
+  for (const p of pieces) if (p.way < 0) block(p, p.level, p.fall);
+  tower.slice(first).forEach((b, i) => block(b, first + i));
+  for (const r of rings) {
+    const grow = (1 - r.left) * 34, y = r.level * SETTINGS.high, a = r.w / 2 + grow, b = r.d / 2 + grow;
+    g.strokeStyle = `rgba(255, 255, 255, ${r.left})`;
+    g.lineWidth = 5 * r.left;
+    g.beginPath();
+    for (const [x, z] of [[-a, -b], [a, -b], [a, b], [-a, b]]) g.lineTo(...point(r.x + x, y, r.z + z));
+    g.closePath();
+    g.stroke();
+  }
+  for (const p of pieces) if (p.way >= 0) block(p, p.level, p.fall);
+  if (slide) block(slide, n);
+  if (state === 'play') return words(String(score), 84, 64);
+  g.fillStyle = 'rgba(20, 12, 50, 0.45)';
+  g.fillRect(0, 0, W, H);
+  if (state === 'start') {
+    words(SETTINGS.name, H * 0.2, 60, '#ffd24a');
+    words(SETTINGS.hint, H * 0.2 + 40, 19);
+    words('Press to start', H * 0.88, 28, '#ffd24a');
+  } else {
+    words(String(score), H * 0.2, 100, '#ffd24a');
+    words(score >= best ? 'New best!' : `Best ${best}`, H * 0.2 + 42, 26);
+    words('Press to try again', H * 0.88, 28, '#ffd24a');
+  }
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  if (slide && state !== 'over') {
+    slide.at += (SETTINGS.speed + tower.length * SETTINGS.faster) * dt;
+    const way = slide.at % 1200, base = tower[tower.length - 1][slide.along]; // there and back again
+    slide[slide.along] = base + (way < 600 ? way - 300 : 900 - way) * slide.way;
+  }
+  eye += ((tower.length - 1) * SETTINGS.high - eye) * Math.min(1, dt * 6);
+  for (const p of pieces) { p.speed += 1300 * dt; p.fall += p.speed * dt; p[p.along] += p.way * 60 * dt; }
+  pieces = pieces.filter((p) => p.fall < 1200);
+  for (const r of rings) r.left -= dt * 1.6;
+  rings = rings.filter((r) => r.left > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
