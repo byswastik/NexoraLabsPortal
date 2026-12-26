@@ -159,9 +159,18 @@ const BUILDERS = [
   { id: 'neon-chess', art: '/build-art/neon-chess.webp', w: 900, h: 480 }
 ];
 
+/** Whether this browser has found today's word, and on how many days in a row; days turn over with the clock of the game. */
+function wordOfTheDay() {
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem('nexora_store_word-block_word_block_day')); } catch (_) { /* never looked for one */ }
+  const day = Math.floor(Date.now() / 864e5), last = Number(kept?.last) || 0;
+  return { done: last === day, streak: last >= day - 1 ? Math.min(9999, Math.floor(Number(kept?.streak)) || 0) : 0 };
+}
+
 function renderBuilders() {
   const cards = BUILDERS.filter(b => GAMES_DATABASE.some(g => g.id === b.id));
   if (!cards.length) return '';
+  const word = wordOfTheDay();
   return `
     <section class="home-build" aria-labelledby="home-build-title">
       <h2 class="home-kinds-title" id="home-build-title">${escapeHtml(hp('build.title'))}</h2>
@@ -173,7 +182,8 @@ function renderBuilders() {
               <img class="home-build-art" src="${escapeAttribute(b.art)}" alt="" width="${b.w}" height="${b.h}" loading="lazy" decoding="async">
               <span class="home-build-copy">
                 <span class="home-build-name">${escapeHtml(hp(`build.${b.id}.title`))}</span>
-                <span class="home-build-text">${escapeHtml(hp(`build.${b.id}.text`))}</span>
+                ${b.to && word.streak > 1 ? `<span class="home-build-streak">${escapeHtml(hp(`build.${b.id}.row`, { count: i18n.formatNumber(word.streak) }))}</span>` : ''}
+                <span class="home-build-text">${escapeHtml(hp(`build.${b.id}.${b.to && word.done ? 'done' : 'text'}`))}</span>
                 <span class="home-build-open">${escapeHtml(hp(`build.${b.id}.open`))}</span>
               </span>
             </a>

@@ -2365,6 +2365,15 @@
     line-height: 1.4;
   }
 
+  .home-build-streak {
+    padding: 4px 12px;
+    border-radius: 999px;
+    font-size: 0.84rem;
+    font-weight: 800;
+    color: #16360a;
+    background: #b5dd80;
+  }
+
   .home-build-open {
     margin-top: 6px;
     padding: 9px 16px;

@@ -793,7 +793,9 @@ export default {
       "word-block": {
         "title": "Palavra do dia",
         "text": "Uma palavra em inglês se esconde entre 36 letras, a mesma para todos. Ache-a ou esconda uma sua para um amigo.",
-        "open": "Procurar a palavra de hoje"
+        "open": "Procurar a palavra de hoje",
+        "done": "Você achou. Amanhã vem a próxima.",
+        "row": "{count} dias seguidos"
       }
     },
     "games_count": "{count} jogo",

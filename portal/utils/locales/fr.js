@@ -793,7 +793,9 @@ export default {
       "word-block": {
         "title": "Mot du jour",
         "text": "Un mot anglais se cache parmi 36 lettres, le même pour tout le monde. Trouve-le, ou caches-en un pour un ami.",
-        "open": "Chercher le mot du jour"
+        "open": "Chercher le mot du jour",
+        "done": "Trouvé. Le prochain mot arrive demain.",
+        "row": "{count} jours d'affilée"
       }
     },
     "games_count": "{count} jeu",

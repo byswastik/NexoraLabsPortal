@@ -796,7 +796,9 @@ export default {
       "word-block": {
         "title": "Word of the day",
         "text": "One word is hidden among 36 letters, the same for everybody. Find it, or hide one of your own for a friend.",
-        "open": "Look for today's word"
+        "open": "Look for today's word",
+        "done": "You found it. The next word comes tomorrow.",
+        "row": "{count} days in a row"
       }
     },
     "games_count": "{count} game",

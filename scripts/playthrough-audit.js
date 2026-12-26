@@ -2003,6 +2003,12 @@ async function run() {
       frame = await gameFrame('word-block');
       await frame.waitForSelector('.nx-card :text("Word of the day")', { timeout: 10000 });
       expect(await frame.evaluate(() => secret.done && dayState().streak === 1), 'the day is forgotten after a reload');
+      await page.evaluate(() => { const key = 'nexora_store_word-block_word_block_day', kept = JSON.parse(localStorage.getItem(key)); kept.streak = 4; localStorage.setItem(key, JSON.stringify(kept)); });
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      expect(/4 days in a row/.test(await card.textContent()) && /You found it/.test(await card.textContent()), `the home page says ${(await card.textContent()).replace(/\s+/g, ' ')}`);
+      await card.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(600);
+      await shot(page, 'home-word-found');
 
       await page.goto(`${ORIGIN}/builds?of=words`, { waitUntil: 'networkidle' });
       await page.waitForSelector('a.build-card[href*="word-block"]', { timeout: 10000 });

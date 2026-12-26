@@ -793,7 +793,9 @@ export default {
       "word-block": {
         "title": "Wort des Tages",
         "text": "Ein englisches Wort steckt zwischen 36 Buchstaben, für alle dasselbe. Finde es oder versteck selbst eins für einen Freund.",
-        "open": "Das Wort von heute suchen"
+        "open": "Das Wort von heute suchen",
+        "done": "Gefunden. Morgen kommt das nächste Wort.",
+        "row": "{count} Tage in Folge"
       }
     },
     "games_count": "{count} Spiel",

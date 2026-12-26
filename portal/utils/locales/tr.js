@@ -791,7 +791,9 @@ export default {
       "word-block": {
         "title": "Günün kelimesi",
         "text": "36 harfin arasında İngilizce bir kelime gizli, herkes için aynı. Onu bul ya da bir arkadaşın için kendin sakla.",
-        "open": "Bugünün kelimesini ara"
+        "open": "Bugünün kelimesini ara",
+        "done": "Buldun. Sıradaki kelime yarın gelecek.",
+        "row": "{count} gün üst üste"
       }
     },
     "games_count": "{count} oyun",
