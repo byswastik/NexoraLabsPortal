@@ -148,8 +148,9 @@ function renderStage() {
   `;
 }
 
-/** Things to send a friend: four games open with their builder, one with a lap to drive, chess with a game played by links. */
+/** Things to send a friend: the word of the day, four games that open with their builder, one with a lap to drive, chess with a game played by links. */
 const BUILDERS = [
+  { id: 'word-block', art: '/build-art/word-block.webp', w: 1280, h: 400, to: 't=today' },
   { id: 'neon-drift-3d', art: '/build-art/neon-drift-3d.svg', w: 880, h: 440 },
   { id: 'glitch-dungeon', art: '/build-art/glitch-dungeon.webp', w: 960, h: 480 },
   { id: 'draw-to-smash', art: '/build-art/draw-to-smash.webp', w: 960, h: 450 },
@@ -168,7 +169,7 @@ function renderBuilders() {
       <ul class="home-build-row">
         ${cards.map(b => `
           <li>
-            <a class="home-build-card" data-game="${escapeAttribute(b.id)}" href="/game/${escapeAttribute(b.id)}?build=1" data-link>
+            <a class="home-build-card" data-game="${escapeAttribute(b.id)}" href="/game/${escapeAttribute(b.id)}?${b.to || 'build=1'}" data-link>
               <img class="home-build-art" src="${escapeAttribute(b.art)}" alt="" width="${b.w}" height="${b.h}" loading="lazy" decoding="async">
               <span class="home-build-copy">
                 <span class="home-build-name">${escapeHtml(hp(`build.${b.id}.title`))}</span>

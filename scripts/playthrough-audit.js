@@ -1972,6 +1972,90 @@ async function run() {
       return `${there} puzzles, two of them solved, and one made, put up and taken down`;
     });
 
+    await step('A hidden word: the word of the day from the home page, somebody else\'s word, and one of your own', async () => {
+      await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      const card = page.locator('.home-build-card[data-game="word-block"]');
+      await card.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(700);
+      await shot(page, 'home-word-day');
+      await card.click();
+      await page.waitForURL(/\/game\/word-block\?t=today/, { timeout: 10000 });
+      let frame = await gameFrame('word-block');
+      await frame.waitForFunction(() => secret && secret.day && gameState === 'PLAYING' && boardSettled(), null, { timeout: 10000 });
+      const spell = (cells) => frame.evaluate((c) => { selectedPath = c || findWordPath(3, 4); submitSelectedWord(); return [secret.tried.length, document.getElementById('movesEl').textContent]; }, cells);
+      expect((await spell(null))[1] === '1', 'a tested word is not counted');
+      await page.waitForTimeout(900);
+      await shot(page, 'word-day');
+      // The word itself, drawn with the mouse from letter to letter
+      const box = await page.locator('#nexora-game-frame').boundingBox();
+      const drag = async () => {
+        const at = await frame.evaluate(() => secret.path.map((i) => ({ x: boardM.offsetX + (i % 6 + 0.5) * boardM.cellSize, y: boardM.offsetY + (Math.floor(i / 6) + 0.5) * boardM.cellSize })));
+        await page.mouse.move(box.x + at[0].x, box.y + at[0].y);
+        await page.mouse.down();
+        for (const p of at.slice(1)) await page.mouse.move(box.x + p.x, box.y + p.y, { steps: 6 });
+        await page.mouse.up();
+      };
+      await drag();
+      await frame.waitForSelector('.nx-card .nx-btn:has-text("Challenge a friend")', { timeout: 10000 });
+      await page.waitForTimeout(1200);
+      await shot(page, 'word-day-found');
+      await page.reload({ waitUntil: 'networkidle' });
+      frame = await gameFrame('word-block');
+      await frame.waitForSelector('.nx-card :text("Word of the day")', { timeout: 10000 });
+      expect(await frame.evaluate(() => secret.done && dayState().streak === 1), 'the day is forgotten after a reload');
+
+      await page.goto(`${ORIGIN}/builds?of=words`, { waitUntil: 'networkidle' });
+      await page.waitForSelector('a.build-card[href*="word-block"]', { timeout: 10000 });
+      const there = await page.locator('a.build-card').count();
+      expect(there >= 8, `${there} words in the gallery`);
+      expect(/Nobody has found it yet/.test(await page.locator('a.build-card').first().textContent()), 'a word that nobody has found has a record');
+      await shot(page, 'builds-words', { fullPage: true });
+      await page.locator('a.build-card').first().click();
+      frame = await gameFrame('word-block');
+      await frame.waitForFunction(() => secret && secret.by === 'NexoraPlay' && boardSettled(), null, { timeout: 10000 });
+      await frame.click('#shuffleBtn');
+      expect(await frame.evaluate(() => triesNow()) === 2, 'a hint does not count as two tries');
+      await page.waitForTimeout(2000);
+      await shot(page, 'word-hint');
+      await drag();
+      await frame.waitForSelector('.nx-card .nx-btn:has-text("Next word")', { timeout: 10000 });
+      await page.waitForFunction(() => /3 tries/.test(document.querySelector('.build-bar')?.textContent || ''), null, { timeout: 8000 });
+      await page.waitForTimeout(900);
+      await shot(page, 'word-found');
+      const was = await page.evaluate(() => new URLSearchParams(location.search).get('b'));
+      await frame.click('.nx-card .nx-btn:has-text("Next word")');
+      await page.waitForFunction((b) => new URLSearchParams(location.search).get('b') !== b, was, { timeout: 10000 });
+
+      await page.goto(`${ORIGIN}/game/word-block?build=1`, { waitUntil: 'networkidle' });
+      frame = await gameFrame('word-block');
+      await frame.waitForSelector('#hideModal.active', { timeout: 8000 });
+      await frame.fill('#hideWord', 'zzzzz');
+      await frame.fill('#hideClueA', 'light');
+      await frame.click('#hidePutBtn');
+      expect(/not on the list/.test(await frame.locator('#hideNote').textContent()), 'the card takes a word that is none');
+      await shot(page, 'word-hide-refused');
+      await frame.fill('#hideWord', 'lantern');
+      await frame.fill('#hideClueB', 'night');
+      await frame.press('#hideClueB', 'Enter');
+      await frame.press('#hidePutBtn', 'Enter');
+      await frame.waitForSelector('#hideNote:text("Your word is up")', { timeout: 10000 });
+      await page.waitForSelector('.build-bar', { timeout: 10000 });
+      await shot(page, 'word-hide-up');
+      const size = page.viewportSize();
+      await page.setViewportSize({ width: 390, height: 844 });
+      await page.waitForTimeout(900);
+      await shot(page, 'phone-word-hide');
+      await frame.click('#hideTryBtn');
+      await frame.waitForFunction(() => secret && secret.word === 'LANTERN' && boardSettled(), null, { timeout: 8000 });
+      await page.waitForTimeout(900);
+      await shot(page, 'phone-word-play');
+      await page.setViewportSize(size);
+      await page.locator('[data-build="remove"]').click();
+      await page.locator('#ask-sheet button[type="submit"]').click();
+      await page.waitForFunction(() => location.pathname.endsWith('/builds'), null, { timeout: 8000 });
+      return `${there} words, the word of the day found, one of theirs found with a hint, one hidden, tried and taken down`;
+    });
+
     await step('Somebody took your record: the home page says so once, and leads back to it', async () => {
       const { builds } = await (await page.request.get(`${ORIGIN}/api/builds?game=glitch-dungeon&sort=new`)).json();
       await page.goto(`${ORIGIN}/builds`, { waitUntil: 'networkidle' });

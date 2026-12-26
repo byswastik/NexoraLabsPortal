@@ -236,6 +236,10 @@ export const SCENES = {
     ['level-8', `startNewGame(); ${wait(500)} score = 5200; puzzleLevel = 7; gameState = 'LEVEL_CLEAR'; nextLevel();`, 1800],
     // the four jobs, one of them with a burning letter and a joker on the board, and a job not finished
     ...[['ice', 3], ['stars', 5], ['stones', 7], ['long-words', 9]].map(([name, n]) => [name, `startNewGame(); ${wait(500)} score = 1400; puzzleLevel = ${n - 1}; gameState = 'LEVEL_CLEAR'; nextLevel(); ${name === 'long-words' ? "grid[2][2].fuse = 2; grid[2][2].mult = null; grid[4][4].fuse = 5; grid[4][4].mult = null; grid[3][1].joker = true; grid[3][1].char = '*'; grid[3][1].mult = null;" : ''}`, 1500]),
+    // the hidden word: some letters tested, found, and the card for hiding one
+    ['word-day', `startSecret({ word: 'TREASURE', clues: ['GOLD', 'MAP'], seed: 4, day: 20813 }); ${wait(1500)} for (const k of [0, 1, 4]) tileAt(secret.path[k]).mark = 1; for (let i = 1; i < 36; i += 7) if (!secret.path.includes(i)) tileAt(i).mark = 2; secret.tried = ['TEAR', 'SET', 'RAIN']; giveHint();`, 700],
+    ['word-found', `startSecret({ word: 'TREASURE', clues: ['GOLD', 'MAP'], seed: 4, by: 'Mira', best: 6 }); ${wait(1500)} secret.tried = ['TEAR', 'SET', 'RAIN']; selectedPath = secret.path.map((i) => ({ r: Math.floor(i / 6), c: i % 6 })); submitSelectedWord();`, 3200],
+    ['word-hide', `enterTitle(); openHide(); surprise();`, 900],
     ['job-failed', `startNewGame(); ${wait(500)} score = 1400; puzzleLevel = 6; gameState = 'LEVEL_CLEAR'; nextLevel(); mission.done = 4; ${shelf(30)} libraryStart = 21; wordsFoundCount = 9; bestWordFound = 'PLANET'; movesRemaining = 0; handlePuzzleGameOver();`, 2600]
   ]
 };

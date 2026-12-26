@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Ja. Öffne den Levelbauer, stell Stein, Glas, TNT und Ventilatoren um die Eier und löse das Level einmal selbst. Ein Druck auf der Endkarte veröffentlicht es für alle.",
     "faq_puzzle_q": "Kann ich eigene Rätsel bauen?",
     "faq_puzzle_a": "Ja. Öffne den Rätselbauer, stell Lampen, Kristalle und Wände auf und bring einmal selbst alle Kristalle zum Leuchten. Ein Druck, und das Rätsel ist für alle online.",
+    "faq_word_q": "Kann ich ein Wort für einen Freund verstecken?",
+    "faq_word_a": "Ja. Drück auf „Versteck ein Wort“, tipp ein englisches Alltagswort mit 4 bis 8 Buchstaben ein und dazu ein oder zwei Wörter als Hinweis. Das Spiel baut das Brett darum herum, und ein Druck gibt dir den Link zum Verschicken. Außerdem gibt es ein Wort des Tages, für alle dasselbe.",
     "faq_room_q": "Kann ich eigene Räume bauen?",
     "faq_room_a": "Ja. Öffne den Raumbauer, stell Vorsprünge, Stacheln, Aufzüge, falsche Türen und andere Tricks hinein und entkomm einmal selbst. Ein Druck auf der Endkarte, und der Raum ist für alle online.",
     "faq_live_q": "Kann ich {title} online live mit einem Freund spielen?",
@@ -719,7 +721,7 @@ export default {
       "quantum-pinball": "Flipper an vier Tischen: dreh den Spinner, triff Enten, bring dem Tempel Edelsteine und stürm die Burg.",
       "stickman-rope": "Schwing dich mit einem Greifseil durch einen Canyon, nutze den Wind, weich Sägen aus und schalte Umhänge frei. Oder tritt auf einem Bildschirm gegen Freunde an.",
       "water-sort": "Gieße um, bis jedes Röhrchen nur eine Farbe enthält. 120 ruhige Rätsel, alle lösbar, und jedes stellt ein fertiges Fläschchen auf dein Regal.",
-      "word-block": "Ziehe einen Weg durch die Buchstaben oder tippe einfach, um Wörter zu bilden. Jedes neue Wort wird ein Buch in deiner Bibliothek und bleibt dort."
+      "word-block": "Ziehe einen Weg durch die Buchstaben oder tippe einfach, um Wörter zu bilden. Jedes neue Wort wird ein Buch in deiner Bibliothek und bleibt dort. Dazu gibt es jeden Tag ein Wort des Tages, für alle dasselbe."
     },
     "kinds_title": "Finde deine Art von Spiel",
     "kinds": {
@@ -787,6 +789,11 @@ export default {
         "title": "Stell ein Lichträtsel",
         "text": "Setz Lampen, Spiegel und Kristalle, lös es selbst und sieh, wer weniger Teile braucht.",
         "open": "Rätsel-Baukasten öffnen"
+      },
+      "word-block": {
+        "title": "Wort des Tages",
+        "text": "Ein englisches Wort steckt zwischen 36 Buchstaben, für alle dasselbe. Finde es oder versteck selbst eins für einen Freund.",
+        "open": "Das Wort von heute suchen"
       }
     },
     "games_count": "{count} Spiel",
@@ -1738,7 +1745,7 @@ export default {
   },
   "builds": {
     "title": "Von Spielern gebaut",
-    "sub": "Fahr Strecken, entkomm aus Räumen, knack Fallen, löse Lichträtsel und jag die schnellsten Runden anderer Spieler. Alles hier hat zuerst geschafft, wer es gebaut hat.",
+    "sub": "Fahr Strecken, entkomm aus Räumen, knack Fallen, löse Lichträtsel, finde versteckte Wörter und jag die schnellsten Runden anderer Spieler. Alles hier ist zu schaffen: Wer es gebaut hat, war zuerst dran.",
     "order": "Sortieren nach",
     "roads": "Strecken",
     "traps": "Fallen",
@@ -1789,6 +1796,17 @@ export default {
     "next_room": "Nächster Raum",
     "next_trap": "Nächste Falle",
     "next_puzzle": "Nächstes Rätsel",
+    "words": "Wörter",
+    "make_word": "Wort verstecken",
+    "fewest": "Finde das versteckte Wort mit so wenigen Versuchen wie möglich. Jedes Wort, das du bildest, zeigt, welche Buchstaben dazugehören.",
+    "more_words": "Mehr Wörter",
+    "word_by": "Wort von {name}",
+    "next_word": "Nächstes Wort",
+    "tries": "{count} Versuch",
+    "tries_plural": "{count} Versuche",
+    "letters": "{count} Buchstabe",
+    "letters_plural": "{count} Buchstaben",
+    "unfound": "Noch hat es niemand gefunden",
     "next_lap": "Nächste Strecke",
     "beaten": "Geschafft",
     "lost_title": "{name} hat deinen Rekord geholt.",

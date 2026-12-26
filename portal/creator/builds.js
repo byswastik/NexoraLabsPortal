@@ -5,7 +5,7 @@
 import { request } from './gamesApi.js';
 import { getDeviceId, getPlayerName } from './creatorIdentity.js';
 import { holdRecord, letRecordGo } from './heldRecords.js';
-import { BUILD_ID_RE } from '../../shared/builds.js';
+import { BUILD_ID_RE, BUILD_KINDS } from '../../shared/builds.js';
 
 const KEY = 'nexora_builds_v1';
 const KEEP = 300;
@@ -40,17 +40,19 @@ export async function putUp(game, { plan, result, ghost }) {
   const res = await tell({ do: 'add', game, plan, result, ghost });
   if (res.ok && !res.twin) {
     note('mine', res.id);
-    holdRecord(res.id, result);
+    const hidden = BUILD_KINDS[game]?.kind === 'word'; // nobody holds a record on a word that nobody has found
+    if (!hidden) holdRecord(res.id, result);
     const m = memory(); // its news counts from its first moment
-    m.seen = { ...(m.seen || {}), [res.id]: [1, 0, getPlayerName()] };
+    m.seen = { ...(m.seen || {}), [res.id]: [hidden ? 0 : 1, 0, getPlayerName()] };
     try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (_) {}
   }
   return res;
 }
-export async function finished(id, { result, ghost }) {
+/** `keep`: whether a record is one to defend. A hidden word is found once, so there is nothing to win back. */
+export async function finished(id, { result, ghost, keep = true }) {
   const res = await tell({ do: 'done', id, result, ghost });
   if (res.ok) note('done', id);
-  if (res.record) holdRecord(id, result);
+  if (res.record && keep) holdRecord(id, result);
   return res;
 }
 export const beatenBuild = (id) => has('done', id);

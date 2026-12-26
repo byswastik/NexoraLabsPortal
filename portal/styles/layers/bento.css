@@ -2261,6 +2261,35 @@
     object-position: right bottom;
   }
 
+  /* The word of the day is for everybody, so it goes all the way across */
+  @media (min-width: 1001px) {
+    .home-build-row > li:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .home-build-card[data-game="word-block"] {
+    background: #4a1c10;
+  }
+
+  /* Letters are not turned round with the page: the picture moves over instead */
+  [dir="rtl"] .home-build-card[data-game="word-block"] .home-build-art {
+    transform: translateX(-42%);
+  }
+
+  .home-build-card[data-game="word-block"] .home-build-copy {
+    width: 46%;
+    background: linear-gradient(90deg, rgba(52, 18, 9, 0.93) 0%, rgba(52, 18, 9, 0.8) 72%, transparent 100%);
+  }
+
+  .home-build-card[data-game="word-block"] .home-build-text {
+    max-width: 44ch;
+  }
+
+  [dir="rtl"] .home-build-card[data-game="word-block"] .home-build-copy {
+    background: linear-gradient(270deg, rgba(52, 18, 9, 0.93) 0%, rgba(52, 18, 9, 0.8) 72%, transparent 100%);
+  }
+
   .home-build-card[data-game="neon-chess"] .home-build-art {
     inset: 0 5% 0 auto;
     width: auto;
@@ -2358,7 +2387,7 @@
   }
 
   @media (max-width: 1000px) {
-    /* One row to swipe: six cards on top of each other were half the page */
+    /* One row to swipe: seven cards on top of each other were half the page */
     .home-build-row {
       grid-template-columns: none;
       grid-auto-flow: column;
@@ -2432,7 +2461,12 @@
 
     .home-build-card[data-game] .home-build-copy,
     [dir="rtl"] .home-build-card[data-game] .home-build-copy {
+      width: auto;
       background: none;
+    }
+
+    [dir="rtl"] .home-build-card[data-game="word-block"] .home-build-art {
+      transform: none;
     }
 
     .home-build-name {

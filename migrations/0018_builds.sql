@@ -1,7 +1,8 @@
 -- NexoraPlay Migration 0018: Built by players
 --
 -- Roads from Touge Legends, rooms from Trick Dungeon, traps from Draw & Smash and light puzzles from Prism Logic that their makers have beaten themselves and shown to
--- everybody, and the fastest lap on each circuit of Sunset Micro-Drift. No words but the maker's name are kept: a road is up to sixteen digits, a room, a trap or a puzzle a list of numbers.
+-- everybody, words hidden in Cipher Blocks, and the fastest lap on each circuit of Sunset Micro-Drift. No free text but the maker's name is kept: a road is up to sixteen digits,
+-- a room, a trap or a puzzle a list of numbers, a hidden word up to three everyday words from a fixed list.
 
 CREATE TABLE IF NOT EXISTS builds (
   id TEXT PRIMARY KEY,
@@ -66,6 +67,14 @@ INSERT OR IGNORE INTO builds (id, game_id, plan, device_id, player_name, made_at
   ('f2mSJ5CM', 'glitch-dungeon', '0,28,13,2;1,11,16,4;1,17,14,3;1,22,16,2;1,26,14,5;16,7,19,3;16,16,19,9;18,0,0,1;19,6,0,1', '*nexoraplay', 'NexoraPlay', 1798151400000, 338, 'NexoraPlay', '1.2lw.1.oCgV1B7UEGIQLVEDIAFAHAIVANBICGAKBICIADBACAAABACAGJHdCKAGBKCIAIBICIANBrBCKAGBKCIAIBICIAKBGCBR_BFBAIMGKKCIAIBI', 0, 1),
   ('TIeg1ZTV', 'glitch-dungeon', '0,28,18,2;1,14,15,2;5,5,19,9;6,17,19,8;7,22,18,1;12,31,17,1;16,14,19,3;19,5,0,1', '*nexoraplay', 'NexoraPlay', 1798147800000, 325, 'NexoraPlay', '1.2ia.1.oCgV1B7UEGIQLVEDEJBdFQEACIAIBICIAIBICIAKBpCCBAMBcIMHECKIVGJAALfBBBICGAKBICIAIBKCGAIBZCLRfFBAISGEKCIAIBI', 0, 1),
   ('nVv2fgKD', 'glitch-dungeon', '0,28,10,2;1,26,11,5;2,18,12,3;3,8,16,3;3,13,14,3;3,22,14,2;9,15,1,1;16,6,19,24;19,2,0,1', '*nexoraplay', 'NexoraPlay', 1798144200000, 338, 'NexoraPlay', '1.2lw.1.oCgV1B7UEGIQLVEDIxBFUHMICHIGICCABBACAAJBdCKAGBKCIGKHICIAhBBVAICGBKCIXIXICIWLWHCAAIBICGAKBdCBAnBBGCKAIHIIIBCCB', 0, 1),
+  ('NSy837sL', 'word-block', 'SYGATDG;7;MOVIE,BUTTER', '*nexoraplay', 'NexoraPlay', 1798177200000, 21, 'NexoraPlay', '', 0, 0),
+  ('mBVLksrw', 'word-block', 'HMCGUEX;10;SUN,MOON', '*nexoraplay', 'NexoraPlay', 1798173600000, 21, 'NexoraPlay', '', 0, 0),
+  ('OIE6O6DH', 'word-block', 'OOFNFDW;13;SPOTS,CAT', '*nexoraplay', 'NexoraPlay', 1798170000000, 21, 'NexoraPlay', '', 0, 0),
+  ('K2FLsoTK', 'word-block', 'WBLKUQM;16;LOUD,GOLD', '*nexoraplay', 'NexoraPlay', 1798166400000, 21, 'NexoraPlay', '', 0, 0),
+  ('MWrGNZXv', 'word-block', 'RKKKJME;19;BOWL,MORNING', '*nexoraplay', 'NexoraPlay', 1798162800000, 21, 'NexoraPlay', '', 0, 0),
+  ('UejWO09S', 'word-block', 'YKTYYUHN;22;BEACH,REST', '*nexoraplay', 'NexoraPlay', 1798159200000, 21, 'NexoraPlay', '', 0, 0),
+  ('1hkWQ1pZ', 'word-block', 'WEOCIA;25;WEDDING,BLACK', '*nexoraplay', 'NexoraPlay', 1798155600000, 21, 'NexoraPlay', '', 0, 0),
+  ('PdFzQoRl', 'word-block', 'VMFMYQK;28;WHEELS,STREET', '*nexoraplay', 'NexoraPlay', 1798152000000, 21, 'NexoraPlay', '', 0, 0),
   ('5z74VfqW', 'laser-path', '0,90,300,0,0;1,870,110,0,1;2,300,150,0,1;2,700,420,900,2;3,560,300,745,0;5,260,300,0,1', '*nexoraplay', 'NexoraPlay', 1798172000000, 2, 'NexoraPlay', '', 0, 1),
   ('ktkOfwLq', 'laser-path', '0,90,110,0,1;0,90,490,0,2;1,500,300,0,3;2,330,300,900,2;3,760,110,1620,0;3,760,490,180,0', '*nexoraplay', 'NexoraPlay', 1798168400000, 2, 'NexoraPlay', '', 0, 1),
   ('OaACYA7f', 'laser-path', '0,90,403,0,0;1,624,491,0,2;1,758,280,0,0;1,796,139,0,1;2,673,194,0,1;2,721,448,0,0;3,877,403,2164,0;4,293,403,0,0', '*nexoraplay', 'NexoraPlay', 1798164800000, 2, 'NexoraPlay', '', 0, 1),

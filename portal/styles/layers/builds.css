@@ -118,6 +118,24 @@
     margin-top: 16px;
   }
 
+  /* One of each kind: five side by side where they fit, four on a smaller screen */
+  @media (min-width: 1001px) {
+    .builds-grid--home > li:nth-child(n + 5) {
+      display: none;
+    }
+  }
+
+  @media (min-width: 1240px) {
+    .builds-grid--home {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .builds-grid--home > li:nth-child(5) {
+      display: block;
+    }
+  }
+
   @media (max-width: 1000px) {
     /* One row to swipe, like the cards above it */
     .builds-grid--home {

@@ -368,6 +368,8 @@ export default {
     "faq_trap_a": "Yes. Open the level builder, set stone, glass, TNT and fans around the eggs, and solve it once yourself. One press on the end card puts it up for everybody to try.",
     "faq_puzzle_q": "Can I make my own puzzles?",
     "faq_puzzle_a": "Yes. Open the puzzle maker, put down lamps, crystals and walls, and light every crystal once yourself. One press puts the puzzle up for everybody to solve.",
+    "faq_word_q": "Can I hide a word for a friend?",
+    "faq_word_a": "Yes. Press \"Hide a word\", type any everyday word of 4 to 8 letters and one or two words as a clue. The game builds the board around it, and one press gives you a link to send. There is also a word of the day, the same for everybody.",
     "faq_room_q": "Can I build my own rooms?",
     "faq_room_a": "Yes. Open the room maker, put in ledges, spikes, lifts, false doors and other tricks, and get out once yourself. One press on the end card puts the room up for everybody.",
     "faq_live_q": "Can I play {title} live with a friend online?",
@@ -722,7 +724,7 @@ export default {
       "quantum-pinball": "Pinball on four machines: spin the spinner, knock down ducks, feed the temple its gems and break into the castle.",
       "stickman-rope": "Swing across a canyon on a grapple line, ride the wind, dodge spinning saws and unlock new capes. Or race a friend on one screen.",
       "water-sort": "Pour colored liquid between tubes until each holds one color. 120 calm puzzles, all of them solvable, and each one leaves a finished bottle on your shelf.",
-      "word-block": "Trace a path through letter tiles, or just type, to spell words. Every new word becomes a book on your own shelves, and it stays there."
+      "word-block": "Trace a path through letter tiles, or just type, to spell words. Every new word becomes a book on your own shelves, and it stays there. A new word of the day waits for everybody."
     },
     "kinds_title": "Find your kind of game",
     "kinds": {
@@ -790,6 +792,11 @@ export default {
         "title": "Set a light puzzle",
         "text": "Place lamps, mirrors and crystals, solve it yourself, then see who needs fewer pieces.",
         "open": "Open the puzzle maker"
+      },
+      "word-block": {
+        "title": "Word of the day",
+        "text": "One word is hidden among 36 letters, the same for everybody. Find it, or hide one of your own for a friend.",
+        "open": "Look for today's word"
       }
     },
     "games_count": "{count} game",
@@ -1741,7 +1748,7 @@ export default {
   },
   "builds": {
     "title": "Built by players",
-    "sub": "Race roads, escape rooms, crack traps, solve light puzzles and chase the fastest laps of other players. Everything here was beaten by its maker first.",
+    "sub": "Race roads, escape rooms, crack traps, solve light puzzles, find hidden words and chase the fastest laps of other players. Everything here can be done: its maker did it first.",
     "order": "Sort by",
     "roads": "Roads",
     "traps": "Traps",
@@ -1792,6 +1799,17 @@ export default {
     "next_room": "Next room",
     "next_trap": "Next trap",
     "next_puzzle": "Next puzzle",
+    "words": "Words",
+    "make_word": "Hide a word",
+    "fewest": "Find the hidden word with as few tries as you can. Every word you spell shows which letters belong to it.",
+    "more_words": "More words",
+    "word_by": "Word by {name}",
+    "next_word": "Next word",
+    "tries": "{count} try",
+    "tries_plural": "{count} tries",
+    "letters": "{count} letter",
+    "letters_plural": "{count} letters",
+    "unfound": "Nobody has found it yet",
     "next_lap": "Next circuit",
     "beaten": "Beaten",
     "lost_title": "{name} took your record.",

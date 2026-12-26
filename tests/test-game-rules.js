@@ -729,6 +729,57 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   console.log(`✔ [PASS] Trick Dungeon: ${plans.length} players' rooms open`);
 }
 
+// Cipher Blocks: every hidden word can be spelled in one way only, on the same board each time, and only by letters that touch
+{
+  const plans = [...fs.readFileSync(path.join(GAMES, '..', '..', 'migrations', '0018_builds.sql'), 'utf8').matchAll(/'word-block', '([^']+)'/g)].map((m) => m[1]);
+  assert.ok(plans.length >= 8, `${plans.length} words`);
+  const run = boot('word-block');
+  const riddles = run('RIDDLES').split(',').map((r) => r.split(' '));
+  assert.ok(riddles.length >= 200, `${riddles.length} words of the day`);
+  assert.strictEqual(new Set(riddles.map((r) => r[0])).size, riddles.length, 'a word of the day comes twice');
+  const out = JSON.parse(run(`JSON.stringify((() => {
+    const bad = [], known = commonWords(), full = dictionary();
+    const try1 = (word, clues, seed) => {
+      if (![word, ...clues].every((w) => known.has(w)) || !full.has(word) || word.length < 4 || word.length > 8) { bad.push(word + ' is not a word to hide'); return; }
+      if (clues.some((c) => word.includes(c) || c.includes(word))) bad.push(word + ' is in its own clue');
+      const a = hideLetters(word, seed), b = hideLetters(word, seed);
+      if (a.chars.join('') !== b.chars.join('') || a.chars.length !== 36 || a.chars.some((c) => !/^[A-Z]$/.test(c))) bad.push(word + ': another board the second time');
+      if (a.path.map((i) => a.chars[i]).join('') !== word) bad.push(word + ' is not on its board');
+      if (a.path.some((i, k) => k && (Math.abs(i % 6 - a.path[k - 1] % 6) > 1 || Math.abs(Math.floor(i / 6) - Math.floor(a.path[k - 1] / 6)) > 1))) bad.push(word + ' jumps');
+      let ways = 0;
+      const go = (i, k, on) => {
+        if (a.chars[i] !== word[k]) return;
+        if (k === word.length - 1) { ways++; return; }
+        for (let j = 0; j < 36; j++) if (!on.includes(j) && Math.abs(i % 6 - j % 6) < 2 && Math.abs(Math.floor(i / 6) - Math.floor(j / 6)) < 2) go(j, k + 1, [...on, j]);
+      };
+      for (let i = 0; i < 36; i++) go(i, 0, [i]);
+      if (ways !== 1) bad.push(word + ' can be spelled ' + ways + ' ways');
+    };
+    RIDDLES.split(',').forEach((r, day) => { const [word, ...clues] = r.split(' '); try1(word, clues, day % 100); });
+    ${JSON.stringify(plans)}.forEach((p) => { const h = readHidden(p); try1(h.word, h.clues, h.seed); if (packHidden(h) !== p) bad.push(p); });
+    return bad;
+  })())`));
+  assert.deepStrictEqual(out, []);
+  // Tested letters, a hint that counts as two, the same word twice, and the way there
+  run("startSecret({ word: 'TREASURE', clues: ['GOLD', 'MAP'], seed: 4, by: 'Ana', best: 21 }); for (const row of grid) for (const t of row) t.currentY = t.targetY;");
+  run("const spell = (cells) => { selectedPath = cells.map((i) => ({ r: Math.floor(i / 6), c: i % 6 })); }; globalThis.word1 = findWordPath(3, 3); selectedPath = word1.slice(); submitSelectedWord();");
+  assert.strictEqual(run('triesNow()'), 1);
+  run('selectedPath = word1.slice(); submitSelectedWord();');
+  assert.strictEqual(run('triesNow()'), 1, 'the same word counts twice');
+  assert.ok(run('grid.flat().every((t, i) => !t.mark || (t.mark === 1) === secret.path.includes(i))'), 'a letter is marked wrongly');
+  run('giveHint()');
+  assert.deepStrictEqual([run('triesNow()'), run('tileAt(secret.path[0]).place')], [3, 1]);
+  run('spell(secret.path); submitSelectedWord();');
+  assert.deepStrictEqual([run('gameState'), run('secret.done'), run('triesNow()')], ['GAMEOVER', true, 4]);
+  run('startNewGame()');
+  assert.deepStrictEqual([run('secret'), run('document.body.classList.contains("hidden-word")'), run('gameState')], [null, false, 'PLAYING'], 'a usual game after a hidden word');
+  // A day found is a day in the row; the day after goes on, a missed one starts again
+  const day = (n) => run(`Date.now = () => ${n} * 864e5 + 5000; startDay(); if (!secret.done) { spell(secret.path); submitSelectedWord(); } dayState().streak`);
+  assert.deepStrictEqual([day(21000), day(21000), day(21001), day(21003)], [1, 1, 2, 1], 'days in a row');
+  for (const bad of ['', '<b>', 'ABC;1;DOG', 'QWERTY;1;<b>']) assert.strictEqual(run(`readHidden('${bad}')`), null, bad);
+  console.log(`✔ [PASS] Cipher Blocks: ${riddles.length} words of the day and ${plans.length} players' words can be found`);
+}
+
 // Phones that darken every site leave a page alone that names its colours
 for (const id of fs.readdirSync(GAMES)) assert.match(fs.readFileSync(path.join(GAMES, id, 'index.html'), 'utf8').slice(0, 1500), /<meta name="color-scheme" content="only light">/, `${id} may be repainted by a phone's dark mode`);
 console.log('✔ [PASS] Every game names its colour scheme');

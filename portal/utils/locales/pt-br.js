@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Sim. Abra o criador de fases, coloque pedra, vidro, TNT e ventiladores em volta dos ovos e resolva uma vez. Um toque na tela final publica para todos.",
     "faq_puzzle_q": "Posso criar meus próprios puzzles?",
     "faq_puzzle_a": "Sim. Abra o criador, coloque lâmpadas, cristais e paredes e acenda você mesmo todos os cristais uma vez. Com um toque, o puzzle fica no ar para todos.",
+    "faq_word_q": "Posso esconder uma palavra para um amigo?",
+    "faq_word_a": "Sim. Toque em \"Esconda uma palavra\", digite uma palavra comum em inglês de 4 a 8 letras e uma ou duas palavras como dica. O jogo monta o tabuleiro em volta dela e um toque dá o link para enviar. Também há uma palavra do dia, igual para todos.",
     "faq_room_q": "Posso criar minhas próprias salas?",
     "faq_room_a": "Sim. Abra o criador, coloque plataformas, espinhos, elevadores, portas falsas e outros truques e escape você mesmo uma vez. Com um toque no cartão final, a sala fica no ar para todos.",
     "faq_live_q": "Posso jogar {title} ao vivo com um amigo online?",
@@ -719,7 +721,7 @@ export default {
       "quantum-pinball": "Pinball em quatro máquinas: gire o molinete, derrube patos, leve gemas ao templo e invada o castelo.",
       "stickman-rope": "Balance pelo cânion num gancho, aproveite o vento, desvie das serras e libere novas capas. Ou corra contra um amigo na mesma tela.",
       "water-sort": "Passe líquidos coloridos até cada tubo ter uma cor só. 120 quebra-cabeças calmos, todos com solução, e cada um deixa um frasco pronto na sua prateleira.",
-      "word-block": "Trace um caminho pelas letras, ou só digite, para formar palavras. Cada palavra nova vira um livro na sua biblioteca, e fica lá."
+      "word-block": "Trace um caminho pelas letras, ou só digite, para formar palavras. Cada palavra nova vira um livro na sua biblioteca, e fica lá. E todo dia há uma palavra do dia, igual para todos."
     },
     "kinds_title": "Encontre o seu tipo de jogo",
     "kinds": {
@@ -787,6 +789,11 @@ export default {
         "title": "Crie um puzzle de luz",
         "text": "Posicione lâmpadas, espelhos e cristais, resolva e veja quem usa menos peças.",
         "open": "Abrir o editor de puzzles"
+      },
+      "word-block": {
+        "title": "Palavra do dia",
+        "text": "Uma palavra em inglês se esconde entre 36 letras, a mesma para todos. Ache-a ou esconda uma sua para um amigo.",
+        "open": "Procurar a palavra de hoje"
       }
     },
     "games_count": "{count} jogo",
@@ -1738,7 +1745,7 @@ export default {
   },
   "builds": {
     "title": "Criados por jogadores",
-    "sub": "Corra em estradas, escape de salas, resolva armadilhas e puzzles de luz e persiga as voltas mais rápidas de outros jogadores. Tudo aqui foi vencido antes por quem criou.",
+    "sub": "Corra em estradas, escape de salas, resolva armadilhas e puzzles de luz, ache palavras escondidas e persiga as voltas mais rápidas de outros jogadores. Tudo aqui dá para fazer: quem criou fez primeiro.",
     "order": "Ordenar por",
     "roads": "Estradas",
     "traps": "Armadilhas",
@@ -1789,6 +1796,17 @@ export default {
     "next_room": "Próxima sala",
     "next_trap": "Próxima armadilha",
     "next_puzzle": "Próximo puzzle",
+    "words": "Palavras",
+    "make_word": "Esconder uma palavra",
+    "fewest": "Ache a palavra escondida com o mínimo de tentativas. Cada palavra que você forma mostra quais letras são dela.",
+    "more_words": "Mais palavras",
+    "word_by": "Palavra de {name}",
+    "next_word": "Próxima palavra",
+    "tries": "{count} tentativa",
+    "tries_plural": "{count} tentativas",
+    "letters": "{count} letra",
+    "letters_plural": "{count} letras",
+    "unfound": "Ninguém achou ainda",
     "next_lap": "Próximo circuito",
     "beaten": "Superado",
     "lost_title": "{name} tomou seu recorde.",

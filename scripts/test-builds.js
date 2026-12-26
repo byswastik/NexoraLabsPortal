@@ -5,7 +5,8 @@ import { DatabaseSync } from 'node:sqlite';
 import { onRequestGet, onRequestPost, FLAGS_TO_HIDE, PAGE_SIZE } from '../functions/api/builds.js';
 import { onRequestGet as linkGet } from '../functions/b/[[id]].js';
 import { onRequest as adminRoute } from '../functions/api/admin/[[path]].js';
-import { cleanGhost, cleanPlan, cleanResult, LAP_TRACKS, lapIsTrue, roomIsTrue, roadFacts, trapFacts } from '../shared/builds.js';
+import { cleanGhost, cleanPlan, cleanResult, hiddenWord, LAP_TRACKS, lapIsTrue, NOT_FOUND, roomIsTrue, roadFacts, trapFacts, wordClues } from '../shared/builds.js';
+import { everydayWords } from '../shared/everyday-words.js';
 import { buildPicture } from '../portal/components/buildPicture.js';
 
 const ORIGIN = 'https://nexoraplay.pages.dev';
@@ -30,7 +31,7 @@ const see = async (query) => {
   const res = await onRequestGet({ env, waitUntil() {}, request: new Request(`${ORIGIN}/api/builds?${query}`) });
   return { status: res.status, ...(await res.json()) };
 };
-const ROAD = 'neon-drift-3d', TRAP = 'draw-to-smash', LAP = 'cyber-drifter-2099', PUZZLE = 'laser-path', ROOM = 'glitch-dungeon';
+const ROAD = 'neon-drift-3d', TRAP = 'draw-to-smash', LAP = 'cyber-drifter-2099', PUZZLE = 'laser-path', ROOM = 'glitch-dungeon', WORD = 'word-block';
 const [ANA, BEN, CEM, DEE] = ['ana-0001', 'ben-0002', 'cem-0003', 'dee-0004'].map((d) => `device-${d}`);
 
 // What a plan may be
@@ -57,7 +58,7 @@ assert.equal(cleanResult(TRAP, trap, 0), 0);
 assert.equal(cleanGhost(ROAD, 'd.<script>alert(1)'), '');
 assert.deepEqual(roadFacts('0134671'), { pieces: 7, hairpins: 2, tunnels: 1, drops: 1 });
 assert.deepEqual(trapFacts(trap), { pieces: 2, eggs: 1 });
-for (const [g, p] of [[ROAD, '0134652789'], [TRAP, trap], [PUZZLE, puzzle], [ROOM, room], ...LAP_TRACKS.map((t) => [LAP, t])]) { const svg = buildPicture(g, p); assert.match(svg, /^<svg class="build-picture"/); assert.doesNotMatch(svg, /NaN|undefined/); }
+for (const [g, p] of [[ROAD, '0134652789'], [TRAP, trap], [PUZZLE, puzzle], [ROOM, room], [WORD, 'SYGATDG;7;MOVIE,BUTTER'], ...LAP_TRACKS.map((t) => [LAP, t])]) { const svg = buildPicture(g, p); assert.match(svg, /^<svg class="build-picture"/); assert.doesNotMatch(svg, /NaN|undefined/); }
 
 const seeds = (await see(`game=${ROAD}`)).builds.length;
 const made = await ask({ do: 'add', game: ROAD, plan: '0143652', result: 3350, ghost: 'd.abcdefghij', deviceId: ANA, playerName: 'Ana' });
@@ -165,13 +166,37 @@ assert.ok(pz.id, JSON.stringify(pz));
 assert.equal((await ask({ do: 'done', id: pz.id, result: 3, deviceId: BEN, playerName: 'Ben' })).record, false);
 assert.equal((await ask({ do: 'done', id: pz.id, result: 1, deviceId: BEN, playerName: 'Ben' })).record, true);
 
+// A hidden word: only everyday words, found once by each, and not by the one who hid it
+const inCipher = (w) => [...w].map((c, i) => String.fromCharCode(65 + (c.charCodeAt(0) - 65 + (i * 7 + 3) % 26) % 26)).join('');
+const lantern = `${inCipher('LANTERN')};5;LIGHT,NIGHT`;
+assert.equal(hiddenWord(lantern), 'LANTERN');
+assert.equal(cleanPlan(WORD, lantern), lantern);
+for (const bad of ['', 'ABC;5;LIGHT', `${inCipher('LANTERN')};5`, `${inCipher('LANTERN')};500;LIGHT`, `${inCipher('LANTERN')};5;LANTERN`, `${inCipher('LANTERN')};5;LIGHT,LIGHT`, `${inCipher('LANTERN')};5;<b>`]) assert.equal(cleanPlan(WORD, bad), '', bad);
+const hide = (plan, who = CEM, ip = '203.0.113.32') => ask({ do: 'add', game: WORD, plan, result: 1, deviceId: who, playerName: 'Cem' }, { ip });
+assert.equal((await hide(`${inCipher('QWRTZXC')};5;LIGHT`)).status, 400);
+assert.equal((await hide(`${inCipher('LANTERN')};5;XQXQX`)).status, 400);
+const wd = await hide(lantern);
+assert.ok(wd.id, JSON.stringify(wd));
+const wordNow = async () => { const b = (await see(`id=${wd.id}`)).build; return [b.best, b.bestBy, b.finished]; };
+assert.deepEqual(await wordNow(), [NOT_FOUND, 'Cem', 0]);
+assert.match(await (await link(wd.id)).text(), /og:title" content="Cem hid a word for you\. Can you find it\?"/);
+const find = (who, name, result) => ask({ do: 'done', id: wd.id, result, deviceId: who, playerName: name }, { ip: '203.0.113.33' });
+assert.deepEqual([(await find(CEM, 'Cem', 1)).record, await wordNow()], [false, [NOT_FOUND, 'Cem', 0]], 'the one who hid it found it');
+assert.deepEqual([(await find(BEN, 'Ben', 6)).record, await wordNow()], [true, [6, 'Ben', 1]]);
+assert.deepEqual([(await find(BEN, 'Ben', 1)).yours, await wordNow()], [6, [6, 'Ben', 1]], 'a word was found twice');
+assert.deepEqual([(await find(DEE, 'Dee', 4)).record, await wordNow()], [true, [4, 'Dee', 2]]);
+const gameWords = fs.readFileSync(new URL('../games/active/word-block/index.html', import.meta.url), 'utf8').match(/const COMMON_PACKED = "([^"]+)"/)[1];
+assert.ok(fs.readFileSync(new URL('../shared/everyday-words.js', import.meta.url), 'utf8').includes(`'${gameWords}'`), 'the game and the server have different lists of everyday words');
+assert.equal(everydayWords().size, 8678);
+
 // What we built ourselves is whole, and says so
 const own = sqlite.prepare("SELECT * FROM builds WHERE device_id = '*nexoraplay'").all();
-assert.equal(own.length, 44);
+assert.equal(own.length, 52);
 assert.equal((await ask({ do: 'remove', id: own[0].id, deviceId: '*nexoraplay' })).status, 400, 'nobody can pass for us');
 for (const b of own) {
   assert.equal(cleanPlan(b.game_id, b.plan), b.plan, b.id);
   assert.equal(cleanResult(b.game_id, b.plan, b.best), b.best, b.id);
+  if (b.game_id === WORD) assert.deepEqual([b.best, b.finished, [hiddenWord(b.plan), ...wordClues(b.plan)].filter((w) => !everydayWords().has(w))], [NOT_FOUND, 0, []], b.id);
   assert.equal(b.player_name, 'NexoraPlay');
 }
 
@@ -207,7 +232,7 @@ assert.equal((await ask({ do: 'add', game: ROOM, plan: room, result: 400, device
 
 // The home page asks once for the newest of each kind
 const homeShelf = (await see('newest=1')).builds;
-assert.deepEqual(homeShelf.map((b) => b.game), ['neon-drift-3d', 'glitch-dungeon', 'draw-to-smash', 'laser-path']);
+assert.deepEqual(homeShelf.map((b) => b.game), ['neon-drift-3d', 'glitch-dungeon', 'draw-to-smash', 'laser-path', 'word-block']);
 for (const b of homeShelf) assert.equal((await see(`game=${b.game}&sort=new&page=0`)).builds[0].id, b.id, `${b.game}: another one is newer`);
 
 // Somebody who holds records asks how they stand; at most twenty, and nothing taken down

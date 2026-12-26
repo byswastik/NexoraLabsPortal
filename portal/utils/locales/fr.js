@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Oui. Ouvre le créateur de niveaux, place pierre, verre, TNT et ventilateurs autour des œufs, puis réussis-le une fois. Une pression sur l'écran de fin le publie pour tous.",
     "faq_puzzle_q": "Puis-je créer mes propres énigmes ?",
     "faq_puzzle_a": "Oui. Ouvre l'atelier, pose des lampes, des cristaux et des murs, et allume toi-même tous les cristaux une fois. Une pression, et l'énigme est en ligne pour tout le monde.",
+    "faq_word_q": "Est-ce que je peux cacher un mot pour un ami ?",
+    "faq_word_a": "Oui. Appuie sur « Cache un mot », tape un mot anglais courant de 4 à 8 lettres et un ou deux mots comme indice. Le jeu construit le plateau autour, et une pression te donne le lien à envoyer. Il y a aussi un mot du jour, le même pour tout le monde.",
     "faq_room_q": "Puis-je créer mes propres salles ?",
     "faq_room_a": "Oui. Ouvre l'atelier, place des corniches, des pics, des ascenseurs, de fausses portes et d'autres ruses, et évade-toi une fois toi-même. Une pression sur la carte de fin, et la salle est en ligne pour tout le monde.",
     "faq_live_q": "Puis-je jouer à {title} en direct avec un ami en ligne ?",
@@ -719,7 +721,7 @@ export default {
       "quantum-pinball": "Du flipper sur quatre tables : fais tourner le tourniquet, abats des canards, nourris le temple de gemmes et prends le château.",
       "stickman-rope": "Balance-toi dans un canyon au grappin, profite du vent, évite les scies et débloque des capes. Ou affronte un ami sur le même écran.",
       "water-sort": "Verse les liquides jusqu'à ce que chaque tube n'ait qu'une couleur. 120 énigmes tranquilles, toutes solubles, et chacune laisse un flacon fini sur ton étagère.",
-      "word-block": "Trace un chemin entre les lettres, ou tape-les, pour former des mots. Chaque nouveau mot devient un livre de ta bibliothèque, et il y reste."
+      "word-block": "Trace un chemin entre les lettres, ou tape-les, pour former des mots. Chaque nouveau mot devient un livre de ta bibliothèque, et il y reste. Et chaque jour, un mot du jour attend tout le monde."
     },
     "kinds_title": "Trouve ton genre de jeu",
     "kinds": {
@@ -787,6 +789,11 @@ export default {
         "title": "Pose une énigme de lumière",
         "text": "Place lampes, miroirs et cristaux, résous-la, puis vois qui utilise le moins de pièces.",
         "open": "Ouvrir l'éditeur d'énigmes"
+      },
+      "word-block": {
+        "title": "Mot du jour",
+        "text": "Un mot anglais se cache parmi 36 lettres, le même pour tout le monde. Trouve-le, ou caches-en un pour un ami.",
+        "open": "Chercher le mot du jour"
       }
     },
     "games_count": "{count} jeu",
@@ -1738,7 +1745,7 @@ export default {
   },
   "builds": {
     "title": "Créés par les joueurs",
-    "sub": "Fonce sur des routes, évade-toi de salles, déjoue des pièges, résous des énigmes de lumière et chasse les meilleurs tours d'autres joueurs. Tout ici a d'abord été réussi par son créateur.",
+    "sub": "Fonce sur des routes, évade-toi de salles, déjoue des pièges, résous des énigmes de lumière, trouve des mots cachés et chasse les meilleurs tours d'autres joueurs. Tout est faisable : son créateur l'a fait en premier.",
     "order": "Trier par",
     "roads": "Routes",
     "traps": "Pièges",
@@ -1789,6 +1796,17 @@ export default {
     "next_room": "Salle suivante",
     "next_trap": "Piège suivant",
     "next_puzzle": "Énigme suivante",
+    "words": "Mots",
+    "make_word": "Cacher un mot",
+    "fewest": "Trouve le mot caché en aussi peu d'essais que possible. Chaque mot que tu formes montre quelles lettres en font partie.",
+    "more_words": "Plus de mots",
+    "word_by": "Mot de {name}",
+    "next_word": "Mot suivant",
+    "tries": "{count} essai",
+    "tries_plural": "{count} essais",
+    "letters": "{count} lettre",
+    "letters_plural": "{count} lettres",
+    "unfound": "Personne ne l'a encore trouvé",
     "next_lap": "Circuit suivant",
     "beaten": "Réussi",
     "lost_title": "{name} t'a pris ton record.",

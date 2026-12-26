@@ -26,7 +26,7 @@ export function questDoor(q, place = 0) {
     return { href: `/category/${genre}`, label: i18n.t(`common.categories.${genre}`) };
   }
   if (q.type === 'beat_build') {
-    const of = ['rooms', 'puzzles', 'traps', 'laps', ''][Math.floor(Date.now() / 86400000) % 5]; // another kind each day
+    const of = ['rooms', 'words', 'puzzles', 'traps', 'laps', ''][Math.floor(Date.now() / 86400000) % 6]; // another kind each day
     return { href: `/builds${of ? `?of=${of}` : ''}`, label: i18n.t('builds.title') };
   }
   let recent = [];

@@ -1,9 +1,9 @@
 /**
  * Draws what a player built from its plan alone (shared/builds.js), so no picture has to be kept or sent:
  * a road as a map with its bends, tunnels and drops, a trap as it stands on the sheet, a light puzzle as its bench without the maker's
- * pieces, a dungeon room from the side.
+ * pieces, a dungeon room from the side, a hidden word as its clues over blank tiles.
  */
-import { puzzleRows, roomRows, trapThings } from '../../shared/builds.js';
+import { puzzleRows, roomRows, trapThings, wordClues } from '../../shared/builds.js';
 
 const W = 320, H = 190;
 const n1 = (v) => Math.round(v * 10) / 10;
@@ -217,4 +217,22 @@ export function roomPicture(plan) {
 <g transform="translate(30 180.5)"><rect x="-4.5" y="-10" width="9" height="10" rx="2" fill="#e88a2a" stroke="#0c0906" stroke-width="0.8"/><rect x="-4.5" y="-10" width="9" height="4.5" rx="2" fill="#c9d1da"/></g>${rows.some((t) => t[0] === 17) ? `<rect width="${W}" height="${H}" fill="#05040a" opacity="0.42"/>` : ''}</svg>`;
 }
 
-export const buildPicture = (game, plan) => ({ 'neon-drift-3d': roadPicture, 'glitch-dungeon': roomPicture, 'laser-path': puzzlePicture, 'cyber-drifter-2099': lapPicture }[game] || trapPicture)(plan);
+// Wood for the letters, paper for the clues, as on the workbench of Cipher Blocks
+const BENCHES = [['#a4482a', '#5e2412'], ['#3b5c8c', '#1f2f52'], ['#3f6f56', '#1d3a2c'], ['#6e4a86', '#382348']];
+
+export function wordPicture(plan) {
+  const seed = hash(plan), length = plan.indexOf(';'), clues = wordClues(plan), [top, low] = BENCHES[seed % BENCHES.length];
+  const s = Math.min(38, (W - 34) / length - 5), x0 = (W - length * (s + 5) + 5) / 2, y = 112;
+  const tiles = Array.from({ length }, (_, i) => `<g transform="translate(${n1(x0 + i * (s + 5))} ${n1(y + ((seed >> i) & 1) * 3)})"><rect y="4" width="${n1(s)}" height="${n1(s)}" rx="${n1(s * 0.17)}" fill="#8a5a2c"/><rect width="${n1(s)}" height="${n1(s)}" rx="${n1(s * 0.17)}" fill="#f2d9a8"/><rect x="2" y="1.5" width="${n1(s - 4)}" height="${n1(s * 0.3)}" rx="${n1(s * 0.12)}" fill="#fff6df" opacity="0.75"/><text x="${n1(s / 2)}" y="${n1(s * 0.72)}" text-anchor="middle" font-size="${n1(s * 0.6)}" font-weight="800" fill="#b98a52">?</text></g>`).join('');
+  const size = clues.join('').length > 11 ? 19 : 23, wide = clues.map((c) => c.length * size * 0.72 + 26), all = wide.reduce((a, b) => a + b, 12 * (clues.length - 1));
+  let x = (W - all) / 2;
+  const notes = clues.map((c, i) => {
+    const w = wide[i], cx = x + w / 2;
+    x += w + 12;
+    return `<g transform="rotate(${i ? 2 : -2} ${n1(cx)} 58)"><rect x="${n1(cx - w / 2)}" y="38" width="${n1(w)}" height="40" rx="5" fill="#fbf0da"/><path d="M${n1(cx - 12)} 33h24v10h-24z" fill="#f2b632" opacity="0.85"/><text x="${n1(cx)}" y="${n1(59 + size * 0.36)}" text-anchor="middle" font-size="${size}" font-weight="800" letter-spacing="1" fill="#2a170c">${c}</text></g>`;
+  }).join('');
+  return `<svg class="build-picture" viewBox="0 0 ${W} ${H}" aria-hidden="true" focusable="false"><defs><linearGradient id="w${seed}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="${top}"/><stop offset="1" stop-color="${low}"/></linearGradient></defs>
+<rect width="${W}" height="${H}" fill="url(#w${seed})"/><path d="M0 172h${W}v18H0z" fill="#000" opacity="0.18"/><g font-family="'Plus Jakarta Sans', system-ui, sans-serif">${notes}${tiles}</g></svg>`;
+}
+
+export const buildPicture = (game, plan) => ({ 'word-block': wordPicture,  'neon-drift-3d': roadPicture, 'glitch-dungeon': roomPicture, 'laser-path': puzzlePicture, 'cyber-drifter-2099': lapPicture }[game] || trapPicture)(plan);

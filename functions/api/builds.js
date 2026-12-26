@@ -6,7 +6,7 @@
  * fastest lap in the world and its ghost. Results come from the game in the browser: good for bragging, not for prizes.
  *
  *  GET  ?game=neon-drift-3d&sort=new|liked&page=0     a page of them
- *  GET  ?newest=1                                     the newest road, room, trap and puzzle, for the home page
+ *  GET  ?newest=1                                     the newest road, room, trap and hidden word, for the home page
  *  GET  ?id=abcdefgh                                  one, with the best driver's ghost car
  *  POST { do: 'add', game, plan, result, ghost?, deviceId, playerName }
  *  POST { do: 'done', id, result, ghost?, deviceId, playerName }      a finished run on somebody's build
@@ -27,7 +27,8 @@ import {
   putEdgeCache,
   readBodyWithLimit
 } from '../../shared/edge-security.js';
-import { beats, BUILD_ID_RE, BUILD_KINDS, cleanGhost, cleanPlan, cleanResult, lapIsTrue, roomIsTrue } from '../../shared/builds.js';
+import { beats, BUILD_ID_RE, BUILD_KINDS, cleanGhost, cleanPlan, cleanResult, hiddenWord, lapIsTrue, NOT_FOUND, roomIsTrue, wordClues } from '../../shared/builds.js';
+import { everydayWords } from '../../shared/everyday-words.js';
 import { randomId } from '../../shared/games-core.js';
 import { sanitizePlayerName } from './scores.js';
 
@@ -37,7 +38,7 @@ export const FLAGS_TO_HIDE = 3;
 const LIMITS = { add: 12, done: 120, like: 90, flag: 20, mine: 90 };
 const FRESH = 'public, max-age=30, s-maxage=60';
 const DEVICE_ID_RE = /^[a-zA-Z0-9_-]{8,64}$/;
-const HOME_KINDS = ['neon-drift-3d', 'glitch-dungeon', 'draw-to-smash', 'laser-path'];
+const HOME_KINDS = ['neon-drift-3d', 'glitch-dungeon', 'draw-to-smash', 'laser-path', 'word-block'];
 const SHOWN = 'id, game_id AS game, plan, player_name AS by, made_at AS at, best, best_name AS bestBy, finished, likes';
 
 export async function onRequestOptions(context) {
@@ -136,7 +137,10 @@ export async function onRequestPost(context) {
       const game = String(said.game || '');
       if (BUILD_KINDS[game]?.kind === 'lap') return answer({ error: 'Nobody adds circuits.' }, 400);
       const plan = cleanPlan(game, said.plan);
-      const result = plan ? cleanResult(game, plan, said.result) : null;
+      // Whoever hides a word knows it: nobody has found it yet
+      const hidden = BUILD_KINDS[game]?.kind === 'word';
+      if (hidden && plan && ![hiddenWord(plan), ...wordClues(plan)].every((w) => everydayWords().has(w))) return answer({ error: 'Only everyday words can be hidden.' }, 400);
+      const result = plan ? (hidden ? NOT_FOUND : cleanResult(game, plan, said.result)) : null;
       const way = cleanGhost(game, said.ghost);
       if (result === null || (BUILD_KINDS[game].kind === 'room' && !(way && roomIsTrue(plan, result, way)))) return answer({ error: 'A build needs a finished run.' }, 400);
       const twin = await db.prepare('SELECT id, state FROM builds WHERE game_id = ? AND plan = ?').bind(game, plan).first();
@@ -145,8 +149,8 @@ export async function onRequestPost(context) {
       if (Number(mine?.n) >= MAX_BUILDS) return answer({ error: `You can show up to ${MAX_BUILDS} builds.` }, 409);
       const fresh = randomId(8);
       await db.batch([
-        db.prepare('INSERT INTO builds (id, game_id, plan, device_id, player_name, made_at, best, best_name, ghost, first, first_ghost, finished) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?7, ?9, 1)')
-          .bind(fresh, game, plan, device, name, Date.now(), result, name, way),
+        db.prepare('INSERT INTO builds (id, game_id, plan, device_id, player_name, made_at, best, best_name, ghost, first, first_ghost, finished) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?7, ?9, ?10)')
+          .bind(fresh, game, plan, device, name, Date.now(), result, name, way, hidden ? 0 : 1),
         db.prepare('INSERT INTO build_marks (build, device_id, result) VALUES (?, ?, ?)').bind(fresh, device, result)
       ]);
       await purgeEdgeCacheUrls(env, [cacheUrl(origin, `${game}-new-0`), cacheUrl(origin, 'newest')]);
@@ -165,6 +169,10 @@ export async function onRequestPost(context) {
       const wayIsTrue = { lap: lapIsTrue, room: roomIsTrue }[BUILD_KINDS[build.game_id].kind];
       if (result === null || (wayIsTrue && !(ghost && wayIsTrue(build.plan, result, ghost)))) return answer({ error: 'That result cannot be.' }, 400);
       const first = mark?.result === null || mark?.result === undefined;
+      // A word is found once, and not by the one who hid it
+      if (BUILD_KINDS[build.game_id].kind === 'word' && (result >= NOT_FOUND || !first || build.device_id === device)) {
+        return answer({ ok: true, record: false, yours: first || build.device_id === device ? null : mark.result, best: build.best, bestBy: build.best_name, finished: Number(build.finished) });
+      }
       const record = beats(build.game_id, result, build.best);
       const better = beats(build.game_id, result, mark?.result);
       // Nothing is written for a run that changes nothing

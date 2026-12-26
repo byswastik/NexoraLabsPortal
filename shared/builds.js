@@ -1,5 +1,5 @@
 /**
- * What players build and show to everybody: roads for Touge Legends, traps for Draw & Smash, light puzzles for Prism Logic, rooms for Trick Dungeon. The fastest
+ * What players build and show to everybody: roads for Touge Legends, traps for Draw & Smash, light puzzles for Prism Logic, rooms for Trick Dungeon, hidden words for Cipher Blocks. The fastest
  * lap in the world on each circuit of Sunset Micro-Drift is kept the same way, though nobody adds circuits.
  *
  * A plan is plain numbers, so there is nothing in it to read or to run:
@@ -8,6 +8,7 @@
  *   a puzzle one row for each thing, "kind,x,y,turn,extra", with the pieces its maker solved it with among them
  *   a room   one row for each part, "part,column,row,width", on squares, 32 across and 20 down
  *   a trap   one row for each thing, "type,x,y,width,height,degrees" with ";" between them, in thousandths of the sheet
+ *   a word   "WORD;board;CLUE,CLUE": the word in the game's cipher, a number that lays the board, one or two clues
  */
 
 export const BUILD_KINDS = {
@@ -15,6 +16,7 @@ export const BUILD_KINDS = {
   'cyber-drifter-2099': { kind: 'lap', less: true, low: 300, high: 12000 },
   'glitch-dungeon': { kind: 'room', less: true, low: 50, high: 12000 },   // the time in hundredths of a second
   'laser-path': { kind: 'puzzle', less: true, low: 1, high: 15 },         // the pieces on the bench
+  'word-block': { kind: 'word', less: true, low: 1, high: 21 },           // the tries; 21 says that nobody has found it
   'draw-to-smash': { kind: 'trap', less: false, low: 0, high: 99 }        // the ink left over, in percent
 };
 export const BUILD_ID_RE = /^[A-Za-z0-9_-]{8}$/;
@@ -35,6 +37,7 @@ export function cleanPlan(game, raw) {
   if (game === 'cyber-drifter-2099') return LAP_TRACKS.includes(plan) ? plan : '';
   if (game === 'laser-path') return cleanPuzzle(plan);
   if (game === 'glitch-dungeon') return cleanRoom(plan);
+  if (game === 'word-block') return WORD_RE.test(plan) && new Set([hiddenWord(plan), ...wordClues(plan)]).size === 1 + wordClues(plan).length ? plan : '';
   if (game !== 'draw-to-smash' || plan.length > 1200) return '';
   const rows = plan.split(';');
   if (rows.length < 2 || rows.length > MAX_THINGS) return '';
@@ -49,6 +52,12 @@ export function cleanPlan(game, raw) {
   }
   return eggs ? out.join(';') : '';
 }
+
+// A hidden word. Its cipher keeps it from a passing glance, no more; the server checks that all of it is everyday words
+const WORD_RE = /^[A-Z]{4,8};\d{1,2};[A-Z]{3,8}(,[A-Z]{3,8})?$/;
+export const NOT_FOUND = 21;
+export const wordClues = (plan) => plan.split(';')[2].split(',');
+export const hiddenWord = (plan) => [...plan.split(';')[0]].map((c, i) => String.fromCharCode(65 + (c.charCodeAt(0) - 65 - (i * 7 + 3) % 26 + 26) % 26)).join('');
 
 // The parts of a room in Trick Dungeon: the width (0 when the maker chooses it), the highest and the lowest row, how many
 const ROOM_PARTS = [

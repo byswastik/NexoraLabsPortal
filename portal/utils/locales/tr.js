@@ -365,6 +365,8 @@ export default {
     "faq_trap_a": "Evet. Bölüm yapıcıyı aç, yumurtaların çevresine taş, cam, TNT ve vantilatör koy, bölümü bir kez kendin çöz. Bitiş kartındaki tek dokunuş onu herkese açar.",
     "faq_puzzle_q": "Kendi bulmacamı yapabilir miyim?",
     "faq_puzzle_a": "Evet. Bulmaca atölyesini aç, lambaları, kristalleri ve duvarları yerleştir, sonra tüm kristalleri bir kez kendin yak. Tek dokunuşla bulmaca herkese açılır.",
+    "faq_word_q": "Bir arkadaşım için kelime saklayabilir miyim?",
+    "faq_word_a": "Evet. \"Bir kelime sakla\" düğmesine bas, 4 ile 8 harfli gündelik bir İngilizce kelime ve ipucu olarak bir ya da iki kelime yaz. Oyun tahtayı onun çevresine kurar, tek dokunuşla göndereceğin bağlantı hazır olur. Ayrıca herkes için aynı olan bir günün kelimesi var.",
     "faq_room_q": "Kendi odamı yapabilir miyim?",
     "faq_room_a": "Evet. Oda atölyesini aç; çıkıntılar, dikenler, asansörler, sahte kapılar ve başka tuzaklar koy, sonra bir kez kendin kaç. Bitiş kartında tek dokunuşla oda herkese açılır.",
     "faq_live_q": "{title} oyununu bir arkadaşımla internetten canlı oynayabilir miyim?",
@@ -717,7 +719,7 @@ export default {
       "quantum-pinball": "Dört ayrı masada tilt: çarkı döndür, ördekleri devir, tapınağa mücevher götür ve kaleyi ele geçir.",
       "stickman-rope": "Bir kanyonda kancalı iple sallan, rüzgârı kullan, testerelerden kaç ve yeni pelerinler aç. Ya da aynı ekranda bir arkadaşınla yarış.",
       "water-sort": "Her tüpte tek renk kalana kadar sıvıları aktar. Hepsi çözülebilen 120 sakin bulmaca, her biri rafına bitmiş bir şişe bırakır.",
-      "word-block": "Harflerin arasında bir yol çiz ya da yaz, kelimeler kur. Her yeni kelime kitaplığında bir kitap olur ve orada kalır."
+      "word-block": "Harflerin arasında bir yol çiz ya da yaz, kelimeler kur. Her yeni kelime kitaplığında bir kitap olur ve orada kalır. Her gün herkes için aynı olan bir günün kelimesi de var."
     },
     "kinds_title": "Sana uygun oyunu bul",
     "kinds": {
@@ -785,6 +787,11 @@ export default {
         "title": "Işık bulmacası hazırla",
         "text": "Lambaları, aynaları ve kristalleri yerleştir, kendin çöz, sonra kim daha az parça kullanır gör.",
         "open": "Bulmaca yapıcıyı aç"
+      },
+      "word-block": {
+        "title": "Günün kelimesi",
+        "text": "36 harfin arasında İngilizce bir kelime gizli, herkes için aynı. Onu bul ya da bir arkadaşın için kendin sakla.",
+        "open": "Bugünün kelimesini ara"
       }
     },
     "games_count": "{count} oyun",
@@ -1735,7 +1742,7 @@ export default {
   },
   "builds": {
     "title": "Oyuncuların yaptıkları",
-    "sub": "Yollarda yarış, odalardan kaç, tuzakları ve ışık bulmacalarını çöz, diğer oyuncuların en hızlı turlarını kovala. Buradaki her şeyi önce yapan kişi geçti.",
+    "sub": "Yollarda yarış, odalardan kaç, tuzakları ve ışık bulmacalarını çöz, gizli kelimeleri bul, diğer oyuncuların en hızlı turlarını kovala. Buradaki her şey yapılabilir: önce yapan kişi başardı.",
     "order": "Sırala",
     "roads": "Yollar",
     "traps": "Tuzaklar",
@@ -1786,6 +1793,17 @@ export default {
     "next_room": "Sonraki oda",
     "next_trap": "Sonraki tuzak",
     "next_puzzle": "Sonraki bulmaca",
+    "words": "Kelimeler",
+    "make_word": "Kelime sakla",
+    "fewest": "Gizli kelimeyi olabildiğince az denemede bul. Yazdığın her kelime hangi harflerin ona ait olduğunu gösterir.",
+    "more_words": "Diğer kelimeler",
+    "word_by": "Kelime: {name}",
+    "next_word": "Sonraki kelime",
+    "tries": "{count} deneme",
+    "tries_plural": "{count} deneme",
+    "letters": "{count} harf",
+    "letters_plural": "{count} harf",
+    "unfound": "Henüz kimse bulamadı",
     "next_lap": "Sonraki pist",
     "beaten": "Geçildi",
     "lost_title": "{name} rekorunu aldı.",

@@ -10,7 +10,7 @@ import { copyText } from '../utils/clipboard.js';
 import { friendlyError } from '../utils/friendlyErrors.js';
 import { showToast } from './Toast.js';
 import { askFirst } from './AskSheet.js';
-import { HEART, KINDS, bestText, bt, buildCard, galleryOf, nameOf, resultText } from './buildCards.js';
+import { HEART, KINDS, WORDS, bestText, bt, buildCard, galleryOf, nameOf, resultText } from './buildCards.js';
 import { beatenBuild, finished, flagBuild, flaggedBuild, getBuild, isBuildId, likeBuild, likedBuild, listBuilds, myBuild, nextBuild, putUp, takeDown } from '../creator/builds.js';
 
 export class BuildBar {
@@ -111,12 +111,12 @@ export class BuildBar {
 
   /** A run on this build is over: is it the best one, or the player's own best? */
   async ran({ result, ghost }) {
-    const here = this.build, res = await finished(here.id, { result, ghost });
+    const here = this.build, res = await finished(here.id, { result, ghost, keep: this.game !== WORDS });
     if (!res.ok || this.build !== here) return; // gone on to the next one meanwhile
     Object.assign(here, { best: res.best, bestBy: res.bestBy, finished: res.finished, ...(res.record && ghost ? { ghost } : {}) });
     if (!myBuild(here.id)) QuestManager.recordBuild();
     if (res.record && !myBuild(this.build.id)) window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'RECORD' }));
-    this.line = res.record ? bt('record', { result: resultText(this.game, res.best) }) : `${bestText(this.build)} · ${bt('yours', { result: resultText(this.game, res.yours) })}`;
+    this.line = res.record ? bt('record', { result: resultText(this.game, res.best) }) : [bestText(this.build), ...(res.yours ? [bt('yours', { result: resultText(this.game, res.yours) })] : [])].join(' · '); // whoever hid a word has no result on it
     this.show();
   }
 }
