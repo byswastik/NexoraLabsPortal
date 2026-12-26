@@ -25,7 +25,7 @@ const SETTINGS = {
   red: '#d42a3c',
   black: '#1d2433'
 };
-// Of the deals from 1 to 240 all but these have been solved once, with one card at a time.
+// The deals from 1 to 240 not solved in tests
 const LEAVE_OUT = [8, 12, 16, 18, 27, 31, 57, 63, 68, 79, 81, 83, 90, 100, 113, 120, 121, 124, 128, 135, 137, 139, 140, 141, 168, 170, 186, 188, 192, 200, 205, 219, 230];
 
 // ---------- The cards ----------
@@ -52,9 +52,8 @@ function resize() {
   left = (W - cw * 7.6) / 2;
 }
 
-function newDeal() {
-  let deal = 8;
-  while (LEAVE_OUT.includes(deal)) deal = 1 + Math.floor(Math.random() * 240);
+function newDeal(press, deal = 8) {
+  while (LEAVE_OUT.includes(deal)) deal = press ? 1 + Math.floor(Math.random() * 240) : deal + 1;
   let n = deal * 7919; // the same number always gives the same deal
   const random = () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648;
   const pack = [...cards];
@@ -155,7 +154,7 @@ function beep(from, to, length) {
 // ---------- Where everything lies ----------
 const pileX = (p) => left + (p >= TABLE ? p - TABLE : p < HOME ? p : p + 1) * cw * 1.1;
 const pileY = (p) => (p >= TABLE ? 58 + ch * 1.18 : 54);
-/** Long columns lie closer together, so that they always fit on the screen. */
+/** Long columns lie closer together */
 function spot(p, i) {
   if (p < TABLE) return { x: pileX(p) + (p === WASTE ? Math.max(0, i - Math.max(0, piles[p].length - 3)) * cw * 0.25 : 0), y: pileY(p) - i * 0.1 };
   const hidden = piles[p].filter((c) => !c.up).length, down = (n) => ch * (Math.min(n, hidden) * Math.min(0.12, 0.4 / hidden) + Math.max(0, n - hidden) * 0.29);
@@ -289,7 +288,7 @@ function frame(now) {
 }
 addEventListener('resize', resize);
 resize();
-newDeal();
+newDeal(0, Math.floor(Date.now() / 864e5) * 9 % 238 + 1); // everybody's first deal of a day
 requestAnimationFrame(frame);
 </script>
 </body>

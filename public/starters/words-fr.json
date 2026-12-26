@@ -42,11 +42,11 @@
   },
   "solitaire": {
    "what": "jeu de cartes Klondike",
-   "about": "Monte les quatre couleurs de l'as au roi et descends les cartes sur la table en alternant rouge et noir. Appuie sur une carte et elle va là où elle peut, ou fais-la glisser. Chaque donne a déjà été résolue une fois, tu peux donc toutes les gagner, et annuler autant que tu veux."
+   "about": "Monte les quatre couleurs de l'as au roi et descends les cartes sur la table en alternant rouge et noir. Appuie sur une carte et elle va là où elle peut, ou fais-la glisser. Chaque donne a déjà été résolue une fois, tu peux donc toutes les gagner, et annuler autant que tu veux. La première donne du jour est la même pour tous."
   },
   "sudoku": {
    "what": "grille de chiffres, trois niveaux",
-   "about": "Remplis la grille pour que chaque ligne, colonne et carré ait les chiffres de 1 à 9 une seule fois. Chaque grille est nouvelle et a une seule solution. Prends des notes, annule, demande un indice et reviens plus tard : une grille commencée t’attend."
+   "about": "Remplis la grille pour que chaque ligne, colonne et carré ait les chiffres de 1 à 9 une seule fois. Chaque grille est nouvelle et a une seule solution. Prends des notes, annule, demande un indice et reviens plus tard : une grille commencée t’attend. La première grille du jour, celle avec l’étoile, est la même pour tous : les points se comparent."
   },
   "mole-patch": {
    "what": "démineur sans jamais deviner",

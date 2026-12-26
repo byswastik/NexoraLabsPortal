@@ -42,11 +42,11 @@
   },
   "solitaire": {
    "what": "Klondike card game",
-   "about": "Build the four suits up from ace to king, and move cards down the table in turns of red and black. Press a card and it goes where it fits, or drag it. Every deal here has been solved once, so you can win every one, and you may undo as much as you like."
+   "about": "Build the four suits up from ace to king, and move cards down the table in turns of red and black. Press a card and it goes where it fits, or drag it. Every deal here has been solved once, so you can win every one, and you may undo as much as you like. The first deal of the day is the same for everybody."
   },
   "sudoku": {
    "what": "number puzzle, three levels",
-   "about": "Fill the board so that every row, column and box has the numbers 1 to 9 once. Each puzzle is made fresh and has exactly one answer. Take notes, undo, ask for a hint, and come back later: an unfinished puzzle waits for you."
+   "about": "Fill the board so that every row, column and box has the numbers 1 to 9 once. Each puzzle is made fresh and has exactly one answer. Take notes, undo, ask for a hint, and come back later: an unfinished puzzle waits for you. The first puzzle of the day, the one with the star, is the same for everybody, so scores can be compared."
   },
   "mole-patch": {
    "what": "minesweeper that never makes you guess",

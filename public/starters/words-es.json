@@ -42,11 +42,11 @@
   },
   "solitaire": {
    "what": "solitario Klondike de cartas",
-   "about": "Sube los cuatro palos del as al rey y baja cartas en la mesa alternando rojo y negro. Pulsa una carta y va adonde encaja, o arrástrala. Cada reparto se ha resuelto ya una vez, así que todos se pueden ganar, y puedes deshacer cuanto quieras."
+   "about": "Sube los cuatro palos del as al rey y baja cartas en la mesa alternando rojo y negro. Pulsa una carta y va adonde encaja, o arrástrala. Cada reparto se ha resuelto ya una vez, así que todos se pueden ganar, y puedes deshacer cuanto quieras. El primer reparto del día es igual para todos."
   },
   "sudoku": {
    "what": "puzle de números, tres niveles",
-   "about": "Rellena el tablero para que cada fila, columna y caja tenga los números del 1 al 9 una sola vez. Cada puzle es nuevo y tiene una única solución. Toma notas, deshaz, pide una pista y vuelve luego: un puzle sin terminar te espera."
+   "about": "Rellena el tablero para que cada fila, columna y caja tenga los números del 1 al 9 una sola vez. Cada puzle es nuevo y tiene una única solución. Toma notas, deshaz, pide una pista y vuelve luego: un puzle sin terminar te espera. El primer puzle del día, el de la estrella, es igual para todos, así que los puntos se pueden comparar."
   },
   "mole-patch": {
    "what": "buscaminas sin adivinar",

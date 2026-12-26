@@ -32,12 +32,20 @@ const COLORS = { paper: '#ffffff', cross: '#eaf0fb', chosen: '#ffe08a', same: '#
 
 const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
 let W = 0, H = 0, size = 0, left = 0, top0 = 54;
-let level = 0, answer, given, mine, notes, chosen = 40, noting = false, seconds, mistakes, hints, done, glow, past;
+let level = 0, answer, given, mine, notes, chosen = 40, noting = false, seconds, mistakes, hints, done, glow, past, day;
 
 // ---------- A new puzzle ----------
+// The first puzzle of a day is the same for everybody, so that the day's scores compare. It wears a star.
+const DAY = new Date().toISOString().slice(0, 10), dayKey = () => `sudokuDay${level}`;
+let seed = 0; // 0 leaves it to chance
+const random = () => (seed ? (seed = seed * 48271 % 2147483647) / 2147483647 : Math.random());
+/** The day's puzzle is over: from now on there are others. */
+function closeDay() {
+  try { if (day) localStorage.setItem(dayKey(), DAY); } catch (e) { /* no storage */ }
+}
 const shuffle = (list) => {
   for (let i = list.length - 1; i > 0; i -= 1) {
-    const j = Math.floor(Math.random() * (i + 1));
+    const j = Math.floor(random() * (i + 1));
     [list[i], list[j]] = [list[j], list[i]];
   }
   return list;
@@ -67,6 +75,9 @@ function ways(board) {
   return sum;
 }
 function newPuzzle() {
+  day = true;
+  try { day = localStorage.getItem(dayKey()) !== DAY; } catch (e) { /* no storage */ }
+  seed = day ? Number(DAY.replaceAll('-', '')) * 3 + level : 0;
   // A full board: one that is right, with its numbers, rows and columns mixed
   const lines = () => shuffle([0, 1, 2]).flatMap((b) => shuffle([0, 1, 2]).map((n) => b * 3 + n));
   const digits = shuffle(NINE.map((n) => n + 1)), down = lines(), across = lines();
@@ -88,10 +99,10 @@ function newPuzzle() {
 }
 /** A puzzle that is not finished waits for its player. */
 function keep() {
-  try { localStorage.setItem('sudoku', done ? '' : JSON.stringify([level, answer, given, mine, notes, seconds, mistakes, hints])); } catch (e) { /* no storage */ }
+  try { localStorage.setItem('sudoku', done ? '' : JSON.stringify([level, answer, given, mine, notes, seconds, mistakes, hints, day])); } catch (e) { /* no storage */ }
 }
 function goOn() {
-  try { [level, answer, given, mine, notes, seconds, mistakes, hints] = JSON.parse(localStorage.getItem('sudoku')); } catch (e) { /* nothing kept */ }
+  try { [level, answer, given, mine, notes, seconds, mistakes, hints, day] = JSON.parse(localStorage.getItem('sudoku')); } catch (e) { /* nothing kept */ }
 }
 
 // ---------- Playing ----------
@@ -120,6 +131,7 @@ function right() {
   }
   if (mine.some((n, i) => n !== answer[i])) return;
   done = true;
+  closeDay();
   glow = glow.map((_, i) => 1 + (row(i) + col(i)) * 0.12);
   [523, 659, 784, 1047].forEach((f, n) => setTimeout(beep, n * 130, f, f, 0.3));
   const most = SETTINGS.points * (level + 1), lost = Math.floor(seconds) + mistakes * SETTINGS.lostPerMistake + hints * SETTINGS.lostPerHint;
@@ -174,7 +186,7 @@ const pencil = button('Notes', () => { noting = !noting; }, 'word');
 button('Undo', undo, 'word');
 button('Hint', hint, 'word');
 find('level').onclick = () => { level = (level + 1) % SETTINGS.levels.length; newPuzzle(); };
-find('new').onclick = newPuzzle;
+find('new').onclick = () => { closeDay(); newPuzzle(); };
 function choose(e) {
   const c = Math.floor((e.clientX - left) / size), r = Math.floor((e.clientY - top0) / size);
   if (c >= 0 && r >= 0 && c < 9 && r < 9) chosen = r * 9 + c;
@@ -255,7 +267,7 @@ function frame(now) {
   if (!done) seconds += dt;
   glow = glow.map((v) => Math.max(0, v - dt * 1.6));
   const time = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
-  find('say').textContent = done ? `Solved! ${time}` : mistakes ? `${time}  ✗ ${mistakes}` : time;
+  find('say').textContent = (day ? '★ ' : '') + (done ? `Solved! ${time}` : mistakes ? `${time}  ✗ ${mistakes}` : time);
   find('level').textContent = SETTINGS.levels[level][0];
   pencil.className = noting ? 'word on' : 'word';
   digits.forEach((b, k) => { b.disabled = mine.filter((v, i) => v === k + 1 && v === answer[i]).length === 9; }); // all nine are there

@@ -42,11 +42,11 @@
   },
   "solitaire": {
    "what": "Klondike kart oyunu",
-   "about": "Dört rengi astan papaza kadar topla, masada kartları kırmızı ve siyah sırayla diz. Bir karta bas, uyduğu yere gitsin ya da sürükle. Buradaki her el bir kez çözüldü, yani hepsi kazanılabilir ve istediğin kadar geri alabilirsin."
+   "about": "Dört rengi astan papaza kadar topla, masada kartları kırmızı ve siyah sırayla diz. Bir karta bas, uyduğu yere gitsin ya da sürükle. Buradaki her el bir kez çözüldü, yani hepsi kazanılabilir ve istediğin kadar geri alabilirsin. Günün ilk eli herkes için aynıdır."
   },
   "sudoku": {
    "what": "üç seviyeli sayı bulmacası",
-   "about": "Tahtayı her satırda, sütunda ve kutuda 1 ile 9 arası sayılar birer kez olacak şekilde doldur. Her bulmaca yenidir ve tek bir çözümü vardır. Not al, geri al, ipucu iste ve sonra dön: yarım kalan bulmaca seni bekler."
+   "about": "Tahtayı her satırda, sütunda ve kutuda 1 ile 9 arası sayılar birer kez olacak şekilde doldur. Her bulmaca yenidir ve tek bir çözümü vardır. Not al, geri al, ipucu iste ve sonra dön: yarım kalan bulmaca seni bekler. Günün ilk, yıldızlı bulmacası herkes için aynıdır, böylece puanlar karşılaştırılabilir."
   },
   "mole-patch": {
    "what": "tahmin gerektirmeyen mayın tarlası",

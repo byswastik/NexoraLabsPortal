@@ -42,11 +42,11 @@
   },
   "solitaire": {
    "what": "paciência Klondike",
-   "about": "Monte os quatro naipes do ás ao rei e desça cartas na mesa alternando vermelho e preto. Aperte uma carta e ela vai aonde cabe, ou arraste. Cada partida já foi resolvida uma vez, então dá para ganhar todas, e você pode desfazer quanto quiser."
+   "about": "Monte os quatro naipes do ás ao rei e desça cartas na mesa alternando vermelho e preto. Aperte uma carta e ela vai aonde cabe, ou arraste. Cada partida já foi resolvida uma vez, então dá para ganhar todas, e você pode desfazer quanto quiser. A primeira partida do dia é igual para todos."
   },
   "sudoku": {
    "what": "jogo de números, três níveis",
-   "about": "Preencha o tabuleiro para que cada linha, coluna e caixa tenha os números de 1 a 9 uma única vez. Cada jogo é novo e tem uma só resposta. Faça anotações, desfaça, peça uma dica e volte depois: um jogo inacabado espera por você."
+   "about": "Preencha o tabuleiro para que cada linha, coluna e caixa tenha os números de 1 a 9 uma única vez. Cada jogo é novo e tem uma só resposta. Faça anotações, desfaça, peça uma dica e volte depois: um jogo inacabado espera por você. O primeiro jogo do dia, o da estrela, é igual para todos, então dá para comparar os pontos."
   },
   "mole-patch": {
    "what": "campo minado sem adivinhação",
