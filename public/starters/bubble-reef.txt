@@ -86,7 +86,7 @@ function fly(b, dt) {
   b.x += b.vx * dt;
   b.y += b.vy * dt;
   if (b.x < R || b.x > WIDE - R) { b.vx *= -1; b.x = Math.max(R, Math.min(WIDE - R, b.x)); }
-  return b.y < R || rows.some((row, r) => row.some((color, c) => color !== null && Math.hypot(b.x - place(r, c).x, b.y - place(r, c).y) < D * 0.86));
+  return b.y < R || rows.some((row, r) => Math.abs(place(r, 0).y - b.y) < D && row.some((color, c) => color !== null && Math.hypot(b.x - place(r, c).x, b.y - place(r, c).y) < D * 0.86));
 }
 function land(b) {
   let spot = null, near = 1e9;
