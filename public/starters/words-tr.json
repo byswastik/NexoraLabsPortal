@@ -51,6 +51,22 @@
   "mole-patch": {
    "what": "tahmin gerektirmeyen mayın tarlası",
    "about": "Çimenin altında köstebekler uyuyor. Her sayı çevresindeki karelerde kaç tane olduğunu söyler. Güvenli yeri kaz, her köstebeğin üstüne bir çiçek dik. Her bahçe yalnızca düşünerek çözülür, hiç tahmin etmen gerekmez."
+  },
+  "checkers": {
+   "what": "dama, tek başına ya da arkadaşınla",
+   "about": "Taşlarını koyu karelerde ilerlet ve karşı tarafın hepsinin üstünden atla. Atlayabilen atlamak zorundadır, tahtayı geçen taş dama olur. Üç seviyede bilgisayara karşı oyna, aynı ekranı paylaşın ya da bağlantı gönderip canlı oynayın."
+  },
+  "double-up": {
+   "what": "dörde dörtlük sayı bulmacası",
+   "about": "Kaydır, bütün taşlar kaysın; aynı iki taş iki katı değerde tek taş olur. 2 ve 4 ile başla, 2048 olur mu bak. Bir oyunda üç hamleyi geri alabilirsin ve yarım kalan oyun seni bekler."
+  },
+  "bubble-reef": {
+   "what": "balon patlatma oyunu",
+   "about": "Nişan al, bırak ve aynı renkten üç balonu bir araya getir. Onlara asılı olanlar da düşer ve iki kat sayılır. Hiçbir şey patlatmayan atışlar resifi aşağı indirir, o yüzden duvardan sektirmeyi dene."
+  },
+  "tile-garden": {
+   "what": "çizilmiş taşlarla mahjong solitaire",
+   "about": "Taşları çift çift kaldır. Üstünde bir şey yoksa ve sağı ya da solu açıksa taş alınabilir. Her bahçe temizlenebilecek şekilde dizilir, beş bahçe var ve art arda hızlı çiftler daha çok sayılır."
   }
  },
  "texts": {
@@ -126,6 +142,22 @@
   "'Dig anywhere. Hold to plant a flower on a mole.'": "'İstediğin yeri kaz. Basılı tut: köstebeğin üstüne çiçek.'",
   "`Moles ${moles - flowers}`": "`Köstebek ${moles - flowers}`",
   "'Flower'": "'Çiçek'",
-  "'Dig'": "'Kaz'"
+  "'Dig'": "'Kaz'",
+  "'Jump over every piece of the other side. Who can jump, must.'": "'Karşı tarafın bütün taşlarının üstünden atla. Atlayabilen atlar.'",
+  "'You lose'": "'Kaybettin'",
+  "'Red wins!'": "'Kırmızı kazandı!'",
+  "'White wins!'": "'Beyaz kazandı!'",
+  "'A draw'": "'Berabere'",
+  ">Two on this screen<": ">Bu ekranda iki kişi<",
+  "'Your turn'": "'Sıra sende'",
+  "'Wait'": "'Bekle'",
+  "'No move left'": "'Hamle kalmadı'",
+  "'You made it!'": "'Başardın!'",
+  "'Aim, let go, and bring three of one color together'": "'Nişan al, bırak, aynı renkten üçünü birleştir'",
+  ">Hint<": ">İpucu<",
+  ">Shuffle<": ">Karıştır<",
+  "'Garden cleared!'": "'Bahçe temizlendi!'",
+  "'No pair left. Shuffle!'": "'Çift kalmadı. Karıştır!'",
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Kolay', 2], ['Orta', 4], ['Zor', 6]]"
  }
 }

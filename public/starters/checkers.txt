@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Checkers</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #3c2c22; color: #fff; font: 17px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #say { position: absolute; top: 14px; width: 100%; text-align: center; }
+  #menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; background: #1b120ecc; }
+  #menu[hidden] { display: none; }
+  h1 { margin: 0; }
+  p { max-width: 320px; margin: 0 0 6px; }
+  button { min-width: 230px; padding: 13px 24px; border: 0; border-radius: 14px; background: #6b5140; color: #fff; font: inherit; cursor: pointer; }
+  button.main { background: #ffd24a; color: #2b1f18; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="say" aria-live="polite"></div>
+<div id="menu"><h1 id="title"></h1><p id="words"></p><button id="one" class="main"></button><button id="level"></button><button id="here">Two on this screen</button><button id="two"></button></div>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Checkers',
+  hint: 'Jump over every piece of the other side. Who can jump, must.',
+  levels: [['Easy', 2], ['Medium', 4], ['Hard', 6]], // name, and how many moves the computer looks ahead
+  points: 100, // for a win, times 1, 2 or 3 for the level
+  think: 0.5 // seconds before the computer moves
+};
+const RESULT = [['You win!', 'You lose'], ['Red wins!', 'White wins!']];
+const COLORS = { light: '#f0d9b0', dark: '#9c6a42', mine: ['#e8453c', '#a92a25'], theirs: ['#f7f1e6', '#c3b59c'], mark: '#ffd24a' };
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+
+// ---------- The rules ----------
+// 64 squares. 1 is a piece at the bottom and 2 its king, -1 and -2 are those at the top.
+const START = () => Array.from({ length: 64 }, (_, i) => ((i + (i >> 3)) % 2 === 0 ? 0 : i < 24 ? -1 : i > 39 ? 1 : 0));
+const square = (x, y) => (x < 0 || y < 0 || x > 7 || y > 7 ? -1 : y * 8 + x);
+const ways = (piece) => (Math.abs(piece) === 2 ? [[-1, -1], [1, -1], [-1, 1], [1, 1]] : [[-1, -piece], [1, -piece]]);
+
+/** All jumps from a square */
+function jumps(board, from, piece, path = [from], taken = []) {
+  const x = from % 8, y = from >> 3, found = [];
+  for (const [dx, dy] of ways(piece)) {
+    const over = square(x + dx, y + dy), to = square(x + 2 * dx, y + 2 * dy);
+    if (to < 0 || board[over] * piece >= 0 || taken.includes(over) || (board[to] && to !== path[0])) continue;
+    const next = { path: [...path, to], taken: [...taken, over] };
+    const more = Math.abs(piece) === 1 && (to >> 3) % 7 === 0 ? [] : jumps(board, to, piece, next.path, next.taken); // a new king stops
+    found.push(...(more.length ? more : [next]));
+  }
+  return found;
+}
+function movesOf(board, side) {
+  const own = [...board.keys()].filter((i) => board[i] * side > 0), far = own.flatMap((i) => jumps(board, i, board[i]));
+  if (far.length) return far;
+  return own.flatMap((i) => ways(board[i]).map(([dx, dy]) => ({ path: [i, square(i % 8 + dx, (i >> 3) + dy)], taken: [] })))
+    .filter(({ path: [, to] }) => to >= 0 && !board[to]);
+}
+function after(board, { path, taken }) {
+  const next = [...board], to = path[path.length - 1], piece = next[path[0]];
+  next[path[0]] = 0;
+  for (const i of taken) next[i] = 0;
+  next[to] = Math.abs(piece) === 1 && to >> 3 === (piece > 0 ? 0 : 7) ? piece * 2 : piece;
+  return next;
+}
+
+// ---------- The computer ----------
+function worth(board, side) {
+  // A king counts for almost two
+  return side * board.reduce((sum, p, i) => sum + (Math.abs(p) === 2 ? p * 90 : p * (100 + 3 * (p > 0 ? 7 - (i >> 3) : i >> 3))), 0);
+}
+function look(board, side, deep, low, high) {
+  const moves = movesOf(board, side);
+  if (!moves.length) return -9000 - deep;
+  if (deep <= 0 && !moves[0].taken.length) return worth(board, side);
+  for (const m of moves) {
+    low = Math.max(low, -look(after(board, m), -side, deep - 1, -high, -low));
+    if (low >= high) break;
+  }
+  return low;
+}
+function choose() {
+  const rated = options.map((move) => ({ move, n: -look(after(board, move), -turn, SETTINGS.levels[level][1], -99999, 99999) + Math.random() * 8 }));
+  return rated.sort((a, b) => b.n - a.n)[0].move;
+}
+
+// ---------- The match ----------
+let board = START(), turn = 1, mode = 'menu', against = 'computer', level = 0, points = 0; // or 'here', or 'friend'
+let path = [], options = [], gliding = null, cursor = -1, waitFor = 0, quiet = 0, coming = '', seat = 1, names = [];
+const mayMove = () => mode === 'play' && !gliding && (against === 'here' || turn === 1);
+
+function begin(first) {
+  board = START();
+  turn = first;
+  mode = 'play';
+  path = [];
+  quiet = 0;
+  find('menu').hidden = true;
+  next();
+}
+function next() {
+  options = movesOf(board, turn);
+  if (!options.length) return over(-turn);
+  if (quiet > 79) return over(0); // nothing taken for long
+  if (against === 'computer' && turn < 0) waitFor = SETTINGS.think;
+}
+function press(i) {
+  if (!mayMove()) return;
+  if (options.some((m) => m.path[0] === i)) { path = [i]; return beep(420, 460, 0.05); }
+  const fits = options.filter((m) => path.length && [...path, i].every((s, k) => m.path[k] === s));
+  if (!fits.length) return beep(170, 130, 0.08);
+  path = [...path, i];
+  const whole = fits.find((m) => m.path.length === path.length);
+  if (!whole) return beep(500, 600, 0.06);
+  if (against === 'friend') live.send({ move: path });
+  play(whole);
+}
+function play(move) {
+  path = [];
+  gliding = { move, piece: board[move.path[0]], at: 0 };
+}
+function landed() {
+  board = after(board, gliding.move);
+  quiet = gliding.move.taken.length ? 0 : quiet + 1;
+  gliding = null;
+  turn = -turn;
+  next();
+}
+function over(winner) {
+  if (against === 'computer') window.NexoraCartridge?.reportScore(points = winner > 0 ? points + SETTINGS.points * (level + 1) : 0);
+  beep(500, winner < 0 ? 200 : 1000, 0.5);
+  show(winner ? RESULT[Number(against === 'here')][Number(winner < 0)] : 'A draw', '');
+}
+
+// ---------- A friend on another device ----------
+const live = window.NexoraCartridge?.live;
+if (live) {
+  live.on('start', (match) => {
+    against = 'friend';
+    names = match.names;
+    seat = match.player;
+    begin(match.seed % 2 === seat ? 1 : -1);
+  });
+  live.on('message', ({ move }) => { coming = move.map((i) => 63 - i).join(); });
+  live.on('end', () => { against = 'computer'; show(SETTINGS.name, 'Your friend is gone.'); });
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- The menu, fingers and keys ----------
+function show(title, words) {
+  const friend = against === 'friend';
+  mode = 'menu';
+  find('menu').hidden = false;
+  find('title').textContent = title;
+  find('words').textContent = words;
+  find('one').textContent = friend ? 'Play again' : 'Play the computer';
+  find('level').textContent = SETTINGS.levels[level][0];
+  find('two').textContent = friend ? 'Leave' : 'Play a friend online';
+  find('level').hidden = find('here').hidden = friend;
+  find('two').hidden = !live;
+  find('one').focus({ preventScroll: true });
+}
+function local(how) {
+  against = how;
+  begin(1);
+}
+find('one').onclick = () => (against === 'friend' ? live.rematch() : local('computer'));
+find('here').onclick = () => local('here');
+find('two').onclick = () => (against === 'friend' ? live.leave() : live.invite());
+find('level').onclick = () => { level = (level + 1) % 3; show(SETTINGS.name, SETTINGS.hint); };
+const at = (e) => square(Math.floor((e.clientX - left) / size), Math.floor((e.clientY - top0) / size));
+canvas.addEventListener('pointerdown', (e) => press(at(e)));
+canvas.addEventListener('pointermove', (e) => { cursor = at(e); });
+addEventListener('keydown', (e) => {
+  const step = mode === 'play' && { ArrowLeft: 63, ArrowRight: 1, ArrowUp: 56, ArrowDown: 8 }[e.code];
+  if (step) cursor = (cursor + step + (cursor < 0)) % 64;
+  else if (mode === 'play' && /Enter|Space/.test(e.code)) press(cursor);
+  else return;
+  e.preventDefault();
+});
+
+// ---------- Drawing ----------
+let W = 0, H = 0, size = 0, left = 0, top0 = 0;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  size = Math.min(W - 24, H - 72, 720) / 8;
+  left = (W - size * 8) / 2;
+  top0 = 48 + (H - 60 - size * 8) / 2;
+}
+function dot(x, y, r, color, line) {
+  g.fillStyle = g.strokeStyle = color;
+  g.lineWidth = line;
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  if (line) g.stroke(); else g.fill();
+}
+function drawPiece(x, y, piece, big = 1) {
+  const r = size * 0.4 * big, [light, dark] = (piece > 0) === (seat === 1 || against !== 'friend') ? COLORS.mine : COLORS.theirs;
+  dot(x, y + r * 0.1, r, dark);
+  dot(x, y, r, light);
+  dot(x, y, r * 0.72, dark, r * 0.08);
+  if (Math.abs(piece) !== 2) return;
+  g.fillStyle = '#e2a000'; // a crown
+  g.beginPath();
+  [[-0.5, 0.35], [-0.6, -0.3], [-0.25, 0], [0, -0.45], [0.25, 0], [0.6, -0.3], [0.5, 0.35]].forEach(([a, b]) => g.lineTo(x + a * r, y + b * r));
+  g.fill();
+}
+const middle = (i) => [left + (i % 8 + 0.5) * size, top0 + ((i >> 3) + 0.5) * size];
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = '#5d3b24';
+  g.fillRect(left - 9, top0 - 9, size * 8 + 18, size * 8 + 18);
+  const can = mayMove() ? options.filter((m) => path.every((s, k) => m.path[k] === s)).map((m) => m.path[path.length]) : [];
+  for (let i = 0; i < 64; i += 1) {
+    const [x, y] = middle(i);
+    g.fillStyle = (i + (i >> 3)) % 2 ? COLORS.dark : COLORS.light;
+    g.fillRect(x - size / 2, y - size / 2, size + 0.5, size + 0.5);
+    const from = gliding?.move.path[0];
+    if (board[i] && i !== from && i !== path[0]) drawPiece(x, y, board[i]);
+    if (can.includes(i)) dot(x, y, path.length ? size * 0.13 : size * 0.45, COLORS.mark, path.length ? 0 : size * 0.05);
+    if (i === cursor && mayMove()) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(x - size / 2 + 2, y - size / 2 + 2, size - 4, size - 4); }
+  }
+  if (path.length) drawPiece(...middle(path[path.length - 1]), board[path[0]], 1.12);
+  if (!gliding) return;
+  const { move, piece, at } = gliding, k = Math.min(Math.floor(at), move.path.length - 2), part = at - k;
+  const [x, y] = middle(move.path[k]), [x2, y2] = middle(move.path[k + 1]);
+  drawPiece(x + (x2 - x) * part, y + (y2 - y) * part, piece, 1.12);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  if (waitFor > 0 && (waitFor -= dt) <= 0 && mode === 'play') play(choose());
+  const sent = turn < 0 && !gliding && options.find((m) => m.path.join() === coming);
+  if (sent) { coming = ''; play(sent); }
+  if (gliding) {
+    const { move } = gliding, was = Math.floor(gliding.at);
+    gliding.at = Math.min(move.path.length - 1, gliding.at + dt * (move.taken.length ? 3 : 5));
+    if (Math.floor(gliding.at) > was) {
+      if (move.taken.length) board[move.taken[was]] = 0;
+      beep(move.taken.length ? 620 : 300, 240, 0.12);
+    }
+    if (gliding.at >= move.path.length - 1) landed();
+  }
+  find('say').textContent = mode !== 'play' || against === 'here' ? '' : turn > 0 ? 'Your turn' : against === 'friend' ? names[1 - seat] : 'Wait';
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+show(SETTINGS.name, SETTINGS.hint);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

@@ -51,6 +51,22 @@
   "mole-patch": {
    "what": "minesweeper that never makes you guess",
    "about": "Moles sleep under the grass. Each number says how many are in the squares around it. Dig where it is safe and plant a flower on every mole. Each patch can be solved by thinking alone, so you never have to guess."
+  },
+  "checkers": {
+   "what": "checkers, alone or with a friend",
+   "about": "Move your pieces along the dark squares and jump over all of the other side. Who can jump, must, and a piece that crosses the board becomes a king. Play the computer on three levels, share one screen, or send a link and play a friend live."
+  },
+  "double-up": {
+   "what": "number puzzle on four by four",
+   "about": "Swipe, and all the tiles slide; two that are alike become one of twice the value. Start with 2 and 4 and see if you reach 2048. You may take back three moves in a game, and an open game waits for you."
+  },
+  "bubble-reef": {
+   "what": "bubble shooter",
+   "about": "Aim, let go, and bring three bubbles of one color together. Whatever hangs on them falls off too and counts double. Shots that pop nothing let the reef come down, so look for the bank shot off the wall."
+  },
+  "tile-garden": {
+   "what": "mahjong solitaire with drawn tiles",
+   "about": "Take the tiles away in pairs. A tile may go when nothing lies on it and its left or its right side is open. Every garden is laid so that it can be cleared, there are five of them, and quick pairs in a row count more."
   }
  }
 }

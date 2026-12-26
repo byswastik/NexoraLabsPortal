@@ -51,6 +51,22 @@
   "mole-patch": {
    "what": "Minesweeper ganz ohne Raten",
    "about": "Unter dem Gras schlafen Maulwürfe. Jede Zahl sagt, wie viele in den Feldern ringsum liegen. Grab, wo es sicher ist, und pflanz auf jeden Maulwurf eine Blume. Jedes Beet lässt sich allein durch Nachdenken lösen, raten musst du nie."
+  },
+  "checkers": {
+   "what": "Dame, allein oder zu zweit",
+   "about": "Zieh deine Steine über die dunklen Felder und spring über alle der anderen Seite. Wer springen kann, muss, und ein Stein, der das Brett überquert, wird zur Dame. Spiel in drei Stufen gegen den Computer, zu zweit an einem Bildschirm oder live über einen Link."
+  },
+  "double-up": {
+   "what": "Zahlenpuzzle auf vier mal vier",
+   "about": "Wisch, und alle Steine rutschen; zwei gleiche werden zu einem mit dem doppelten Wert. Fang mit 2 und 4 an und schau, ob du bis 2048 kommst. Drei Züge pro Spiel darfst du zurücknehmen, und ein offenes Spiel wartet auf dich."
+  },
+  "bubble-reef": {
+   "what": "Bubble-Shooter",
+   "about": "Ziel, lass los und bring drei Blasen einer Farbe zusammen. Was an ihnen hängt, fällt mit herunter und zählt doppelt. Schüsse, die nichts platzen lassen, holen das Riff näher heran, also such den Abpraller an der Wand."
+  },
+  "tile-garden": {
+   "what": "Mahjong-Solitaire mit gezeichneten Steinen",
+   "about": "Nimm die Steine paarweise weg. Ein Stein darf gehen, wenn nichts auf ihm liegt und seine linke oder rechte Seite frei ist. Jeder Garten lässt sich räumen, es gibt fünf, und schnelle Paare hintereinander zählen mehr."
   }
  },
  "texts": {
@@ -126,6 +142,22 @@
   "'Dig anywhere. Hold to plant a flower on a mole.'": "'Grab irgendwo. Halten pflanzt eine Blume auf einen Maulwurf.'",
   "`Moles ${moles - flowers}`": "`Maulwürfe ${moles - flowers}`",
   "'Flower'": "'Blume'",
-  "'Dig'": "'Graben'"
+  "'Dig'": "'Graben'",
+  "'Jump over every piece of the other side. Who can jump, must.'": "'Spring über alle Steine der anderen Seite. Wer springen kann, muss.'",
+  "'You lose'": "'Verloren'",
+  "'Red wins!'": "'Rot gewinnt!'",
+  "'White wins!'": "'Weiß gewinnt!'",
+  "'A draw'": "'Unentschieden'",
+  ">Two on this screen<": ">Zu zweit an diesem Bildschirm<",
+  "'Your turn'": "'Du bist dran'",
+  "'Wait'": "'Warte'",
+  "'No move left'": "'Kein Zug mehr'",
+  "'You made it!'": "'Geschafft!'",
+  "'Aim, let go, and bring three of one color together'": "'Zielen, loslassen, drei von einer Farbe zusammenbringen'",
+  ">Hint<": ">Tipp<",
+  ">Shuffle<": ">Mischen<",
+  "'Garden cleared!'": "'Garten geräumt!'",
+  "'No pair left. Shuffle!'": "'Kein Paar mehr. Mischen!'",
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Leicht', 2], ['Mittel', 4], ['Schwer', 6]]"
  }
 }

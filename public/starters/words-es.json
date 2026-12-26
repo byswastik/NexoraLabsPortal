@@ -51,6 +51,22 @@
   "mole-patch": {
    "what": "buscaminas sin adivinar",
    "about": "Los topos duermen bajo la hierba. Cada número dice cuántos hay en las casillas de alrededor. Cava donde es seguro y planta una flor sobre cada topo. Todos los jardines se resuelven solo pensando, nunca tienes que adivinar."
+  },
+  "checkers": {
+   "what": "damas, a solas o con alguien",
+   "about": "Mueve tus fichas por las casillas oscuras y salta sobre todas las del otro lado. Quien puede saltar, debe hacerlo, y la ficha que cruza el tablero se convierte en dama. Juega contra la máquina en tres niveles, compartid pantalla o envía un enlace y jugad en directo."
+  },
+  "double-up": {
+   "what": "puzle de números de cuatro por cuatro",
+   "about": "Desliza y todas las fichas se mueven; dos iguales se vuelven una del doble. Empieza con 2 y 4 y mira si llegas a 2048. Puedes deshacer tres jugadas por partida, y una partida abierta te espera."
+  },
+  "bubble-reef": {
+   "what": "disparador de burbujas",
+   "about": "Apunta, suelta y junta tres burbujas del mismo color. Lo que cuelga de ellas también cae y cuenta doble. Los tiros que no revientan nada hacen bajar el arrecife, así que busca el rebote en la pared."
+  },
+  "tile-garden": {
+   "what": "solitario mahjong con fichas dibujadas",
+   "about": "Quita las fichas por parejas. Una ficha puede salir si no tiene nada encima y su lado izquierdo o derecho está libre. Cada jardín se puede despejar, hay cinco, y las parejas rápidas seguidas valen más."
   }
  },
  "texts": {
@@ -126,6 +142,22 @@
   "'Dig anywhere. Hold to plant a flower on a mole.'": "'Cava donde quieras. Mantén pulsado para plantar una flor sobre un topo.'",
   "`Moles ${moles - flowers}`": "`Topos ${moles - flowers}`",
   "'Flower'": "'Flor'",
-  "'Dig'": "'Cavar'"
+  "'Dig'": "'Cavar'",
+  "'Jump over every piece of the other side. Who can jump, must.'": "'Salta sobre todas las fichas del otro lado. Quien puede saltar, debe.'",
+  "'You lose'": "'Has perdido'",
+  "'Red wins!'": "'¡Ganan las rojas!'",
+  "'White wins!'": "'¡Ganan las blancas!'",
+  "'A draw'": "'Empate'",
+  ">Two on this screen<": ">Dos en esta pantalla<",
+  "'Your turn'": "'Te toca'",
+  "'Wait'": "'Espera'",
+  "'No move left'": "'No quedan jugadas'",
+  "'You made it!'": "'¡Lo lograste!'",
+  "'Aim, let go, and bring three of one color together'": "'Apunta, suelta y junta tres del mismo color'",
+  ">Hint<": ">Pista<",
+  ">Shuffle<": ">Mezclar<",
+  "'Garden cleared!'": "'¡Jardín despejado!'",
+  "'No pair left. Shuffle!'": "'No quedan parejas. ¡Mezcla!'",
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Fácil', 2], ['Medio', 4], ['Difícil', 6]]"
  }
 }

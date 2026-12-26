@@ -67,7 +67,7 @@ console.log('\nThe small games are found by what they are:');
 assert.deepEqual(SMALL_GAMES.map((g) => [g.id, g.title]).sort(), STARTERS.map((s) => [`starter-${s.id}`, s.title]).sort());
 assert.deepEqual([playPath('starter-pairs'), playPath('neon-chess')], ['/mini/pairs', '/game/neon-chess']);
 for (const [query, id] of Object.entries({
-  memory: 'pairs', 'memory game': 'pairs', 'card game': 'solitaire', minesweeper: 'mole-patch', sudoku: 'sudoku', snake: 'garden-snake', 'air hockey': 'puck-duel', 'four in a row': 'four-in-line', '4 in a row': 'four-in-line', 'vier gewinnt': 'four-in-line',
+  memory: 'pairs', 'memory game': 'pairs', 'card game': 'solitaire', minesweeper: 'mole-patch', sudoku: 'sudoku', snake: 'garden-snake', checkers: 'checkers', damas: 'checkers', 2048: 'double-up', 'bubble shooter': 'bubble-reef', mahjong: 'tile-garden', '上海': 'tile-garden', 'air hockey': 'puck-duel', 'four in a row': 'four-in-line', '4 in a row': 'four-in-line', 'vier gewinnt': 'four-in-line',
   'brick breaker': 'brick-pop', 'endless runner': 'roof-runner', labyrinth: 'marble-tray', laberinto: 'marble-tray', 'paper airplane': 'paper-plane', bird: 'cave-bat',
   buscaminas: 'mole-patch', 'campo minado': 'mole-patch', '数独': 'sudoku', 'ソリティア': 'solitaire', 'साँप': 'garden-snake', yilan: 'garden-snake', 'ताश': 'solitaire',
   '神経衰弱': 'pairs', 'ブロック崩し': 'brick-pop', 'ذاكرة': 'pairs', 'casse briques': 'brick-pop', hafiza: 'pairs', 'कंचा': 'marble-tray', 'कार्ड वाला गेम': 'pairs'

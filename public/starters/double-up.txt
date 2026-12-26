@@ -1,0 +1,224 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Double Up</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #2b2350; color: #fff; font: 700 17px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; }
+  button { min-width: 76px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #46398a; color: #fff; font: inherit; cursor: pointer; }
+  button:disabled { opacity: 0.4; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<header><button id="undo"></button><span id="say" aria-live="polite"></span><button id="new"></button></header>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  size: 4, // squares in a row
+  goal: 2048, // the tile that wins; you may go on after it
+  fours: 0.1, // how often a new tile is a 4 instead of a 2
+  undos: 3 // in one game
+};
+const WORDS = { undo: 'Undo', again: 'New game', stuck: 'No move left', won: 'You made it!' };
+// The color of 2, 4, 8 and so on
+const COLORS = ['#5b6cf0', '#3f8df2', '#22a8d8', '#17b39a', '#3fb950', '#96b81f', '#e0a800', '#f0882a', '#ee5f3c', '#e63f66', '#d83ab0', '#a44bea', '#ffffff'];
+
+const N = SETTINGS.size, find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, cell = 0, left = 0, top0 = 0;
+let tiles = [], score = 0, best = 0, undos = 0, past = [], won = false, stuck = false, sparks = [];
+// A tile: its value, where it goes (x, y), where it is right now (px, py), and how old it is
+
+// ---------- The rules ----------
+const at = (x, y) => tiles.find((t) => !t.gone && t.x === x && t.y === y);
+function add(value, x, y) {
+  tiles.push({ value, x, y, px: x, py: y, age: 0, gone: false });
+}
+function addAnywhere() {
+  const free = [];
+  for (let i = 0; i < N * N; i += 1) if (!at(i % N, Math.floor(i / N))) free.push(i);
+  const i = free[Math.floor(Math.random() * free.length)];
+  add(Math.random() < SETTINGS.fours ? 4 : 2, i % N, Math.floor(i / N));
+}
+function newGame() {
+  tiles = [];
+  score = 0;
+  undos = SETTINGS.undos;
+  past = [];
+  won = stuck = false;
+  addAnywhere();
+  addAnywhere();
+  keep();
+}
+const picture = () => ({ score, tiles: tiles.filter((t) => !t.gone).map((t) => [t.value, t.x, t.y]) });
+function put(p) {
+  score = p.score;
+  tiles = [];
+  p.tiles.forEach((t) => add(...t));
+}
+
+/** Every tile slides as far as it can; two that are alike and meet become one, once in a move. */
+function slide(dx, dy) {
+  if (stuck) return;
+  const before = picture(), row = [...Array(N).keys()], far = dx + dy > 0 ? [...row].reverse() : row;
+  let moved = false, most = 0;
+  for (const line of row) {
+    let to = 0, last = null;
+    for (const k of far) {
+      const t = dx ? at(k, line) : at(line, k);
+      if (!t) continue;
+      if (last && last.value === t.value) {
+        t.gone = true; // it glides under the other one, which doubles when it is there
+        t.into = last;
+        last.twice = true;
+        most = Math.max(most, last.value * 2);
+        score += last.value * 2;
+        [t.x, t.y] = [last.x, last.y];
+        last = null;
+        moved = true;
+        continue;
+      }
+      const place = far[to];
+      to += 1;
+      if ((dx ? t.x : t.y) !== place) moved = true;
+      if (dx) t.x = place; else t.y = place;
+      last = t;
+    }
+  }
+  if (!moved) return;
+  for (const t of tiles) if (t.twice) { t.twice = false; t.value *= 2; t.shown = t.value / 2; t.age = 0.1; }
+  past = [...past.slice(1 - SETTINGS.undos), before];
+  addAnywhere();
+  if (most) beep(200 + Math.log2(most) * 60, 300 + Math.log2(most) * 90, 0.12); else beep(180, 150, 0.05);
+  if (most >= SETTINGS.goal && !won) {
+    won = true;
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(beep, i * 130, f, f, 0.3));
+  }
+  stuck = tiles.filter((t) => !t.gone).length === N * N && !tiles.some((t) => !t.gone && [at(t.x + 1, t.y), at(t.x, t.y + 1)].some((o) => o && o.value === t.value));
+  if (stuck) beep(300, 90, 0.5);
+  if (score > best) best = score;
+  window.NexoraCartridge?.reportScore(score);
+  keep();
+}
+function undo() {
+  if (!undos || !past.length) return;
+  undos -= 1;
+  stuck = false;
+  put(past.pop());
+  beep(300, 220, 0.1);
+  keep();
+}
+/** The game waits for its player, also when the page is closed. */
+function keep() {
+  try { localStorage.setItem('doubleUp', JSON.stringify({ ...picture(), best, undos, won })); } catch (e) { /* no storage */ }
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- Fingers and keys ----------
+let finger = null;
+canvas.addEventListener('pointerdown', (e) => { finger = { x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', (e) => {
+  if (!finger) return;
+  const x = e.clientX - finger.x, y = e.clientY - finger.y;
+  if (Math.hypot(x, y) < 28) return;
+  finger = null; // one move for one swipe
+  if (Math.abs(x) > Math.abs(y)) slide(Math.sign(x), 0); else slide(0, Math.sign(y));
+});
+addEventListener('pointerup', () => { finger = null; });
+const KEYS = { ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, -1], KeyW: [0, -1], ArrowDown: [0, 1], KeyS: [0, 1] };
+addEventListener('keydown', (e) => {
+  if (KEYS[e.code]) slide(...KEYS[e.code]); else if (e.code === 'KeyU') undo(); else return;
+  e.preventDefault();
+});
+find('undo').onclick = undo;
+find('new').onclick = newGame;
+
+// ---------- Drawing ----------
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  cell = Math.min(W - 24, H - 74, 600) / N;
+  left = (W - cell * N) / 2;
+  top0 = 56 + (H - 66 - cell * N) / 2;
+}
+function box(x, y, size, color) {
+  const r = size * 0.16;
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + size, y, x + size, y + size, r);
+  g.arcTo(x + size, y + size, x, y + size, r);
+  g.arcTo(x, y + size, x, y, r);
+  g.arcTo(x, y, x + size, y, r);
+  g.fill();
+}
+function drawTile(t) {
+  const value = t.age < 0.1 && t.shown ? t.shown : t.value, power = Math.min(COLORS.length, Math.log2(value));
+  const big = t.shown ? 1 + Math.max(0, 0.16 - Math.abs(t.age - 0.2) * 1.6) : Math.min(1, Math.max(0, (t.age - 0.06) * 8)); // a new one grows, a doubled one hops
+  if (big <= 0) return;
+  const size = cell * 0.9 * big, x = left + (t.px + 0.5) * cell - size / 2, y = top0 + (t.py + 0.5) * cell - size / 2;
+  box(x, y + size * 0.05, size, '#0004');
+  box(x, y, size, COLORS[power - 1]);
+  g.fillStyle = power === COLORS.length ? '#2b2350' : '#fff';
+  g.font = `800 ${size * [0.5, 0.5, 0.42, 0.33, 0.27, 0.22][String(value).length - 1]}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  g.fillText(value, x + size / 2, y + size * 0.53);
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  for (let i = 0; i < N * N; i += 1) box(left + (i % N + 0.05) * cell, top0 + (Math.floor(i / N) + 0.05) * cell, cell * 0.9, '#3a3068');
+  [...tiles].sort((a, b) => b.gone - a.gone).forEach(drawTile);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016), k = 1 - Math.exp(-dt * 26);
+  last = now;
+  for (const t of tiles) {
+    t.px += (t.x - t.px) * k;
+    t.py += (t.y - t.py) * k;
+    t.age += dt;
+  }
+  tiles = tiles.filter((t) => !t.gone || Math.hypot(t.x - t.px, t.y - t.py) > 0.08);
+  find('say').textContent = stuck ? `${WORDS.stuck}: ${score}` : won && score === best ? `${WORDS.won} ${score}` : score < best ? `${score} / ${best}` : score;
+  find('undo').textContent = `${WORDS.undo} ${undos}`;
+  find('undo').disabled = !undos || !past.length;
+  find('new').textContent = WORDS.again;
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+try {
+  const kept = JSON.parse(localStorage.getItem('doubleUp'));
+  ({ best, undos, won } = kept);
+  put(kept);
+} catch (e) { /* the first time */ }
+if (!tiles.length) newGame();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

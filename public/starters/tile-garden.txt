@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tile Garden</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1f5a56; color: #fff; font: 700 16px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; }
+  button { min-width: 84px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #123f3c; color: #fff; font: inherit; cursor: pointer; }
+  button.on { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<header><button id="hint">Hint</button><span id="say" aria-live="polite"></span><button id="mix">Shuffle</button></header>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  // Every layout is a pile of layers from the ground up: columns, rows, and how much is cut off at the corners
+  layouts: [
+    [[6, 4, 0], [4, 2, 0]],
+    [[8, 5, 1], [6, 3, 0], [2, 1, 0]],
+    [[8, 6, 0], [6, 4, 1], [4, 2, 0]],
+    [[10, 6, 2], [8, 4, 1], [6, 2, 0], [2, 1, 0]],
+    [[10, 7, 1], [8, 5, 1], [6, 3, 0], [4, 1, 0]]
+  ],
+  pair: 20, // points, and 5 more for each pair that follows within four seconds
+  cleared: 200, // times the number of the garden
+  hintCosts: 30,
+  shuffleCosts: 60
+};
+const RED = '#cf3340', GREEN = '#1f8a4c', BLUE = '#2358b8', GOLD = '#d98a00';
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, size = 0, left = 0, top0 = 0;
+let level = 0, tiles = [], chosen = null, score = 0, streak = 0, since = 9, stuck = false, done = 0, shown = [], cursor = null;
+
+// ---------- The garden ----------
+/** Tiles lie on half squares, so that the layers above can sit between those below. On an upright screen the garden stands upright. */
+function build() {
+  const upright = H > W;
+  tiles = SETTINGS.layouts[level % SETTINGS.layouts.length].flatMap(([a, b, cut], z) => {
+    const list = [];
+    for (let x = 0; x < a; x += 1) for (let y = 0; y < b; y += 1) {
+      if (Math.min(x, a - 1 - x) + Math.min(y, b - 1 - y) < cut) continue;
+      const px = x - (a - 1) / 2, py = y - (b - 1) / 2;
+      list.push(upright ? { x: py, y: px, z } : { x: px, y: py, z });
+    }
+    return list;
+  });
+  if (tiles.length % 2) tiles.splice(tiles.findIndex((t) => t.z === 0), 1);
+  lay();
+  resize();
+}
+const touch = (a, b) => Math.abs(a.x - b.x) < 0.9 && Math.abs(a.y - b.y) < 0.9;
+/** A tile may go when nothing lies on it and its left or its right side is open. */
+function isFree(t, all) {
+  if (all.some((o) => o.z > t.z && touch(o, t))) return false;
+  const beside = (way) => all.some((o) => o !== t && o.z === t.z && Math.abs(o.y - t.y) < 0.9 && Math.abs(o.x - t.x - way) < 0.6);
+  return !beside(-1) || !beside(1);
+}
+/** Gives out the pictures the way somebody would take them off again, so there is always a way through. */
+function lay() {
+  for (;;) {
+    const all = tiles.filter((t) => !t.gone);
+    let bag = [], fine = true;
+    while (all.length) {
+      const free = all.filter((t) => isFree(t, all));
+      if (free.length < 2) { fine = false; break; }
+      if (!bag.length) bag = [...Array(27).keys()].sort(() => Math.random() - 0.5);
+      const face = bag.pop();
+      for (let n = 0; n < 2; n += 1) {
+        const t = free.splice(Math.floor(Math.random() * free.length), 1)[0];
+        t.face = face;
+        all.splice(all.indexOf(t), 1);
+      }
+    }
+    if (fine) return;
+  }
+}
+const pairs = () => {
+  const all = tiles.filter((t) => !t.gone), free = all.filter((t) => isFree(t, all));
+  return free.flatMap((a, i) => free.slice(i + 1).filter((b) => b.face === a.face).map((b) => [a, b]));
+};
+
+// ---------- Playing ----------
+function press(t) {
+  if (stuck || done) return;
+  shown = [];
+  if (!isFree(t, tiles.filter((o) => !o.gone))) { t.shake = 0.3; chosen = null; return beep(170, 130, 0.1); }
+  if (!chosen || chosen === t || chosen.face !== t.face) {
+    chosen = chosen === t ? null : t;
+    return beep(420, 460, 0.05);
+  }
+  streak = since < 4 ? streak + 1 : 0;
+  since = 0;
+  add(SETTINGS.pair + Math.min(streak, 10) * 5);
+  for (const o of [chosen, t]) o.gone = 0.001;
+  chosen = null;
+  beep(520 + streak * 40, 900 + streak * 60, 0.14);
+  look();
+}
+function look() {
+  if (tiles.every((t) => t.gone)) {
+    level += 1;
+    add(SETTINGS.cleared * level);
+    done = 1.6; // seconds until the next garden
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(beep, i * 120, f, f, 0.3));
+  } else stuck = !pairs().length;
+}
+function add(points) {
+  score = Math.max(0, score + points);
+  window.NexoraCartridge?.reportScore(score);
+}
+find('hint').onclick = () => {
+  if (stuck || done || shown.length) return;
+  shown = pairs()[0];
+  add(-SETTINGS.hintCosts);
+};
+find('mix').onclick = () => {
+  if (done) return;
+  lay();
+  stuck = !pairs().length;
+  chosen = null;
+  shown = [];
+  add(-SETTINGS.shuffleCosts);
+  beep(200, 500, 0.2);
+};
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- Fingers and keys ----------
+const HIGH = 1.3; // a tile is so much taller than wide
+const spot = (t) => ({ x: left + (t.x - 0.5) * size - t.z * size * 0.09, y: top0 + (t.y - 0.5) * size * HIGH - t.z * size * 0.13 });
+const order = () => tiles.filter((t) => t.gone !== true).sort((a, b) => a.z - b.z || a.y - b.y || a.x - b.x);
+const under = (e) => order().reverse().find((t) => { const p = spot(t); return !t.gone && e.clientX > p.x && e.clientX < p.x + size && e.clientY > p.y && e.clientY < p.y + size * HIGH; });
+canvas.addEventListener('pointerdown', (e) => { const t = under(e); if (t) press(t); });
+canvas.addEventListener('pointermove', (e) => { canvas.style.cursor = under(e) ? 'pointer' : ''; });
+addEventListener('keydown', (e) => {
+  const way = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
+  const all = tiles.filter((t) => !t.gone), free = all.filter((t) => isFree(t, all));
+  if (way) { // to the next open tile in that direction
+    const from = cursor && !cursor.gone ? cursor : { x: 0, y: 0 };
+    const far = (t) => { const a = (t.x - from.x) * way[0] + (t.y - from.y) * way[1], b = Math.abs((t.x - from.x) * way[1]) + Math.abs((t.y - from.y) * way[0]); return a > 0.1 ? a + b * 2 : 1e9; };
+    const to = free.sort((a, b) => far(a) - far(b))[0];
+    if (to && far(to) < 1e9) cursor = to;
+    document.activeElement.blur();
+  } else if (/Enter|Space/.test(e.code) && cursor && e.target === document.body) press(cursor);
+  else return;
+  e.preventDefault();
+});
+
+// ---------- Drawing ----------
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  const wide = 2 * Math.max(...tiles.map((t) => Math.abs(t.x))) + 1, high = 2 * Math.max(...tiles.map((t) => Math.abs(t.y))) + 1;
+  size = Math.min((W - 24) / wide, (H - 90) / high / HIGH, 74);
+  left = W / 2 + size * 0.1;
+  top0 = 54 + (H - 60) / 2 + size * 0.1;
+}
+function box(x, y, w, h, r, color) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  g.fill();
+}
+const DOTS = { 1: [[0, 0]], 2: [[0, -1], [0, 1]], 3: [[-1, -1], [0, 0], [1, 1]], 4: [[-1, -1], [1, -1], [-1, 1], [1, 1]] };
+DOTS[5] = [...DOTS[4], [0, 0]];
+DOTS[6] = [...DOTS[4], [-1, 0], [1, 0]];
+DOTS[7] = [...DOTS[6], [0, 0]];
+DOTS[8] = [...DOTS[6], [0, -1], [0, 1]];
+DOTS[9] = [...DOTS[8], [0, 0]];
+/** 27 pictures: one to nine rings, one to nine canes, one to nine petals. */
+function drawFace(face, x, y, s) {
+  const n = (face % 9) + 1, kind = Math.floor(face / 9), color = [RED, GREEN, BLUE][n % 3];
+  if (kind === 2) {
+    g.fillStyle = [BLUE, RED, GOLD][n % 3];
+    for (let i = 0; i < n; i += 1) {
+      const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+      g.beginPath();
+      g.ellipse(x + Math.cos(a) * s * 0.24, y + Math.sin(a) * s * 0.24, s * 0.17, n > 6 ? s * 0.075 : s * 0.1, a, 0, 7);
+      g.fill();
+    }
+    g.fillStyle = GREEN;
+    g.beginPath();
+    g.arc(x, y, s * 0.09, 0, 7);
+    g.fill();
+    return;
+  }
+  for (const [a, b] of DOTS[n]) {
+    const px = x + a * s * 0.27, py = y + b * s * 0.36, r = n === 1 ? s * 0.26 : s * 0.115;
+    if (kind) box(px - r * 0.5, py - r * 1.35, r, r * 2.7, r * 0.5, n === 1 ? GREEN : a ? color : GREEN);
+    else {
+      g.strokeStyle = b ? color : BLUE;
+      g.lineWidth = r * 0.5;
+      g.beginPath();
+      g.arc(px, py, r * 0.75, 0, 7);
+      g.stroke();
+      g.fillStyle = RED;
+      g.beginPath();
+      g.arc(px, py, r * 0.25, 0, 7);
+      g.fill();
+    }
+  }
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  const all = tiles.filter((t) => !t.gone);
+  for (const t of order()) {
+    const p = spot(t), open = isFree(t, all), deep = size * 0.1, h = size * HIGH;
+    const x = p.x + (t.shake > 0 ? Math.sin(t.shake * 50) * 3 : 0), y = p.y - (t.gone ? t.gone * size : t === chosen ? size * 0.08 : 0);
+    g.globalAlpha = t.gone ? 1 - t.gone : 1;
+    box(x + deep, y + deep * 1.4, size, h, size * 0.12, '#0003');
+    box(x + deep * 0.7, y + deep, size * 0.97, h * 0.98, size * 0.12, '#2f8f6b');
+    box(x + deep * 0.35, y + deep * 0.5, size * 0.97, h * 0.98, size * 0.12, '#d8cdb0');
+    box(x, y, size * 0.97, h * 0.98, size * 0.12, t === chosen ? '#ffe08a' : shown.includes(t) ? '#b9f0c0' : '#fffaf0');
+    g.strokeStyle = '#1c304055';
+    g.lineWidth = 1;
+    g.stroke();
+    drawFace(t.face, x + size * 0.485, y + h * 0.49, size);
+    if (!open && !t.gone) box(x, y, size * 0.97, h * 0.98, size * 0.12, '#1c30402e'); // what cannot go yet lies in the shade
+    if (t === cursor && !t.gone) { g.strokeStyle = RED; g.lineWidth = 3; g.strokeRect(x, y, size * 0.97, h * 0.98); }
+    g.globalAlpha = 1;
+  }
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  since += dt;
+  for (const t of tiles) {
+    if (t.shake > 0) t.shake -= dt;
+    if (t.gone && t.gone !== true && (t.gone += dt * 4) >= 1) t.gone = true;
+  }
+  if (done && (done -= dt) <= 0) { done = 0; build(); }
+  find('say').textContent = done ? 'Garden cleared!' : stuck ? 'No pair left. Shuffle!' : score;
+  find('mix').className = stuck ? 'on' : '';
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+W = innerWidth;
+H = innerHeight;
+build();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

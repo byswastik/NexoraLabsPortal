@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Bubble Reef</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #10243f; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Bubble Reef',
+  hint: 'Aim, let go, and bring three of one color together',
+  columns: 11,
+  rowsAtStart: 5,
+  colors: ['#f2495c', '#ffb82e', '#37c871', '#3b9bff', '#b565f2', '#ff8fc7'],
+  colorsAtStart: 4, // one more after every third level
+  missesUntilRow: 5, // so many shots without a pop bring a new row, and one fewer with every level, down to 3
+  speed: 1500,
+  points: 10 // for a bubble; those that fall off count double
+};
+
+// ---------- The field: 11 bubbles wide, every other row half a bubble to the right ----------
+const C = SETTINGS.columns, D = 40, R = D / 2, STEP = R * 1.732, WIDE = (C + 0.5) * D, ROWS = 14, HIGH = ROWS * STEP + 120;
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, scale = 1, left = 0;
+let state = 'ready', score = 0, best = 0, level = 0, rows = [], shift = 0, misses = 0, drop = 0;
+let now = 0, next = 0, shot = null, loose = [], notes = [], angle = -Math.PI / 2, overAt = 0;
+try { best = Number(localStorage.getItem('bubbleReefBest')) || 0; } catch (e) { /* no storage */ }
+
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  scale = Math.min(W / (WIDE + 12), (H - 44) / HIGH);
+  left = (W - WIDE * scale) / 2;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+}
+const odd = (r) => (r + shift) % 2; // which rows stand to the right changes with every new row
+const place = (r, c) => ({ x: R + c * D + odd(r) * R, y: R + r * STEP - drop });
+const CANNON = { x: WIDE / 2, y: HIGH - 46 };
+const get = (r, c) => (c >= 0 && c < C && rows[r] ? rows[r][c] : undefined);
+const around = (r, c) => [[r, c - 1], [r, c + 1], ...[r - 1, r + 1].flatMap((q) => [[q, c - 1 + odd(r)], [q, c + odd(r)]])].filter(([q, k]) => q >= 0 && k >= 0 && k < C);
+const kinds = () => Math.min(SETTINGS.colors.length, SETTINGS.colorsAtStart + Math.floor(level / 3));
+const pick = () => { // only colors that are still there
+  const there = [...new Set(rows.flat().filter((b) => b !== null))];
+  return there.length ? there[Math.floor(Math.random() * there.length)] : Math.floor(Math.random() * kinds());
+};
+/** Bubbles like to sit beside their own color. */
+function newRow() {
+  let color = Math.floor(Math.random() * kinds());
+  return Array.from({ length: C }, () => { if (Math.random() < 0.6) color = Math.floor(Math.random() * kinds()); return color; });
+}
+function newLevel() {
+  shift = misses = 0;
+  rows = Array.from({ length: Math.min(8, SETTINGS.rowsAtStart + Math.floor(level / 2)) }, newRow);
+  now = pick();
+  next = pick();
+  drop = rows.length * STEP; // they come down from the top
+}
+function start() {
+  if (state === 'over' && performance.now() - overAt < 500) return;
+  state = 'play';
+  score = level = 0;
+  loose = [];
+  shot = null;
+  newLevel();
+}
+
+// ---------- A shot ----------
+function fire() {
+  if (shot || drop > 1) return;
+  shot = { ...CANNON, vx: Math.cos(angle) * SETTINGS.speed, vy: Math.sin(angle) * SETTINGS.speed, color: now };
+  now = next;
+  next = pick();
+  beep(300, 520, 0.08);
+}
+function fly(b, dt) {
+  b.x += b.vx * dt;
+  b.y += b.vy * dt;
+  if (b.x < R || b.x > WIDE - R) { b.vx *= -1; b.x = Math.max(R, Math.min(WIDE - R, b.x)); }
+  return b.y < R || rows.some((row, r) => row.some((color, c) => color !== null && Math.hypot(b.x - place(r, c).x, b.y - place(r, c).y) < D * 0.86));
+}
+function land(b) {
+  let spot = null, near = 1e9;
+  for (let r = 0; r <= rows.length; r += 1) for (let c = 0; c < C; c += 1) {
+    const p = place(r, c), far = Math.hypot(p.x - b.x, p.y - b.y);
+    if (far < near && (get(r, c) ?? null) === null) { near = far; spot = [r, c]; }
+  }
+  const [r, c] = spot;
+  while (rows.length <= r) rows.push(Array(C).fill(null));
+  rows[r][c] = b.color;
+  const same = reach([spot], (color) => color === b.color);
+  if (same.length < 3) {
+    beep(240, 200, 0.06);
+    misses += 1;
+    if (misses >= Math.max(3, SETTINGS.missesUntilRow - level)) {
+      misses = 0;
+      shift += 1;
+      rows.unshift(newRow());
+      drop = STEP;
+    }
+  } else {
+    misses = 0;
+    take(same, 1);
+    const held = new Set(reach(rows[0].map((_, k) => [0, k]).filter(([, k]) => rows[0][k] !== null), (color) => color !== null).map(String));
+    take(rows.flatMap((row, q) => row.map((_, k) => [q, k])).filter(([q, k]) => rows[q][k] !== null && !held.has(`${q},${k}`)), 2);
+    beep(400 + same.length * 40, 900 + same.length * 60, 0.16);
+  }
+  while (rows.length && rows[rows.length - 1].every((color) => color === null)) rows.pop();
+  window.NexoraCartridge?.reportScore(score);
+  if (!rows.length) {
+    level += 1;
+    score += 200 * level;
+    note(CANNON.x, HIGH * 0.4, `+${200 * level}`);
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(beep, i * 110, f, f, 0.25));
+    newLevel();
+  } else if (rows.length > ROWS) {
+    state = 'over';
+    overAt = performance.now();
+    beep(300, 80, 0.6);
+    if (score > best) best = score;
+    try { localStorage.setItem('bubbleReefBest', best); } catch (e) { /* no storage */ }
+  }
+}
+/** All bubbles that hang together with the first ones and pass the test */
+function reach(first, test) {
+  const seen = new Set(first.map(String)), list = [...first];
+  for (const [r, c] of list) for (const n of around(r, c)) {
+    if (!seen.has(String(n)) && (get(...n) ?? null) !== null && test(get(...n))) { seen.add(String(n)); list.push(n); }
+  }
+  return list;
+}
+function take(list, times) {
+  if (!list.length) return;
+  for (const [r, c] of list) {
+    loose.push({ ...place(r, c), color: rows[r][c], falls: times === 2, left: 0.16, vx: (Math.random() - 0.5) * 160, vy: -120 * Math.random() });
+    rows[r][c] = null;
+  }
+  const won = list.length * SETTINGS.points * times;
+  score += won;
+  const p = place(...list[list.length >> 1]);
+  note(p.x, Math.max(90, p.y), `+${won}`);
+}
+const note = (x, y, words) => notes.push({ x, y, words, left: 1 });
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- Fingers and keys ----------
+const keys = new Set();
+let aiming = false;
+function aim(e) {
+  const x = (e.clientX - left) / scale - CANNON.x, y = (e.clientY - 40) / scale - CANNON.y;
+  if (y < -8) angle = Math.max(-Math.PI + 0.15, Math.min(-0.15, Math.atan2(y, x)));
+}
+addEventListener('pointerdown', (e) => {
+  if (state !== 'play') return start();
+  aiming = true;
+  aim(e);
+});
+addEventListener('pointermove', aim);
+addEventListener('pointerup', (e) => { if (aiming && state === 'play') { aim(e); fire(); } aiming = false; });
+addEventListener('keydown', (e) => {
+  if (!/^Arrow|Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  keys.add(e.code);
+  if (/Space|Enter|ArrowUp/.test(e.code) && !e.repeat) { if (state === 'play') fire(); else start(); }
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+
+// ---------- Drawing ----------
+function bubble(x, y, color, size = 1) {
+  const r = R * 0.96 * size;
+  const dot = (a, b, q, c) => { g.fillStyle = c; g.beginPath(); g.arc(x + a * r, y + b * r, q * r, 0, 7); g.fill(); };
+  dot(0, 0, 1, '#0005');
+  dot(0, -0.03, 0.97, SETTINGS.colors[color]);
+  dot(0.08, 0.14, 0.72, '#ffffff1c');
+  dot(-0.34, -0.4, 0.2, '#ffffffc0');
+}
+function text(words, x, y, big, align = 'center') {
+  g.font = `800 ${big}px system-ui, sans-serif`;
+  while (align === 'center' && g.measureText(words).width > W - 24 && big > 10) g.font = `800 ${big -= 1}px system-ui, sans-serif`;
+  g.textAlign = align;
+  g.lineJoin = 'round';
+  g.lineWidth = big / 5;
+  g.strokeStyle = '#0b1930';
+  g.strokeText(words, x, y);
+  g.fillStyle = '#fff';
+  g.fillText(words, x, y);
+}
+function draw() {
+  g.fillStyle = '#10243f';
+  g.fillRect(0, 0, W, H);
+  g.save();
+  g.translate(left, 40);
+  g.scale(scale, scale);
+  g.fillStyle = '#183459';
+  g.fillRect(0, 0, WIDE, HIGH);
+  g.beginPath();
+  g.rect(0, 0, WIDE, HIGH);
+  g.clip();
+  g.fillStyle = '#f2495c66';
+  g.fillRect(0, ROWS * STEP + 4, WIDE, 3);
+  rows.forEach((row, r) => row.forEach((color, c) => { if (color !== null) bubble(place(r, c).x, place(r, c).y, color); }));
+  if (state === 'play' && !shot) { // where the shot will go
+    const b = { ...CANNON, vx: Math.cos(angle) * 100, vy: Math.sin(angle) * 100 };
+    for (let i = 1; i < 90 && !fly(b, 0.1); i += 1) if (i % 3 === 0) { g.fillStyle = '#ffffff80'; g.beginPath(); g.arc(b.x, b.y, 3, 0, 7); g.fill(); }
+  }
+  bubble(CANNON.x - 74, CANNON.y + 14, next, 0.7);
+  bubble(CANNON.x, CANNON.y, now, shot ? 0.8 : 1);
+  if (shot) bubble(shot.x, shot.y, shot.color);
+  for (const b of loose) bubble(b.x, b.y, b.color, b.falls ? 1 : b.left * 6.5);
+  g.restore();
+  for (const n of notes) text(n.words, left + n.x * scale, 40 + (n.y - (1 - n.left) * 40) * scale, 22);
+  text(`Score ${score}`, 14, 28, 20, 'left');
+  text(`Best ${best}`, W - 14, 28, 20, 'right');
+  if (state === 'play') return text(`Level ${level + 1}`, W / 2, 28, 20);
+  text(state === 'over' && score && score === best ? 'New best!' : SETTINGS.name, W / 2, H * 0.55, 46);
+  text(state === 'over' ? 'Press to try again' : SETTINGS.hint, W / 2, H * 0.55 + 38, 20);
+}
+
+let last = 0;
+function frame(time) {
+  const dt = Math.min(0.04, (time - last) / 1000 || 0.016);
+  last = time;
+  if (state === 'play') {
+    angle = Math.max(-Math.PI + 0.15, Math.min(-0.15, angle + (keys.has('ArrowRight') - keys.has('ArrowLeft')) * dt * 1.6));
+    for (let i = 0; shot && i < 4; i += 1) if (fly(shot, dt / 4)) { const b = shot; shot = null; land(b); }
+  }
+  drop = Math.max(0, drop - dt * 320);
+  for (const b of loose) {
+    if (!b.falls) { b.left -= dt; continue; }
+    b.vy += 1100 * dt;
+    b.x += b.vx * dt;
+    b.y += b.vy * dt;
+  }
+  loose = loose.filter((b) => b.left > 0 && b.y < HIGH + D);
+  for (const n of notes) n.left -= dt;
+  notes = notes.filter((n) => n.left > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+newLevel();
+drop = 0;
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

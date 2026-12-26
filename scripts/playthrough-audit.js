@@ -1373,7 +1373,7 @@ async function run() {
       await page.press('#cp-search', 'Enter');
       await page.waitForURL('**/search?q=zombie');
       await page.goto(`${ORIGIN}/category/2-player`, { waitUntil: 'networkidle' });
-      expect(await page.locator('.category-page .starter-card').count() === 2, 'the two-player page does not name the two small games for two');
+      expect(await page.locator('.category-page .starter-card').count() === 3, 'the two-player page does not name the three small games for two');
       await page.locator('.category-page .search-small').scrollIntoViewIfNeeded();
       await shot(page, 'category-small');
       // A small game has its own row on the page and opens straight from the box
@@ -2688,9 +2688,9 @@ async function run() {
       await comeTo(p2.locator('.starters'));
       await p2.waitForTimeout(700);
       expect((await p2.locator('.starters .starter-card').count()) === 4, 'the home page does not show four starters');
-      expect((await p2.locator('.home-small .starter-card').count()) === 12, 'the home page does not show the twelve small games');
+      expect((await p2.locator('.home-small .starter-card').count()) === 16, 'the home page does not show the sixteen small games');
       await shot(p2, 'starters');
-      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['solitaire', 0], ['sudoku', 0], ['mole-patch', 1], ['garden-snake', 0], ['cave-bat', 1]]) {
+      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['solitaire', 0], ['sudoku', 0], ['mole-patch', 1], ['garden-snake', 0], ['checkers', 0], ['double-up', 0], ['bubble-reef', 1], ['tile-garden', 0], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);
@@ -5784,7 +5784,33 @@ document.addEventListener('fullscreenchange', tell); tell();
         await ann.p.click('[data-live-alone]');
         await until(ann, () => !friend && mode === 'menu');
         await until(ben, () => !friend && mode === 'menu');
-        return url.split('?')[0].split('/').pop();
+
+        // Checkers sends whole moves: after four of them both boards are the same one, seen from two sides
+        await ann.p.goto(`${ORIGIN}/mini/checkers`, { waitUntil: 'networkidle' });
+        await until(ann, () => mode === 'menu');
+        await ann.p.frameLocator('#nexora-cartridge-frame').locator('#two').click();
+        await ann.p.fill('#live-name', 'Ann');
+        await ann.p.click('#live-sheet button[type="submit"]');
+        await ben.p.goto(await ann.p.locator('.live-link input').inputValue({ timeout: 10_000 }), { waitUntil: 'networkidle' });
+        await ben.p.fill('#live-name', 'Ben', { timeout: 15_000 });
+        await ben.p.click('#live-sheet button[type="submit"]');
+        const begun = () => against === 'friend' && mode === 'play';
+        const board1 = await until(ann, begun), board2 = await until(ben, begun);
+        const order = await board1.evaluate(() => turn === 1) ? [ann, ben] : [ben, ann];
+        for (let k = 0; k < 4; k += 1) {
+          await until(order[k % 2], () => {
+            if (!mayMove() || !options.length) return false;
+            options[0].path.slice().forEach(press);
+            return true;
+          });
+        }
+        await until(order[0], () => mayMove());
+        await until(order[1], () => !gliding);
+        const [seen1, seen2] = [await board1.evaluate(() => board.join()), await board2.evaluate(() => board.map((v, i) => -board[63 - i] || 0).join())];
+        expect(seen1 === seen2, `the two boards differ: ${seen1} | ${seen2}`);
+        await shot(ann.p, 'made-live-checkers');
+        await shot(ben.p, 'made-live-checkers-phone');
+        return `${url.split('?')[0].split('/').pop()}, checkers`;
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});

@@ -51,6 +51,22 @@
   "mole-patch": {
    "what": "démineur sans jamais deviner",
    "about": "Des taupes dorment sous l'herbe. Chaque chiffre dit combien il y en a dans les cases autour. Creuse là où c'est sûr et plante une fleur sur chaque taupe. Chaque jardin se résout en réfléchissant, tu n'as jamais à deviner."
+  },
+  "checkers": {
+   "what": "dames, en solo ou à deux",
+   "about": "Avance tes pions sur les cases sombres et saute par-dessus tous ceux du camp adverse. Qui peut sauter le doit, et un pion qui traverse le plateau devient dame. Joue contre l’ordinateur sur trois niveaux, à deux sur un écran ou en direct avec un lien."
+  },
+  "double-up": {
+   "what": "puzzle de nombres quatre sur quatre",
+   "about": "Glisse, et toutes les tuiles avancent ; deux pareilles en font une qui vaut le double. Commence avec 2 et 4 et vois si tu atteins 2048. Tu peux annuler trois coups par partie, et une partie ouverte t’attend."
+  },
+  "bubble-reef": {
+   "what": "jeu de bulles à éclater",
+   "about": "Vise, lâche et réunis trois bulles d’une même couleur. Ce qui pend dessous tombe aussi et compte double. Les tirs qui n’éclatent rien font descendre le récif, alors cherche le rebond sur le mur."
+  },
+  "tile-garden": {
+   "what": "mahjong solitaire aux tuiles dessinées",
+   "about": "Retire les tuiles par paires. Une tuile peut partir quand rien n’est posé dessus et que son côté gauche ou droit est libre. Chaque jardin peut être vidé, il y en a cinq, et les paires rapides à la suite comptent plus."
   }
  },
  "texts": {
@@ -126,6 +142,22 @@
   "'Dig anywhere. Hold to plant a flower on a mole.'": "'Creuse où tu veux. Appui long : une fleur sur une taupe.'",
   "`Moles ${moles - flowers}`": "`Taupes ${moles - flowers}`",
   "'Flower'": "'Fleur'",
-  "'Dig'": "'Creuser'"
+  "'Dig'": "'Creuser'",
+  "'Jump over every piece of the other side. Who can jump, must.'": "'Saute par-dessus tous les pions d’en face. Qui peut sauter le doit.'",
+  "'You lose'": "'Perdu'",
+  "'Red wins!'": "'Les rouges gagnent !'",
+  "'White wins!'": "'Les blancs gagnent !'",
+  "'A draw'": "'Match nul'",
+  ">Two on this screen<": ">À deux sur cet écran<",
+  "'Your turn'": "'À toi'",
+  "'Wait'": "'Attends'",
+  "'No move left'": "'Plus aucun coup'",
+  "'You made it!'": "'Bravo !'",
+  "'Aim, let go, and bring three of one color together'": "'Vise, lâche et réunis trois bulles de même couleur'",
+  ">Hint<": ">Indice<",
+  ">Shuffle<": ">Mélanger<",
+  "'Garden cleared!'": "'Jardin vidé !'",
+  "'No pair left. Shuffle!'": "'Plus de paire. Mélange !'",
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Facile', 2], ['Moyen', 4], ['Difficile', 6]]"
  }
 }

@@ -1,5 +1,5 @@
 /**
- * What people type when they mean one of the twelve small games: somebody who types "memory" or "air hockey"
+ * What people type when they mean one of the sixteen small games: somebody who types "memory" or "air hockey"
  * wants to play now. The same rules as in search-words.js: only words that are true of the game, and no other
  * company's names.
  */
@@ -35,5 +35,13 @@ export const SMALL_WORDS = {
   'starter-mole-patch': `minesweeper, mines, mine, mine sweeper, moles, mole, logic, flags, no guessing, buscaminas, minas, topo, topos, logica, campo minado, toupeira, toupeiras, minenraeumer, minen, maulwurf, maulwuerfe, logik,
     demineur, taupe, taupes, logique, mayin tarlasi, mayin, kostebek, mantik, كاسحة ألغام, ألغام, خلد, منطق, マインスイーパー, 地雷, モグラ, माइनस्वीपर, बारूदी सुरंग, छछूंदर, chhachhundar`,
   'starter-garden-snake': `snake, snake game, worm, apple, garden, serpiente, vibora, culebra, manzana, jardin, cobrinha, jogo da cobrinha, cobra, maca, jardim, schlange, apfel, garten, wurm,
-    serpent, pomme, yilan, yilan oyunu, elma, bahce, ثعبان, لعبة الثعبان, أفعى, تفاحة, حديقة, ヘビ, へび, スネーク, りんご, 蛇, साँप, सांप, सेब, बगीचा, saanp`
+    serpent, pomme, yilan, yilan oyunu, elma, bahce, ثعبان, لعبة الثعبان, أفعى, تفاحة, حديقة, ヘビ, へび, スネーク, りんご, 蛇, साँप, सांप, सेब, बगीचा, saanp`,
+  'starter-checkers': `checkers, draughts, board game, two players, king, jump, live, damas, juego de damas, juego de mesa, dos jugadores, jogo de damas, tabuleiro, dois jogadores, dame, damespiel, brettspiel, zwei spieler,
+    dames, jeu de dames, jeu de societe, deux joueurs, dama, dama oyunu, masa oyunu, iki oyuncu, داما, لعبة الداما, لعبة لوحية, لاعبان, チェッカー, ボードゲーム, 二人, चेकर्स, ड्राफ्ट्स, बोर्ड गेम, दो खिलाड़ी`,
+  'starter-double-up': `2048, 1024, 4096, double, merge, numbers, number, slide, tiles, sliding, numeros, doblar, fusionar, deslizar, fichas, dobrar, juntar, pecas, zahlen, verdoppeln, schieben, kacheln,
+    nombres, doubler, fusionner, glisser, tuiles, sayi, birlestir, kaydir, ikiye katla, أرقام, دمج, مضاعفة, 数字, 合体, 倍, スライド, नंबर, मिलाना, दोगुना`,
+  'starter-bubble-reef': `bubble, bubbles, bubble shooter, shooter, aim, pop, colors, burbuja, burbujas, disparar burbujas, bolhas, atirar bolhas, estourar bolhas, blasen, bubble shooter, seifenblasen, bulles, tirer des bulles,
+    balon, balon patlatma, kopuk, فقاعات, فقاعة, إطلاق الفقاعات, バブル, シャボン玉, 泡, バブルシューター, बबल, बुलबुले, बबल शूटर, bulbule`,
+  'starter-tile-garden': `mahjong, mah jong, majong, mahjongg, mahjong solitaire, tiles, tile matching, matching, pairs, fichas, parejas, pecas, pares, steine, paare, tuiles, paires, tas, eslestirme,
+    ماهجونغ, قطع, مطابقة, 麻雀, 上海, マージャン, 牌, 二角取り, महजोंग, माहजोंग, टाइल, जोड़ी`
 };

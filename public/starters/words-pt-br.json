@@ -51,6 +51,22 @@
   "mole-patch": {
    "what": "campo minado sem adivinhação",
    "about": "As toupeiras dormem debaixo da grama. Cada número diz quantas há nas casas ao redor. Cave onde é seguro e plante uma flor sobre cada toupeira. Todo canteiro se resolve só pensando, você nunca precisa chutar."
+  },
+  "checkers": {
+   "what": "damas, só ou com um amigo",
+   "about": "Mova suas peças pelas casas escuras e pule por cima de todas as do outro lado. Quem pode pular é obrigado, e a peça que atravessa o tabuleiro vira dama. Jogue contra o computador em três níveis, dividam a tela ou mande um link e joguem ao vivo."
+  },
+  "double-up": {
+   "what": "jogo de números quatro por quatro",
+   "about": "Deslize e todas as peças correm; duas iguais viram uma com o dobro. Comece com 2 e 4 e veja se chega a 2048. Dá para desfazer três jogadas por partida, e uma partida aberta espera por você."
+  },
+  "bubble-reef": {
+   "what": "atirador de bolhas",
+   "about": "Mire, solte e junte três bolhas da mesma cor. O que está pendurado nelas cai também e vale o dobro. Tiros que não estouram nada fazem o recife descer, então procure a tabela na parede."
+  },
+  "tile-garden": {
+   "what": "paciência mahjong com peças desenhadas",
+   "about": "Tire as peças aos pares. Uma peça pode sair quando não há nada em cima e o lado esquerdo ou direito está livre. Todo jardim pode ser limpo, são cinco, e pares rápidos em sequência valem mais."
   }
  },
  "texts": {
@@ -126,6 +142,22 @@
   "'Dig anywhere. Hold to plant a flower on a mole.'": "'Cave em qualquer lugar. Segure para plantar uma flor sobre uma toupeira.'",
   "`Moles ${moles - flowers}`": "`Toupeiras ${moles - flowers}`",
   "'Flower'": "'Flor'",
-  "'Dig'": "'Cavar'"
+  "'Dig'": "'Cavar'",
+  "'Jump over every piece of the other side. Who can jump, must.'": "'Pule sobre todas as peças do outro lado. Quem pode pular é obrigado.'",
+  "'You lose'": "'Você perdeu'",
+  "'Red wins!'": "'As vermelhas venceram!'",
+  "'White wins!'": "'As brancas venceram!'",
+  "'A draw'": "'Empate'",
+  ">Two on this screen<": ">Dois nesta tela<",
+  "'Your turn'": "'Sua vez'",
+  "'Wait'": "'Espere'",
+  "'No move left'": "'Sem jogadas'",
+  "'You made it!'": "'Você conseguiu!'",
+  "'Aim, let go, and bring three of one color together'": "'Mire, solte e junte três da mesma cor'",
+  ">Hint<": ">Dica<",
+  ">Shuffle<": ">Embaralhar<",
+  "'Garden cleared!'": "'Jardim limpo!'",
+  "'No pair left. Shuffle!'": "'Sem pares. Embaralhe!'",
+  "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Fácil', 2], ['Médio', 4], ['Difícil', 6]]"
  }
 }
