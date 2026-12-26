@@ -3338,7 +3338,11 @@ export class GamePlayerView {
         break;
       case 'NEXORA_BUILD':
         part(() => import('../components/BuildBar.js')).then((m) => m.buildFromGame(this, data.payload || {})).catch(() => ({ ok: false }))
-          .then((said) => this.iframeElement?.contentWindow?.postMessage({ type: 'NEXORA_BUILD_RESULT', payload: said, nonce: this.sessionNonce }, '*'));
+          .then((said) => {
+            // In braces on purpose: Safari forgets who called when a function ends in this call, and the game
+            // then takes the message for one of its own and leaves it unread
+            this.iframeElement?.contentWindow?.postMessage({ type: 'NEXORA_BUILD_RESULT', payload: said, nonce: this.sessionNonce }, '*');
+          });
         break;
       case 'NEXORA_SHARE_GAME_URL':
         {

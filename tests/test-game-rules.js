@@ -785,5 +785,17 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
 for (const id of fs.readdirSync(GAMES)) assert.match(fs.readFileSync(path.join(GAMES, id, 'index.html'), 'utf8').slice(0, 1500), /<meta name="color-scheme" content="only light">/, `${id} may be repainted by a phone's dark mode`);
 console.log('✔ [PASS] Every game names its colour scheme');
 
+// Safari drops the caller of a function that ends in `return other.postMessage()`: the message then seems to
+// come from the window it goes to, and the game leaves it unread
+{
+  const root = path.join(GAMES, '..', '..'), ends = /(?:=>|\breturn)\s*[\w.?()$]*postMessage\(/;
+  const look = (dir) => fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => e.isDirectory() ? look(path.join(dir, e.name)) : /\.(?:js|html)$/.test(e.name) ? [path.join(dir, e.name)] : []);
+  for (const file of ['portal', 'games/shared', 'games/active', 'shared'].flatMap((d) => look(path.join(root, d)))) {
+    const at = fs.readFileSync(file, 'utf8').match(ends);
+    assert.ok(!at, `${path.relative(root, file)}: put braces around "${at?.[0]}"`);
+  }
+  console.log('✔ [PASS] No message is sent in the way Safari loses');
+}
+
 console.log('\n--- GAME RULES CHECKS PASSED ---');
 process.exit(0);
