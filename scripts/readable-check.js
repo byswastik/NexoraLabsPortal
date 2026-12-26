@@ -72,7 +72,7 @@ export function lookAtPage({ touch, game }) {
     const size = parseFloat(st.fontSize);
     const need = size >= 24 || (size >= 18.66 && Number(st.fontWeight) >= 700) ? 3 : 4.5;
     const have = ratio(over(rgba(st.color), back), back);
-    if (have < need - 0.05) say('faint', name(el), `${name(el)} "${words.slice(0, 32)}" ${have.toFixed(1)} of ${need}`);
+    if (have < need - 0.05) say('faint', name(el), `${name(el)} "${words.slice(0, 32)}" ${have.toFixed(1)} of ${need} (${st.color} on ${back.slice(0, 3).map(Math.round)}, read as ${rgba(st.color)})`);
   }
 
   // 2. Controls: a name, and room for a thumb

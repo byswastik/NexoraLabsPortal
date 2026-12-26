@@ -18,8 +18,11 @@ let running = null;
 
 const kindOf = () => KINDS.find((k) => MediaRecorder.isTypeSupported(k)) || '';
 
-/** Starts filming; `tick` hears the seconds, `done` the film (or null when it came to nothing). */
-export async function startClip(view, { tick, done }) {
+/**
+ * Starts filming; `tick` hears the seconds, `ending` that filming is over (a slow machine is still writing the
+ * film then), `done` the film, or null when it came to nothing.
+ */
+export async function startClip(view, { tick, ending, done }) {
   stopClip();
   const win = view.iframeElement?.contentWindow, doc = win?.document;
   const frame = doc?.documentElement?.getBoundingClientRect();
@@ -113,15 +116,17 @@ export async function startClip(view, { tick, done }) {
     canvas.width = canvas.height = 0;
   };
   rec.start(1000);
-  running = rec;
+  running = { rec, end: () => { over = true; clearInterval(clock); ending?.(); } };
   tick(0);
   return true;
 }
 
 export function stopClip() {
-  const rec = running;
+  const film = running;
   running = null;
-  if (rec && rec.state !== 'inactive') rec.stop();
+  if (!film || film.rec.state === 'inactive') return;
+  film.end();
+  film.rec.stop();
 }
 
 /** The film in a window: watch it, share it or save it. */

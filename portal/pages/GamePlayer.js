@@ -2427,7 +2427,15 @@ export class GamePlayerView {
     button.dataset.filming = '1';
     const ok = await clips.startClip(this, {
       tick: (s) => { words.textContent = `${i18n.t('clip.stop')} 0:${String(s).padStart(2, '0')}`; },
+      ending: () => { // the game waits meanwhile, and leaves the machine to the film
+        if (this._isDisposed) return;
+        button.disabled = true;
+        words.textContent = '…';
+        this._clipOpen = true;
+        this._syncPauseState({ allowResume: false });
+      },
       done: (film) => {
+        button.disabled = this._clipOpen = false;
         delete button.dataset.filming;
         words.textContent = i18n.t('clip.button');
         button.setAttribute('aria-label', i18n.t('clip.button'));
@@ -2436,7 +2444,7 @@ export class GamePlayerView {
           this._clipOpen = true;
           this._syncPauseState({ allowResume: false });
           clips.showClip(this, film, () => { this._clipOpen = false; if (!this._isDisposed) this._syncPauseState({ allowResume: true }); });
-        } else showToast(i18n.t('clip.failed'));
+        } else { this._syncPauseState({ allowResume: true }); showToast(i18n.t('clip.failed')); }
       }
     });
     if (!ok) { delete button.dataset.filming; if (!this._isDisposed) showToast(i18n.t('clip.failed')); return; }

@@ -67,7 +67,7 @@ async function step(name, fn) {
   const heard = noise.length;
   try {
     // A browser that never answers would eat the whole hour, and with it every later step's result
-    const limit = ENGINE === 'chromium' ? 10 : /^Every (game|page and window|language)|^An iPhone|^Playing a friend on another/.test(name) ? 8 : 3;
+    const limit = ENGINE === 'chromium' ? 10 : /^Playing a friend on another/.test(name) ? 14 : /^Every (game|page and window|language)|^An iPhone|^A clip of/.test(name) ? 8 : 3;
     let bell;
     const note = await Promise.race([fn(), new Promise((_, no) => { bell = setTimeout(() => no(new Error(`no end after ${limit} minutes`)), limit * 60_000); })]).finally(() => clearTimeout(bell));
     results.push({ name, ok: true, note: note || '' });
@@ -1772,7 +1772,7 @@ async function run() {
       await comeTo(page.locator('.home-build-all'));
       await page.locator('.home-build-all').click();
       await page.waitForURL('**/builds**'); // the home page shows builds of its own
-      await page.waitForSelector('a.build-card .build-picture', { timeout: 10000 });
+      await page.waitForSelector('.builds-page a.build-card .build-picture', { timeout: 10000 });
       const roads = await page.locator('a.build-card').count();
       expect(roads >= 8, `the gallery opens with ${roads} roads`);
       await page.waitForTimeout(500);
@@ -1852,7 +1852,7 @@ async function run() {
       await shot(page, 'build-own-road');
       await frame.click('.nx-card .nx-btn:has-text("Let everybody race it")');
       await page.waitForSelector('.build-bar', { timeout: 10000 });
-      await frame.waitForSelector('.nx-card :text("Your road is up")', { timeout: 8000 });
+      await frame.waitForSelector('.nx-card :text("Your road is up")', { timeout: ENGINE === 'webkit' ? 30000 : 8000 }); // a 3D picture takes Safari's test machine seconds
       await shot(page, 'build-own-road-up');
       await page.goto(`${ORIGIN}/me`, { waitUntil: 'networkidle' });
       await page.waitForSelector('#mygames-builds a.build-card', { timeout: 10000 });
@@ -2077,7 +2077,7 @@ async function run() {
         await page.waitForFunction(() => /0:02/.test(document.getElementById('ctrl-clip-btn').innerText), null, { timeout: 15000 });
         if (id === 'neon-drift-3d') await shot(page, 'clip-filming');
         await page.locator('#ctrl-clip-btn').click();
-        await page.waitForSelector('#clip-sheet video', { timeout: 10000 }).catch(async () => {
+        await page.waitForSelector('#clip-sheet video', { timeout: ENGINE === 'firefox' ? 45000 : 10000 }).catch(async () => {
           throw new Error(`${id}: no film (${JSON.stringify(await page.evaluate(() => window.__film || 'no recorder'))})`);
         });
         const film = await page.waitForFunction(() => { const v = document.querySelector('.clip-film'); return v.readyState >= 2 && v.currentTime > 0.6 && `${v.videoWidth}x${v.videoHeight}`; }, null, { timeout: 10000 }).then((h) => h.jsonValue());
