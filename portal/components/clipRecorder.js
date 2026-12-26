@@ -11,10 +11,11 @@ import { showToast } from './Toast.js';
 const LONGEST_MS = 20_000;
 // The kind phones and chats like best comes first
 const KINDS = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
+const SILENT = ['video/mp4;codecs=avc1.42E01F', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm']; // nothing is said of sound that is not there
 const ct = (key, params) => i18n.t(`clip.${key}`, params);
 let running = null;
 
-const kindOf = () => KINDS.find((k) => MediaRecorder.isTypeSupported(k)) || '';
+const kindOf = (sound) => (sound ? KINDS : SILENT).find((k) => MediaRecorder.isTypeSupported(k)) || '';
 
 /** A computer that hardly keeps up with the game would write a large film for minutes: it makes a smaller one. */
 async function filmSize() {
@@ -103,7 +104,7 @@ export async function startClip(view, { tick, ending, done }) {
 
   const parts = [];
   let rec;
-  try { rec = new MediaRecorder(film, { mimeType: kindOf(), videoBitsPerSecond: side > 1000 ? 5_000_000 : 1_500_000, audioBitsPerSecond: 128_000 }); } catch (_) { over = true; mixer?.close(); return false; }
+  try { rec = new MediaRecorder(film, { mimeType: kindOf(film.getAudioTracks().length > 0), videoBitsPerSecond: side > 1000 ? 5_000_000 : 1_500_000, audioBitsPerSecond: 128_000 }); } catch (_) { over = true; mixer?.close(); return false; }
   const began = performance.now();
   const clock = setInterval(() => {
     const s = (performance.now() - began) / 1000;
@@ -111,7 +112,10 @@ export async function startClip(view, { tick, ending, done }) {
     if (s * 1000 >= LONGEST_MS || !view.iframeElement?.isConnected) stopClip();
   }, 250);
   rec.ondataavailable = (e) => { if (e.data?.size) parts.push(e.data); };
+  let told = false;
   rec.onstop = () => {
+    if (told) return;
+    told = true;
     over = true;
     clearInterval(clock);
     film.getTracks().forEach((t) => t.stop());
@@ -122,7 +126,7 @@ export async function startClip(view, { tick, ending, done }) {
     canvas.width = canvas.height = 0;
   };
   rec.start(1000);
-  running = { rec, end: () => { over = true; clearInterval(clock); ending?.(); } };
+  running = { rec, end: () => { over = true; clearInterval(clock); ending?.(); setTimeout(() => rec.onstop(), 20_000); } }; // a recorder that never answers has made no film
   tick(0);
   return true;
 }

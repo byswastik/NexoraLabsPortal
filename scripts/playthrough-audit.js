@@ -1992,8 +1992,8 @@ async function run() {
       await page.waitForTimeout(900);
       await shot(page, 'word-day');
       // The word itself, drawn with the mouse from letter to letter
-      const box = await page.locator('#nexora-game-frame').boundingBox();
       const drag = async () => {
+        const box = await page.locator('#nexora-game-frame').boundingBox(); // the page may have moved since the last word
         const at = await frame.evaluate(() => secret.path.map((i) => ({ x: boardM.offsetX + (i % 6 + 0.5) * boardM.cellSize, y: boardM.offsetY + (Math.floor(i / 6) + 0.5) * boardM.cellSize })));
         await page.mouse.move(box.x + at[0].x, box.y + at[0].y);
         await page.mouse.down();
@@ -2189,7 +2189,32 @@ async function run() {
         if (id === 'neon-drift-3d') await shot(page, 'clip-filming');
         await page.locator('#ctrl-clip-btn').click();
         await page.waitForSelector('#clip-sheet video', { timeout: ENGINE === 'firefox' ? 45000 : 10000 }).catch(async () => {
-          throw new Error(`${id}: no film (${JSON.stringify(await page.evaluate(() => window.__film || 'no recorder'))})`);
+          // What this browser can film at all, away from any game: a small drawing, in several ways
+          const can = await page.evaluate(async () => {
+            const out = {};
+            const Real = Object.getPrototypeOf(window.MediaRecorder);
+            for (const [name, mimeType, inPage, asks] of [['plain', '', false, false], ['vp8', 'video/webm;codecs=vp8', false, false], ['vp8,opus', 'video/webm;codecs=vp8,opus', false, false], ['on the page', '', true, false], ['asked for frames', '', false, true]]) {
+              const c = Object.assign(document.createElement('canvas'), { width: 320, height: 180 }), g = c.getContext('2d');
+              if (inPage) document.body.appendChild(c);
+              let on = true, n = 0;
+              const film = c.captureStream(asks ? 0 : 15), track = film.getVideoTracks()[0];
+              const draw = () => { if (!on) return; g.fillStyle = `hsl(${n += 7}, 80%, 50%)`; g.fillRect(0, 0, 320, 180); if (asks) track.requestFrame(); requestAnimationFrame(draw); };
+              draw();
+              let size = 0, stopped = false;
+              const rec = new Real(film, mimeType ? { mimeType } : {});
+              rec.ondataavailable = (e) => { size += e.data.size; };
+              rec.onstop = () => { stopped = true; };
+              rec.start(500);
+              await new Promise((r) => setTimeout(r, 2000));
+              rec.stop();
+              for (let i = 0; i < 40 && !stopped; i += 1) await new Promise((r) => setTimeout(r, 150));
+              on = false;
+              c.remove();
+              out[name] = `${size} bytes, ${stopped ? 'stopped' : 'never stopped'}, ${Math.round(n / 7)} pictures`;
+            }
+            return out;
+          }).catch((e) => String(e.message).slice(0, 200));
+          throw new Error(`${id}: no film (${JSON.stringify(await page.evaluate(() => window.__film || 'no recorder'))}); small ones: ${JSON.stringify(can)}`);
         });
         const film = await page.waitForFunction(() => { const v = document.querySelector('.clip-film'); return v.readyState >= 2 && v.currentTime > 0.6 && `${v.videoWidth}x${v.videoHeight}`; }, null, { timeout: 10000 }).then((h) => h.jsonValue());
         const kb = await page.evaluate(() => fetch(document.querySelector('.clip-film').src).then((r) => r.blob()).then((b) => `${b.type} ${Math.round(b.size / 1024)} KB`));
