@@ -735,7 +735,7 @@ const ask = (run, code) => JSON.parse(run(`JSON.stringify((() => {${code}})())`)
   assert.ok(plans.length >= 8, `${plans.length} words`);
   const run = boot('word-block');
   const riddles = run('RIDDLES').split(',').map((r) => r.split(' '));
-  assert.ok(riddles.length >= 200, `${riddles.length} words of the day`);
+  assert.ok(riddles.length >= 366, `${riddles.length} words of the day`);
   assert.ok(fs.readFileSync(path.join(GAMES, '..', '..', 'shared', 'daily-words.js'), 'utf8').includes(`'${run('RIDDLES')}'`), 'the page /word has other words than the game');
   assert.strictEqual(new Set(riddles.map((r) => r[0])).size, riddles.length, 'a word of the day comes twice');
   const out = JSON.parse(run(`JSON.stringify((() => {
