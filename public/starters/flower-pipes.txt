@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Flower Pipes</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #173a34; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Flower Pipes',
+  hint: 'Turn the pipes until the water reaches every flower',
+  time: 60,            // seconds on the clock at the start
+  more: 9,             // and what every garden adds, more for larger ones
+  points: 10           // for each pipe of a finished garden
+};
+const COLORS = { ground: '#173a34', tile: '#24584d', other: '#205046', dry: '#8fa39a', edge: '#5d7269', water: '#4cc9f0', text: '#ffffff', gold: '#ffd24a' };
+const PETALS = ['#ff7eb6', '#ffd24a', '#b79bff', '#ff8f5a'];
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, scale = 1;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = innerWidth * sharp;
+  canvas.height = innerHeight * sharp;
+  scale = Math.min(canvas.width / 460, canvas.height / 560);
+  W = canvas.width / scale;
+  H = canvas.height / scale;
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- The garden. A pipe is a number: 1 opens up, 2 right, 4 down, 8 left ----------
+const DX = [0, 1, 0, -1], DY = [-1, 0, 1, 0];
+let state = 'start', best = 0, score, level, clock, cols, rows, pipes, turned, wet, won = 0, at = -1, overAt = 0;
+try { best = Number(localStorage.getItem('flowerPipesBest')) || 0; } catch (e) { /* no storage */ }
+const spin = (p) => ((p << 1) & 15) | (p >> 3); // a quarter turn to the right
+function beside(i, d) {
+  const x = i % cols + DX[d], y = Math.floor(i / cols) + DY[d];
+  return x < 0 || y < 0 || x >= cols || y >= rows ? -1 : y * cols + x;
+}
+function newGarden() {
+  level += 1;
+  const size = 3 + Math.min(4, Math.floor((level + 1) / 2)), wide = W > H * 1.1;
+  cols = size + (wide && size > 3 ? 2 : 0);
+  rows = size + (!wide && size > 3 ? 1 : 0);
+  pipes = Array(cols * rows).fill(0);
+  // Grow from the spring in the middle until every field has a pipe, so there is always a way
+  const start = spring(), grown = [start];
+  while (grown.length < pipes.length) {
+    const i = grown[Math.random() < 0.7 ? grown.length - 1 - Math.floor(Math.random() * Math.min(3, grown.length)) : Math.floor(Math.random() * grown.length)];
+    const d = Math.floor(Math.random() * 4), j = beside(i, d);
+    if (j < 0 || pipes[j] || j === start || pipes[i].toString(2).replace(/0/g, '').length > 2) continue;
+    pipes[i] |= 1 << d;
+    pipes[j] |= 1 << (d + 2) % 4;
+    grown.push(j);
+  }
+  pipes = pipes.map((p) => { for (let n = Math.floor(Math.random() * 4); n; n -= 1) p = spin(p); return p; });
+  turned = pipes.map(() => 0);
+  won = 0;
+  flow();
+  if (wet.every(Boolean)) turn(0);
+}
+const spring = () => Math.floor(rows / 2) * cols + Math.floor(cols / 2);
+/** Which pipes hold water: it runs where two openings meet */
+function flow() {
+  wet = pipes.map(() => 0);
+  const list = [spring()];
+  wet[list[0]] = 1;
+  for (const i of list) for (let d = 0; d < 4; d += 1) {
+    const j = beside(i, d);
+    if (j < 0 || wet[j] || !(pipes[i] >> d & 1) || !(pipes[j] >> (d + 2) % 4 & 1)) continue;
+    wet[j] = wet[i] + 1;
+    list.push(j);
+  }
+  return list.length;
+}
+function turn(i) {
+  if (won || state !== 'play' && state !== 'start') return;
+  const before = wet.filter(Boolean).length;
+  pipes[i] = spin(pipes[i]);
+  turned[i] = 1;
+  const now = flow();
+  if (state !== 'play') return;
+  beep(now > before ? 420 + now * 12 : 240, now > before ? 620 + now * 16 : 210, 0.09);
+  if (now < pipes.length) return;
+  won = 1.5;
+  score += pipes.length * SETTINGS.points + Math.floor(clock);
+  clock = Math.min(99, clock + SETTINGS.more + pipes.length * 0.7);
+  window.NexoraCartridge?.reportScore(score);
+  beep(500, 1300, 0.5);
+}
+function lose() {
+  state = 'over';
+  overAt = performance.now();
+  beep(300, 70, 0.6, 'sawtooth');
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('flowerPipesBest', best); } catch (e) { /* no storage */ }
+  }
+}
+
+// ---------- Fingers and keys ----------
+function field() { // how large a pipe is, and where the garden begins
+  const size = Math.min((W - 24) / cols, (H - 130) / rows, 92);
+  return { size, left: (W - size * cols) / 2, top: 92 + (H - 110 - size * rows) / 2 };
+}
+function start() {
+  if (state === 'over' && performance.now() - overAt < 700) return;
+  score = level = 0;
+  clock = SETTINGS.time;
+  at = -1;
+  newGarden();
+  state = 'play';
+  beep(300, 600, 0.15);
+}
+function under(e) {
+  const { size, left, top } = field(), x = Math.floor((e.clientX / innerWidth * W - left) / size), y = Math.floor((e.clientY / innerHeight * H - top) / size);
+  return x < 0 || y < 0 || x >= cols || y >= rows ? -1 : y * cols + x;
+}
+addEventListener('pointerdown', (e) => {
+  if (state !== 'play') return start();
+  at = -1;
+  const i = under(e);
+  if (i >= 0) turn(i);
+});
+addEventListener('pointermove', (e) => { canvas.style.cursor = state !== 'play' || under(e) >= 0 ? 'pointer' : 'default'; });
+addEventListener('keydown', (e) => {
+  const d = ['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft'].indexOf(e.code), go = /Space|Enter/.test(e.code);
+  if (d < 0 && !go) return;
+  e.preventDefault();
+  if (state !== 'play') return e.repeat || start();
+  if (at < 0) at = spring();
+  else if (go) turn(at);
+  else if (beside(at, d) >= 0) at = beside(at, d);
+});
+
+// ---------- Drawing ----------
+function round(x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); }
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+function drawPipe(i, x, y, s) {
+  const open = [0, 1, 2, 3].filter((d) => pipes[i] >> d & 1), full = wet[i];
+  g.fillStyle = (i % cols + Math.floor(i / cols)) % 2 ? COLORS.tile : COLORS.other;
+  round(x + 1.5, y + 1.5, s - 3, s - 3, s * 0.14);
+  g.fill();
+  if (i === at) { g.strokeStyle = COLORS.gold; g.lineWidth = 3; g.stroke(); }
+  g.save();
+  g.translate(x + s / 2, y + s / 2);
+  g.rotate(-turned[i] * Math.PI / 2);
+  g.lineCap = 'round';
+  for (const [width, color] of [[0.34, COLORS.edge], [0.25, COLORS.dry], [0.17, full ? COLORS.water : '#6f857b']]) {
+    g.strokeStyle = color;
+    g.lineWidth = s * width;
+    for (const d of open) { g.beginPath(); g.moveTo(0, 0); g.lineTo(DX[d] * s * 0.41, DY[d] * s * 0.41); g.stroke(); }
+  }
+  if (full) { // the water runs outwards
+    g.strokeStyle = '#c8f3ff';
+    g.lineWidth = s * 0.05;
+    g.setLineDash([s * 0.06, s * 0.24]);
+    g.lineDashOffset = -(last / 1000 * s * 0.5) % (s * 0.3);
+    for (const d of open) { g.beginPath(); g.moveTo(0, 0); g.lineTo(DX[d] * s * 0.41, DY[d] * s * 0.41); g.stroke(); }
+    g.setLineDash([]);
+  }
+  g.restore();
+  const cx = x + s / 2, cy = y + s / 2;
+  if (i === spring()) { dot(cx, cy, s * 0.27, '#2a7fb8'); dot(cx, cy, s * 0.2 + Math.sin(last / 250) * s * 0.02, COLORS.water); dot(cx - s * 0.06, cy - s * 0.06, s * 0.06, '#ffffff'); } else if (open.length === 1) {
+    const sway = full ? Math.sin(last / 500 + i) * 0.2 : 0;
+    if (full) for (let k = 0; k < 6; k += 1) dot(cx + Math.cos(k * 1.047 + sway) * s * 0.17, cy + Math.sin(k * 1.047 + sway) * s * 0.17, s * 0.115, PETALS[i % 4]);
+    else dot(cx, cy, s * 0.2, '#6b8f4e'); // a bud waits for water
+    dot(cx, cy, s * 0.1, full ? '#fff3c4' : '#8fb86a');
+  }
+}
+function words(text, y, size, fill = COLORS.text) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.56))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.fillStyle = fill;
+  g.fillText(text, W / 2, y);
+}
+function draw() {
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  g.fillStyle = COLORS.ground;
+  g.fillRect(0, 0, W, H);
+  const { size, left, top } = field();
+  pipes.forEach((p, i) => drawPipe(i, left + i % cols * size, top + Math.floor(i / cols) * size, size));
+  if (state === 'play') {
+    words(String(score), 50, 40);
+    const wide = Math.min(W - 24, 420), full = Math.min(1, clock / SETTINGS.time);
+    g.fillStyle = '#0f2a25';
+    round((W - wide) / 2, 66, wide, 12, 6);
+    g.fill();
+    g.fillStyle = clock < 10 ? '#ff6b6b' : COLORS.water;
+    if (full > 0.03) { round((W - wide) / 2, 66, wide * full, 12, 6); g.fill(); }
+    return;
+  }
+  g.fillStyle = 'rgba(10, 32, 28, 0.72)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 66 : 96, COLORS.gold);
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 42, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to try again', H * 0.4 + 108, 29, COLORS.gold);
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  turned = turned.map((t) => Math.max(0, t - dt * 9));
+  if (won) { if ((won -= dt) <= 0) newGarden(); } else if (state === 'play' && (clock -= dt) <= 0) lose();
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+score = level = 0;
+newGarden();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

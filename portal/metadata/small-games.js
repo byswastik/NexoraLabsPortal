@@ -1,4 +1,4 @@
-/** The sixteen small starter games (portal/creator/starters.js), as the search and the category pages list them. */
+/** The small starter games (portal/creator/starters.js), as the search and the category pages list them. */
 const small = (id, title, category) => ({ id: `starter-${id}`, title, category, tags: [], small: true, thumbnail: `/starters/${id}.webp` });
 
 export const SMALL_GAMES = [
@@ -17,7 +17,15 @@ export const SMALL_GAMES = [
   small('checkers', 'Checkers', '2-player'),
   small('double-up', 'Double Up', 'puzzle'),
   small('bubble-reef', 'Bubble Reef', 'arcade'),
-  small('tile-garden', 'Tile Garden', 'puzzle')
+  small('tile-garden', 'Tile Garden', 'puzzle'),
+  small('reversi', 'Reversi', '2-player'),
+  small('spider', 'Spider', 'puzzle'),
+  small('nonogram', 'Nonogram', 'puzzle'),
+  small('word-search', 'Word Search', 'puzzle'),
+  small('tower-stack', 'Tower Stack', 'arcade'),
+  small('cloud-hop', 'Cloud Hop', 'arcade'),
+  small('rock-storm', 'Rock Storm', 'arcade'),
+  small('flower-pipes', 'Flower Pipes', 'puzzle')
 ];
 
 export const isSmallGame = (id) => SMALL_GAMES.some((g) => g.id === id);

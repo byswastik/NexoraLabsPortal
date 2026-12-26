@@ -67,6 +67,38 @@
   "tile-garden": {
    "what": "paciência mahjong com peças desenhadas",
    "about": "Tire as peças aos pares. Uma peça pode sair quando não há nada em cima e o lado esquerdo ou direito está livre. Todo jardim pode ser limpo, são cinco, e pares rápidos em sequência valem mais."
+  },
+  "reversi": {
+   "what": "vire as peças, sozinho ou com alguém",
+   "about": "Prenda uma linha da outra cor entre duas peças suas e ela inteira vira sua. Os cantos nunca mais viram, então jogue por eles. Enfrente o computador em três níveis, divida a tela ou envie um link e jogue ao vivo."
+  },
+  "spider": {
+   "what": "paciência Spider, de um a quatro naipes",
+   "about": "Monte fileiras do rei ao ás; uma fileira inteira de um naipe sai da mesa. Toque numa carta e ela vai para onde cabe, ou arraste. Comece com um naipe e depois tente dois e quatro. Desfaça quanto quiser. A primeira mão do dia é igual para todos."
+  },
+  "nonogram": {
+   "what": "desenhos escondidos em números",
+   "about": "Os números ao lado de cada linha e coluna dizem quantos quadrados seguidos estão cheios. Preencha, risque os vazios e um desenho aparece. Todos se resolvem só pensando. O primeiro desenho do dia, com uma estrela, é igual para todos."
+  },
+  "word-search": {
+   "what": "ache as palavras escondidas",
+   "about": "Passe o dedo por cada palavra da lista, ou toque na primeira e na última letra. No fácil elas vão na horizontal e para baixo, no difícil nas oito direções. Oito temas e sempre um quadro novo. O primeiro do dia, com estrela, é igual para todos."
+  },
+  "tower-stack": {
+   "what": "empilhar blocos com um botão",
+   "about": "Toque quando o bloco estiver bem em cima da torre. O que sobra é cortado e o próximo fica menor. Um acerto exato não perde nada, vários seguidos valem mais, e depois de quatro o bloco cresce de novo."
+  },
+  "cloud-hop": {
+   "what": "pule cada vez mais alto",
+   "about": "Seu sapo pula sozinho; você o leva de nuvem em nuvem com o dedo, o mouse ou as setas. Nuvens finas somem depois de um pulo, cogumelos jogam você lá para cima e quem sai por um lado entra pelo outro. Até onde você vai?"
+  },
+  "rock-storm": {
+   "what": "atire nas pedras do espaço",
+   "about": "Voe por uma tempestade de pedras. A nave atira sozinha e você dirige: segure o dedo ou o mouse onde ela deve ir, ou use as setas. Pedras grandes se quebram em menores, e algumas guardam um tiro triplo ou um escudo. Cada onda traz mais uma."
+  },
+  "flower-pipes": {
+   "what": "gire os canos e regue as flores",
+   "about": "Toque num cano para girar, até a água da nascente chegar a todas as flores. Cada jardim pronto dá mais tempo, e o próximo é maior. Sempre há um jeito, porque todo jardim nasce de um já resolvido."
   }
  },
  "texts": {
@@ -160,6 +192,27 @@
   "'No pair left. Shuffle!'": "'Sem pares. Embaralhe!'",
   "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Fácil', 2], ['Médio', 4], ['Difícil', 6]]",
   "'Find two alike with an open side'": "'Ache duas iguais com um lado livre'",
-  "'Swipe or use the arrow keys'": "'Deslize ou use as setas'"
+  "'Swipe or use the arrow keys'": "'Deslize ou use as setas'",
+  "'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.'": "'Ponha uma peça que prenda uma linha da outra cor: todas viram suas. Vence quem tiver mais.'",
+  "[['Easy', 0], ['Medium', 2], ['Hard', 4]]": "[['Fácil', 0], ['Médio', 2], ['Difícil', 4]]",
+  "'Black wins!'": "'As pretas vencem!'",
+  "[['1 suit', 1], ['2 suits', 2], ['4 suits', 4]]": "[['1 naipe', 1], ['2 naipes', 2], ['4 naipes', 4]]",
+  "[['Small', 5], ['Medium', 10], ['Large', 15]]": "[['Pequeno', 5], ['Médio', 10], ['Grande', 15]]",
+  ">Fill<": ">Pintar<",
+  ">Cross<": ">Riscar<",
+  "'Fill as many side by side as the numbers say'": "'Pinte tantos seguidos quanto dizem os números'",
+  "[['Easy', 8, 6, 2], ['Medium', 10, 9, 4], ['Hard', 12, 12, 8]]": "[['Fácil', 8, 6, 2], ['Médio', 10, 9, 4], ['Difícil', 12, 12, 8]]",
+  "'Press when the block is right above the tower'": "'Toque quando o bloco estiver bem em cima da torre'",
+  "'Steer with your finger, the mouse or the arrow keys'": "'Guie com o dedo, o mouse ou as setas'",
+  "'Drag to fly, or use the arrow keys. The ship shoots by itself.'": "'Arraste para voar ou use as setas. A nave atira sozinha.'",
+  "'Turn the pipes until the water reaches every flower'": "'Gire os canos até a água chegar a todas as flores'",
+  "['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA']": "['Animais', 'TIGRE CAVALO COELHO MACACO ZEBRA COBRA BALEIA CAMELO OVELHA PANDA GATO URSO']",
+  "['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS']": "['Comida', 'QUEIJO PIZZA SOPA SALADA ARROZ MANTEIGA MEL MASSA BOLO OVOS NOZES CARNE']",
+  "['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR']": "['Frutas', 'LARANJA UVA MANGA AMEIXA KIWI PERA BANANA CEREJA MORANGO ABACAXI COCO GOIABA']",
+  "['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS']": "['Espaço', 'FOGUETE PLANETA LUA COMETA ESTRELA TERRA MARTE ASTRO SOL SATURNO NAVE LUNETA']",
+  "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['No mar', 'BARCO NAVIO ONDA PRAIA ILHA CONCHA PEIXE AREIA CORAL POLVO PIRATA FAROL']",
+  "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['O tempo', 'CHUVA NUVEM NEVE VENTO NEBLINA SOL GEADA GRANIZO CALOR BRISA RAIO FRIO']",
+  "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Cores', 'AMARELO VERDE ROXO LARANJA PRETO BRANCO PRATA OURO ROSA MARROM AZUL CINZA']",
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Em casa', 'MESA CADEIRA JANELA PORTA TAPETE ESPELHO COZINHA ESCADA TELHADO CAMA CHAVE QUARTO']"
  }
 }

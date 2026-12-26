@@ -20,5 +20,13 @@ export const SMALL_SCORES = new Map(Object.entries({
   'starter-checkers': 100_000,
   'starter-double-up': 3_932_100,
   'starter-bubble-reef': 1_000_000,
-  'starter-tile-garden': 1_000_000
+  'starter-tile-garden': 1_000_000,
+  'starter-reversi': 100_000,
+  'starter-spider': 3_400,
+  'starter-nonogram': 3_000,
+  'starter-word-search': 3_000,
+  'starter-tower-stack': 100_000,
+  'starter-cloud-hop': 1_000_000,
+  'starter-rock-storm': 1_000_000,
+  'starter-flower-pipes': 1_000_000
 }));

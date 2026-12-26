@@ -67,6 +67,38 @@
   "tile-garden": {
    "what": "絵柄がオリジナルの上海ゲーム",
    "about": "同じ絵柄の牌を2枚ずつ取りましょう。上に何もなく、左か右が空いている牌が取れます。どの庭も必ず取りきれるように並べてあり、全部で5つ。すばやく続けて取ると点が増えます。"
+  },
+  "reversi": {
+   "what": "石をひっくり返す対戦ゲーム",
+   "about": "相手の色の列を自分の石ではさむと、全部自分の色に変わります。角は二度と返されないので、ねらっていきましょう。3つの強さのコンピューターと、1つの画面で2人で、またはリンクを送って友だちとライブで遊べます。"
+  },
+  "spider": {
+   "what": "スパイダーソリティア、1〜4種類",
+   "about": "キングからエースまで並べ、同じマークで1列そろうと場から消えます。カードは押すと合う場所へ動き、ドラッグもできます。まず1種類、次に2種類、4種類へ。何度でも元に戻せます。その日の最初の配りは全員同じです。"
+  },
+  "nonogram": {
+   "what": "数字で絵が出るパズル",
+   "about": "行と列の数字は、続けて塗るマスの数です。塗るマスを塗り、空のマスにバツをつけると絵が現れます。どれも考えるだけで解けます。星のついたその日の最初の絵は全員同じです。"
+  },
+  "word-search": {
+   "what": "かくれた言葉をさがそう",
+   "about": "リストの言葉をなぞるか、最初と最後の文字を押してください。やさしいは横と下だけ、むずかしいは8方向です。テーマは8つ、盤面は毎回新しくなります。星のついたその日の最初の盤面は全員同じです。"
+  },
+  "tower-stack": {
+   "what": "ワンボタンの積み上げゲーム",
+   "about": "動くブロックがタワーの真上に来たら押します。はみ出た分は切られ、次は小さくなります。ぴったりなら何も失わず、続くほど点が上がり、4回続くとブロックがまた大きくなります。"
+  },
+  "cloud-hop": {
+   "what": "どこまでも高くジャンプ",
+   "about": "カエルは自分で跳びます。指、マウス、矢印キーで雲から雲へ導きましょう。うすい雲は一度で消え、キノコは高く跳ね上げ、端から出ると反対側から入ります。どこまで行けますか。"
+  },
+  "rock-storm": {
+   "what": "宇宙の岩を撃つゲーム",
+   "about": "岩の嵐の中を飛びます。弾は自動で出るので、行きたい所に指やマウスを置くか、矢印キーで動かします。大きな岩は小さく割れ、中に3連射やシールドが入っていることも。ウェーブごとに岩が1つ増えます。"
+  },
+  "flower-pipes": {
+   "what": "管を回して花に水を",
+   "about": "管を押して回し、泉の水をすべての花に届けます。庭を1つ終えるたびに時間が増え、次の庭は広くなります。どの庭も完成した形から作られるので、必ず解けます。"
   }
  },
  "texts": {
@@ -160,6 +192,27 @@
   "'No pair left. Shuffle!'": "'ペアがない。まぜよう！'",
   "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['やさしい', 2], ['ふつう', 4], ['むずかしい', 6]]",
   "'Find two alike with an open side'": "'横が空いた同じ牌を2枚さがそう'",
-  "'Swipe or use the arrow keys'": "'スワイプか矢印キーで動かす'"
+  "'Swipe or use the arrow keys'": "'スワイプか矢印キーで動かす'",
+  "'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.'": "'相手の色の列をはさむように石を置くと、全部自分の色に変わります。多いほうが勝ちです。'",
+  "[['Easy', 0], ['Medium', 2], ['Hard', 4]]": "[['やさしい', 0], ['ふつう', 2], ['むずかしい', 4]]",
+  "'Black wins!'": "'黒の勝ち!'",
+  "[['1 suit', 1], ['2 suits', 2], ['4 suits', 4]]": "[['1種類', 1], ['2種類', 2], ['4種類', 4]]",
+  "[['Small', 5], ['Medium', 10], ['Large', 15]]": "[['小', 5], ['中', 10], ['大', 15]]",
+  ">Fill<": ">ぬる<",
+  ">Cross<": ">バツ<",
+  "'Fill as many side by side as the numbers say'": "'数字の数だけ続けてマスをぬろう'",
+  "[['Easy', 8, 6, 2], ['Medium', 10, 9, 4], ['Hard', 12, 12, 8]]": "[['やさしい', 8, 6, 2], ['ふつう', 10, 9, 4], ['むずかしい', 12, 12, 8]]",
+  "'Press when the block is right above the tower'": "'ブロックがタワーの真上に来たら押す'",
+  "'Steer with your finger, the mouse or the arrow keys'": "'指、マウス、矢印キーで動かす'",
+  "'Drag to fly, or use the arrow keys. The ship shoots by itself.'": "'ドラッグか矢印キーで飛ぶ。弾は自動で出ます。'",
+  "'Turn the pipes until the water reaches every flower'": "'水がすべての花に届くまで管を回そう'",
+  "['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA']": "['どうぶつ', 'ライオン ウサギ シマウマ キリン ラクダ ペンギン パンダ コアラ ネズミ ヒツジ ゴリラ イルカ']",
+  "['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS']": "['たべもの', 'おにぎり ラーメン うどん カレー サラダ チーズ バター はちみつ ケーキ たまご ハンバーグ とんかつ']",
+  "['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR']": "['くだもの', 'りんご レモン さくらんぼ バナナ メロン ぶどう マンゴー みかん キウイ いちご スイカ パイナップル']",
+  "['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS']": "['うちゅう', 'ロケット わくせい すいせい きどう ちきゅう かせい ぎんが たいよう きんせい うちゅうじん どせい もくせい']",
+  "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['うみ', 'ヨット いかり サンゴ すなはま しんじゅ さかな クジラ カモメ ヒトデ とうだい みなと くらげ']",
+  "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['てんき', 'あらし かみなり くもり ふぶき そよかぜ たいふう こさめ いなずま ゆうだち みぞれ つらら しぐれ']",
+  "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['いろ', 'きいろ みどり むらさき オレンジ ピンク ちゃいろ みずいろ はいいろ ぎんいろ きんいろ ベージュ ももいろ']",
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['いえ', 'テーブル カーテン ソファー かがみ だいどころ かいだん ベッド たたみ ふとん げんかん おふろ まくら']"
  }
 }

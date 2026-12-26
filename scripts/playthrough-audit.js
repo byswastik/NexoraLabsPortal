@@ -2721,9 +2721,10 @@ async function run() {
       await comeTo(p2.locator('.starters'));
       await p2.waitForTimeout(700);
       expect((await p2.locator('.starters .starter-card').count()) === 4, 'the home page does not show four starters');
-      expect((await p2.locator('.home-small .starter-card').count()) === 16, 'the home page does not show the sixteen small games');
+      expect((await p2.locator('.home-small .starter-card').count()) === 24, 'the home page does not show the small games');
       await shot(p2, 'starters');
-      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['solitaire', 0], ['sudoku', 0], ['mole-patch', 1], ['garden-snake', 0], ['checkers', 0], ['double-up', 0], ['bubble-reef', 1], ['tile-garden', 0], ['cave-bat', 1]]) {
+      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['solitaire', 0], ['sudoku', 0], ['mole-patch', 1], ['garden-snake', 0], ['checkers', 0], ['double-up', 0], ['bubble-reef', 1], ['tile-garden', 0],
+        ['reversi', 0], ['spider', 0], ['nonogram', 0], ['word-search', 0], ['tower-stack', 1], ['cloud-hop', 1], ['rock-storm', 1], ['flower-pipes', 1], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);
@@ -2784,6 +2785,22 @@ async function run() {
           await p2.goto(`${ORIGIN}/mini/solitaire?beat=900&by=Sam`, { waitUntil: 'networkidle' });
           const dare = await textOf(p2, '.small-about .creator-challenge-banner');
           expect(/Sam/.test(dare) && /900/.test(dare), `the dare a friend sent is not told: "${dare}"`);
+        }
+        // One real move in the new ones, and how they look on a phone
+        const game = p2.frameLocator('#nexora-cartridge-frame');
+        if (id === 'reversi') {
+          await game.locator('#one').click();
+          const at = await (await (await p2.$('#nexora-cartridge-frame')).contentFrame()).evaluate(() => ({ x: left + size * 3.5, y: top0 + size * 2.5 }));
+          await game.locator('#game').click({ position: at }); // one of the four first moves
+          await game.getByText(/● 4/).waitFor({ timeout: 6000 }).catch(async () => { throw new Error(`Reversi took no move: "${await game.locator('#say').innerText()}"`); });
+        }
+        if (id === 'word-search' || id === 'nonogram') await game.locator('#hint').click();
+        if (id === 'tower-stack' || id === 'cloud-hop' || id === 'rock-storm') await p2.waitForTimeout(1500);
+        if (['reversi', 'spider', 'nonogram', 'word-search', 'cloud-hop', 'rock-storm', 'flower-pipes'].includes(id)) {
+          await p2.setViewportSize({ width: 390, height: 844 });
+          await p2.waitForTimeout(900);
+          await shot(p2, `starter-${id}-phone`);
+          await p2.setViewportSize({ width: 1440, height: 900 });
         }
         if (id === 'paper-plane') { // in the air as well: its card shows the flight
           await p2.keyboard.press('Enter');
@@ -4205,7 +4222,11 @@ document.addEventListener('fullscreenchange', tell); tell();
         expect(whole, 'a saved game that was never opened is not whole offline');
         await p.goto(`${HERE}/mini/sudoku`, { waitUntil: 'domcontentloaded' });
         await p.frameLocator('#nexora-cartridge-frame').locator('#pad button').last().waitFor({ timeout: 10000 })
-          .catch(async () => { throw new Error(`a small game that was never opened does not open offline: ${(await p.locator('body').innerText()).slice(0, 160)}`); });
+          .catch(async () => { 
+            const kept = await p.evaluate(async () => Promise.all(['/starters/sudoku.txt', '/starters/words-en.json', '/starters/sudoku.webp'].map(async (f) => `${f.slice(10)} ${Boolean(await caches.match(f))}`)));
+            const frame = await p.frameLocator('#nexora-cartridge-frame').locator('body').innerHTML({ timeout: 2000 }).catch((e) => e.message.split('\n')[0]);
+            throw new Error(`a small game that was never opened does not open offline: ${kept.join(', ')}, saved ${await p.evaluate(() => localStorage.getItem('nexora_small_saved'))}, frame: ${frame.slice(0, 120)}`);
+          });
         await shot(p, 'phone-offline-sudoku');
         await p.goto(`${HERE}/`, { waitUntil: 'domcontentloaded' });
         await p.waitForTimeout(1500);

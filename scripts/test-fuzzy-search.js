@@ -46,7 +46,7 @@ for (const [query, id] of Object.entries({
   'car games': 'neon-drift-3d', 'juegos de coches': 'neon-drift-3d', 'jeux de voiture': 'neon-drift-3d', 'araba oyunu': 'neon-drift-3d',
   'لعبة سيارات': 'neon-drift-3d', '車のゲーム': 'neon-drift-3d', 'autorennen': 'neon-drift-3d', 'corridas': 'neon-drift-3d',
   schach: 'neon-chess', echecs: 'neon-chess', 'ÉCHECS': 'neon-chess', satranc: 'neon-chess', 'チェス': 'neon-chess', 'شطرنج': 'neon-chess',
-  'falling blocks': 'retro-blocks', 'word search': 'word-block', mots: 'word-block', kelime: 'word-block', palabras: 'word-block',
+  'falling blocks': 'retro-blocks', 'hidden word': 'word-block', mots: 'word-block', kelime: 'word-block', palabras: 'word-block',
   flipper: 'quantum-pinball', castle: 'neon-knight', submarne: 'grid-overload', platformer: 'glitch-dungeon', mirror: 'laser-path',
   drawing: 'draw-to-smash', 'american football': 'pixel-gridiron', 'turn based': 'cyber-rogue', 'テニス': 'synthwave-tennis', cuerda: 'stickman-rope', agua: 'water-sort',
   'गाड़ी वाला गेम': 'neon-drift-3d', 'gaadi wala game': 'neon-drift-3d', 'शतरंज': 'neon-chess', shatranj: 'neon-chess', 'मछली': 'grid-overload', 'रस्सी': 'stickman-rope', 'टेनिस': 'synthwave-tennis'
@@ -70,7 +70,9 @@ for (const [query, id] of Object.entries({
   memory: 'pairs', 'memory game': 'pairs', 'card game': 'solitaire', minesweeper: 'mole-patch', sudoku: 'sudoku', snake: 'garden-snake', checkers: 'checkers', damas: 'checkers', 2048: 'double-up', 'bubble shooter': 'bubble-reef', mahjong: 'tile-garden', '上海': 'tile-garden', 'air hockey': 'puck-duel', 'four in a row': 'four-in-line', '4 in a row': 'four-in-line', 'vier gewinnt': 'four-in-line',
   'brick breaker': 'brick-pop', 'endless runner': 'roof-runner', labyrinth: 'marble-tray', laberinto: 'marble-tray', 'paper airplane': 'paper-plane', bird: 'cave-bat',
   buscaminas: 'mole-patch', 'campo minado': 'mole-patch', '数独': 'sudoku', 'ソリティア': 'solitaire', 'साँप': 'garden-snake', yilan: 'garden-snake', 'ताश': 'solitaire',
-  '神経衰弱': 'pairs', 'ブロック崩し': 'brick-pop', 'ذاكرة': 'pairs', 'casse briques': 'brick-pop', hafiza: 'pairs', 'कंचा': 'marble-tray', 'कार्ड वाला गेम': 'pairs'
+  '神経衰弱': 'pairs', 'ブロック崩し': 'brick-pop', 'ذاكرة': 'pairs', 'casse briques': 'brick-pop', hafiza: 'pairs', 'कंचा': 'marble-tray', 'कार्ड वाला गेम': 'pairs',
+  reversi: 'reversi', 'リバーシ': 'reversi', spider: 'spider', 'spider solitaire': 'spider', nonogram: 'nonogram', 'お絵かきロジック': 'nonogram', 'word search': 'word-search', 'sopa de letras': 'word-search', 'caça palavras': 'word-search', 'kelime bulma': 'word-search',
+  'stack tower': 'tower-stack', turm: 'tower-stack', cloud: 'cloud-hop', frog: 'cloud-hop', asteroids: 'rock-storm', spaceship: 'rock-storm', pipes: 'flower-pipes', plumber: 'flower-pipes', 'पाइप': 'flower-pipes'
 })) {
   const top = fuzzySearch(query, SEARCHED)[0]?.game.id;
   assert.equal(top, `starter-${id}`, `"${query}" must find ${id} (got ${top || 'nothing'})`);

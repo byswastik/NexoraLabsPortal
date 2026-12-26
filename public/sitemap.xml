@@ -404,6 +404,134 @@
     <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/tile-garden" />
   </url>
   <url>
+    <loc>https://nexoraplay.pages.dev/mini/reversi</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini/reversi" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/reversi" />
+  </url>
+  <url>
+    <loc>https://nexoraplay.pages.dev/mini/spider</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini/spider" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/spider" />
+  </url>
+  <url>
+    <loc>https://nexoraplay.pages.dev/mini/nonogram</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini/nonogram" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/nonogram" />
+  </url>
+  <url>
+    <loc>https://nexoraplay.pages.dev/mini/word-search</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini/word-search" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/word-search" />
+  </url>
+  <url>
+    <loc>https://nexoraplay.pages.dev/mini/tower-stack</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini/tower-stack" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/tower-stack" />
+  </url>
+  <url>
+    <loc>https://nexoraplay.pages.dev/mini/cloud-hop</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini/cloud-hop" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/cloud-hop" />
+  </url>
+  <url>
+    <loc>https://nexoraplay.pages.dev/mini/rock-storm</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini/rock-storm" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/rock-storm" />
+  </url>
+  <url>
+    <loc>https://nexoraplay.pages.dev/mini/flower-pipes</loc>
+    <lastmod>2026-12-26</lastmod>
+    <changefreq>monthly</changefreq>
+    <priority>0.6</priority>
+    <xhtml:link rel="alternate" hreflang="x-default" href="https://nexoraplay.pages.dev/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="en" href="https://nexoraplay.pages.dev/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="es" href="https://nexoraplay.pages.dev/es/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="pt-br" href="https://nexoraplay.pages.dev/pt-br/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="de" href="https://nexoraplay.pages.dev/de/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="fr" href="https://nexoraplay.pages.dev/fr/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="tr" href="https://nexoraplay.pages.dev/tr/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="ar" href="https://nexoraplay.pages.dev/ar/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="ja" href="https://nexoraplay.pages.dev/ja/mini/flower-pipes" />
+    <xhtml:link rel="alternate" hreflang="hi" href="https://nexoraplay.pages.dev/hi/mini/flower-pipes" />
+  </url>
+  <url>
     <loc>https://nexoraplay.pages.dev/category/arcade</loc>
     <lastmod>2026-12-22</lastmod>
     <changefreq>weekly</changefreq>

@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cloud Hop</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #4aa3e0; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Cloud Hop',
+  hint: 'Steer with your finger, the mouse or the arrow keys',
+  jump: 760,           // how fast the frog leaves a cloud
+  gravity: 1250,
+  steer: 560,          // how fast it moves sideways
+  gap: 92,             // from one cloud to the next, at the start
+  widestGap: 175,      // and high up
+  spring: 1.65         // how much higher a mushroom throws you
+};
+const COLORS = { frog: '#5bc236', belly: '#c9f0a6', dark: '#1f4d14', gold: '#ffd24a', cap: '#ff5a5f', text: '#ffffff' };
+// The sky on the way up, one of these every 1500 points
+const SKIES = [['#3f97dd', '#b9e6ff'], ['#e8795a', '#ffd9a0'], ['#4a3a8f', '#c983c9'], ['#0c1236', '#30408a']];
+
+// ---------- The screen: 480 wide at least ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 480, H = 720, scale = 1;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  canvas.width = innerWidth * sharp;
+  canvas.height = innerHeight * sharp;
+  scale = Math.min(canvas.width / 480, canvas.height / 640);
+  W = 480;
+  H = canvas.height / scale;
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- The way up. Heights grow upwards from 0 ----------
+let state = 'start', best = 0, score = 0, frog, clouds, stars, puffs, eye = 0, overAt = 0, goal = null;
+try { best = Number(localStorage.getItem('cloudHopBest')) || 0; } catch (e) { /* no storage */ }
+function reset() {
+  frog = { x: 240, y: 60, vx: 0, vy: SETTINGS.jump, squash: 0 };
+  clouds = [{ x: 240, y: 20, w: 130, kind: 'cloud', vx: 0 }];
+  stars = [];
+  puffs = [];
+  eye = score = 0;
+  goal = null;
+  grow();
+}
+/** New clouds above the picture. The higher, the wider apart and the more of them move or melt. */
+function grow() {
+  while (clouds[clouds.length - 1].y < eye + H + 200) {
+    const under = clouds[clouds.length - 1], hard = Math.min(1, under.y / 14000), luck = Math.random();
+    const y = under.y + SETTINGS.gap * 0.8 + Math.random() * 20 + (SETTINGS.widestGap - SETTINGS.gap) * hard;
+    const kind = luck < 0.08 ? 'spring' : luck < 0.12 + hard * 0.3 && under.kind !== 'melts' ? 'melts' : 'cloud';
+    const moves = kind === 'cloud' && Math.random() < 0.08 + hard * 0.45;
+    clouds.push({ x: 60 + Math.random() * 360, y, w: 104 - hard * 26, kind, vx: moves ? (Math.random() < 0.5 ? -1 : 1) * (50 + hard * 90) : 0, left: 1 });
+    if (Math.random() < 0.3) stars.push({ x: 40 + Math.random() * 400, y: y + 60 });
+  }
+}
+function update(dt) {
+  const side = keys.has('ArrowRight') - keys.has('ArrowLeft');
+  const wish = side ? side * SETTINGS.steer : goal === null ? 0 : Math.max(-SETTINGS.steer, Math.min(SETTINGS.steer, (goal - frog.x) * 9));
+  frog.vx += (wish - frog.vx) * Math.min(1, dt * 12);
+  frog.x = (frog.x + frog.vx * dt + 520) % 520; // out on one side, in on the other
+  const was = frog.y;
+  frog.vy -= SETTINGS.gravity * dt;
+  frog.y += frog.vy * dt;
+  frog.squash = Math.max(0, frog.squash - dt * 5);
+  for (const c of clouds) {
+    c.x += c.vx * dt;
+    if (c.x < 50 || c.x > 430) c.vx = Math.sign(240 - c.x) * Math.abs(c.vx);
+    if (c.gone) c.left -= dt * 4;
+    if (c.gone || frog.vy > 0 || was < c.y || frog.y > c.y || Math.abs(frog.x - c.x) > c.w / 2 + 14) continue;
+    frog.y = c.y;
+    frog.vy = SETTINGS.jump * (c.kind === 'spring' ? SETTINGS.spring : 1);
+    frog.squash = 1;
+    c.gone = c.kind === 'melts';
+    for (let i = 0; i < 7; i += 1) puffs.push({ x: frog.x, y: c.y, vx: (Math.random() - 0.5) * 160, vy: Math.random() * -60, left: 0.5, color: '#ffffff' });
+    beep(c.kind === 'spring' ? 300 : 240, c.kind === 'spring' ? 1100 : 480, c.kind === 'spring' ? 0.35 : 0.12);
+  }
+  for (const s of stars) {
+    if (Math.hypot(s.x - frog.x, s.y - frog.y - 20) > 36) continue;
+    s.taken = true;
+    score += 50;
+    beep(700, 1400, 0.16);
+    for (let i = 0; i < 10; i += 1) puffs.push({ x: s.x, y: s.y, vx: (Math.random() - 0.5) * 260, vy: (Math.random() - 0.5) * 260, left: 0.6, color: COLORS.gold });
+  }
+  const climbed = Math.max(0, frog.y - H * 0.42 - eye);
+  eye += climbed;
+  score += climbed / 10;
+  stars = stars.filter((s) => !s.taken && s.y > eye - 40);
+  clouds = clouds.filter((c) => c.y > eye - 60 && c.left !== 0 && !(c.left < 0));
+  if (!clouds.length || clouds[clouds.length - 1].y < eye + H + 200) { if (!clouds.length) clouds = [{ x: 240, y: eye, w: 100, kind: 'cloud', vx: 0 }]; grow(); }
+  if (frog.y < eye - 60) lose();
+}
+function lose() {
+  state = 'over';
+  overAt = performance.now();
+  score = Math.floor(score);
+  window.NexoraCartridge?.reportScore(score);
+  beep(400, 70, 0.6, 'sawtooth');
+  if (score > best) {
+    best = score;
+    try { localStorage.setItem('cloudHopBest', best); } catch (e) { /* no storage */ }
+  }
+}
+
+// ---------- Fingers and keys ----------
+const keys = new Set();
+function press() {
+  if (state === 'play' || (state === 'over' && performance.now() - overAt < 600)) return;
+  reset();
+  state = 'play';
+  beep(300, 600, 0.15);
+}
+const steer = (e) => { goal = (e.clientX * (canvas.width / innerWidth) / scale) - (canvas.width / scale - W) / 2; };
+addEventListener('pointerdown', (e) => { press(); steer(e); });
+addEventListener('pointermove', steer);
+addEventListener('keydown', (e) => {
+  if (/^Arrow/.test(e.code)) { keys.add(e.code); goal = null; e.preventDefault(); }
+  if (/Space|Enter/.test(e.code)) e.preventDefault();
+  if (!e.repeat) press();
+});
+addEventListener('keyup', (e) => keys.delete(e.code));
+addEventListener('blur', () => keys.clear());
+
+// ---------- Drawing ----------
+const up = (y) => H - (y - eye);
+function ball(x, y, a, b, fill) { g.fillStyle = fill; g.beginPath(); g.ellipse(x, y, a, b, 0, 0, 7); g.fill(); }
+function cloud(c) {
+  const y = up(c.y), r = c.w / 2;
+  g.globalAlpha = Math.max(0, c.left ?? 1) * (c.kind === 'melts' ? 0.55 : 1);
+  ball(c.x, y + 14, r, 11, '#8fb6d8');
+  ball(c.x, y + 9, r, 11, '#ffffff');
+  ball(c.x - r * 0.4, y + 3, r * 0.36, 13, '#ffffff');
+  ball(c.x + r * 0.25, y + 1, r * 0.45, 16, '#ffffff');
+  g.globalAlpha = 1;
+  if (c.kind !== 'spring') return;
+  g.fillStyle = '#f6ead2';
+  g.fillRect(c.x - 7, y - 14, 14, 20);
+  g.fillStyle = COLORS.cap;
+  g.beginPath(); g.arc(c.x, y - 10, 24, Math.PI, 0); g.fill();
+  for (const [dx, dy] of [[-12, -16], [2, -25], [13, -15]]) ball(c.x + dx, y + dy, 4, 3.4, '#ffffff');
+}
+function drawFrog() {
+  const s = frog.squash * 0.25, y = up(frog.y), air = Math.max(-1, Math.min(1, frog.vy / 700));
+  g.save();
+  g.translate(frog.x > 500 ? frog.x - 520 : frog.x, y);
+  g.scale(1 + s, 1 - s);
+  for (const k of [-1, 1]) { // legs stretch in the air
+    ball(k * 19, -6 + Math.max(0, air) * 9, 10, 7 + Math.abs(air) * 4, '#48a428');
+    ball(k * 11, -39, 9, 9, COLORS.frog);
+  }
+  ball(0, -20, 23, 20, COLORS.frog);
+  ball(0, -13, 15, 11, COLORS.belly);
+  for (const k of [-1, 1]) { ball(k * 11, -40, 6, 6, '#ffffff'); ball(k * 11 + frog.vx / 260, -40 - air * 2, 3, 3, COLORS.dark); }
+  g.strokeStyle = COLORS.dark;
+  g.lineWidth = 2.5;
+  g.beginPath(); g.arc(0, -26, 8, 0.4, Math.PI - 0.4); g.stroke();
+  g.restore();
+}
+function words(text, y, size, fill = COLORS.text) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.56))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.strokeStyle = 'rgba(16, 34, 70, 0.4)';
+  g.lineWidth = 5;
+  g.lineJoin = 'round';
+  g.strokeText(text, W / 2, y);
+  g.fillStyle = fill;
+  g.fillText(text, W / 2, y);
+}
+const mix = (a, b, t) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t))})`;
+function draw() {
+  const full = canvas.width / scale, at = eye / 10 / 1500, k = Math.floor(at) % 4, t = Math.max(0, (at % 1 - 0.7) / 0.3);
+  g.setTransform(scale, 0, 0, scale, 0, 0);
+  const sky = g.createLinearGradient(0, 0, 0, H);
+  sky.addColorStop(0, mix(SKIES[k][0], SKIES[(k + 1) % 4][0], t));
+  sky.addColorStop(1, mix(SKIES[k][1], SKIES[(k + 1) % 4][1], t));
+  g.fillStyle = sky;
+  g.fillRect(0, 0, full, H);
+  for (let i = 0; i < 26; i += 1) { // small clouds and stars far away
+    const y = (i * 173 + eye * 0.25) % (H + 60) - 30, x = i * i * 97 % full;
+    if (k === 3 || (k === 2 && t)) { g.fillStyle = '#ffffffb0'; g.fillRect(x, y, 3, 3); } else if (i % 3 === 0) ball(x, y, 44, 9, '#ffffff38');
+  }
+  g.save();
+  g.translate((full - W) / 2, 0);
+  if (full > W + 40) { g.fillStyle = '#ffffff14'; g.fillRect(-10, 0, W + 20, H); }
+  clouds.forEach(cloud);
+  for (const s of stars) {
+    g.fillStyle = COLORS.gold;
+    g.beginPath();
+    for (let i = 0; i < 10; i += 1) { const a = i * Math.PI / 5 - Math.PI / 2 + Math.sin(last / 400 + s.x) * 0.2, r = i % 2 ? 6 : 14; g.lineTo(s.x + Math.cos(a) * r, up(s.y) + Math.sin(a) * r); }
+    g.fill();
+  }
+  for (const p of puffs) { g.globalAlpha = Math.max(0, p.left * 2); ball(p.x, up(p.y), 5, 5, p.color); }
+  g.globalAlpha = 1;
+  drawFrog();
+  if (state === 'play') words(String(Math.floor(score)), 64, 44);
+  else {
+    g.fillStyle = 'rgba(16, 34, 70, 0.5)';
+    g.fillRect(-full, 0, full * 3, H);
+    words(state === 'start' ? SETTINGS.name : String(score), H * 0.32, state === 'start' ? 70 : 100, COLORS.gold);
+    words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.32 + 46, 22);
+    words(state === 'start' ? 'Press to start' : 'Press to try again', H * 0.32 + 116, 30, COLORS.gold);
+  }
+  g.restore();
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
+  last = now;
+  if (state === 'play') update(dt);
+  else if (state === 'start') { frog.vy -= SETTINGS.gravity * dt; frog.y += frog.vy * dt; if (frog.y < 20) { frog.y = 20; frog.vy = 520; frog.squash = 1; } frog.squash = Math.max(0, frog.squash - dt * 5); }
+  for (const p of puffs) { p.x += p.vx * dt; p.y += p.vy * dt; p.left -= dt; }
+  puffs = puffs.filter((p) => p.left > 0);
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+reset();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

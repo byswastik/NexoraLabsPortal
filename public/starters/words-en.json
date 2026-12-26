@@ -67,6 +67,38 @@
   "tile-garden": {
    "what": "mahjong solitaire with drawn tiles",
    "about": "Take the tiles away in pairs. A tile may go when nothing lies on it and its left or its right side is open. Every garden is laid so that it can be cleared, there are five of them, and quick pairs in a row count more."
+  },
+  "reversi": {
+   "what": "turn the discs, alone or with a friend",
+   "about": "Trap a line of the other color between two of your discs, and all of it turns to yours. The corners can never be turned back, so play for them. Take on the computer on three levels, share one screen, or send a link and play a friend live."
+  },
+  "spider": {
+   "what": "Spider solitaire, one to four suits",
+   "about": "Build rows from king to ace; a whole row of one suit leaves the table. A press sends a card where it fits, or drag it. Start with one suit, then try two and four. Undo as often as you like. The first deal of the day is the same for everybody."
+  },
+  "nonogram": {
+   "what": "picture puzzle by numbers",
+   "about": "The numbers beside each row and column say how many squares in a row are full. Fill them in, cross out the empty ones, and a picture appears. Thinking alone solves every one of them. The first picture of the day, with a star, is the same for everybody."
+  },
+  "word-search": {
+   "what": "find the hidden words",
+   "about": "Draw over every word of the list, or press its first and its last letter. On easy they run across and down, on hard in all eight directions. Eight topics, and always a new board. The first one of the day, with a star, is the same for everybody."
+  },
+  "tower-stack": {
+   "what": "one-button stacking game",
+   "about": "Press when the sliding block is right above the tower. What hangs over is cut off, so the next one gets smaller. An exact hit loses nothing, counts more each time in a row, and after four of them the block grows again."
+  },
+  "cloud-hop": {
+   "what": "jump higher and higher",
+   "about": "Your frog jumps by itself; you steer it from cloud to cloud with a finger, the mouse or the arrow keys. Thin clouds melt after one jump, mushrooms throw you far up, and what leaves on one side comes in on the other. How high do you get?"
+  },
+  "rock-storm": {
+   "what": "space rock shooter",
+   "about": "Fly through a storm of rocks. The ship shoots by itself, you steer: hold a finger or the mouse where it should go, or use the arrow keys. Large rocks break into smaller ones, and some hold a triple shot or a shield. Every wave brings one more."
+  },
+  "flower-pipes": {
+   "what": "turn the pipes, water the flowers",
+   "about": "Press a pipe to turn it, until the water from the spring reaches every flower. Each garden you finish gives you more time, and the next one is larger. There is always a way, since every garden is grown from a finished one."
   }
  }
 }

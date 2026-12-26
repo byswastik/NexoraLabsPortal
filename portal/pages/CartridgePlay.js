@@ -776,6 +776,8 @@ export class CartridgePlayView {
       }
       if (data.type === 'NEXORA_CARTRIDGE_NO_3D') {
         this._no3d = true;
+        this._problem = null; // the game's own error about it may have come first
+        document.getElementById('cartridge-problem')?.classList.add('hidden');
         showToast(cp('no_3d'));
         return;
       }
@@ -1749,7 +1751,7 @@ export class CartridgePlayView {
       this._problem = text;
       document.getElementById('cartridge-problem-text').textContent = message.slice(0, 300);
       panel.classList.remove('hidden');
-    }, 900);
+    }, /webgl/i.test(message) ? 2000 : 900);
   }
 
   /** The game wants to see or hear the player. Its maker gets the question for the AI, a player the reason. */

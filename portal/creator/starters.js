@@ -1,5 +1,5 @@
 /**
- * Sixteen small finished games to begin from, for people who have an idea and an AI tool but no code yet.
+ * Small finished games to begin from, for people who have an idea and an AI tool but no code yet.
  * Each opens on the usual game page; "Remix" takes its code along, and what comes back is the player's
  * own game. The games stand in public/starters/ as text, so the site never runs one outside the frame.
  */
@@ -25,8 +25,18 @@ export const STARTERS = [
   { id: 'checkers', title: 'Checkers', kind: 'kind_board' },
   { id: 'double-up', title: 'Double Up', kind: 'kind_double' },
   { id: 'bubble-reef', title: 'Bubble Reef', kind: 'kind_aim' },
-  { id: 'tile-garden', title: 'Tile Garden', kind: 'kind_match' }
+  { id: 'tile-garden', title: 'Tile Garden', kind: 'kind_match' },
+  { id: 'reversi', title: 'Reversi', kind: 'kind_flip' },
+  { id: 'spider', title: 'Spider', kind: 'kind_solo' },
+  { id: 'nonogram', title: 'Nonogram', kind: 'kind_picture' },
+  { id: 'word-search', title: 'Word Search', kind: 'kind_letters' },
+  { id: 'tower-stack', title: 'Tower Stack', kind: 'kind_stack' },
+  { id: 'cloud-hop', title: 'Cloud Hop', kind: 'kind_hop' },
+  { id: 'rock-storm', title: 'Rock Storm', kind: 'kind_shoot' },
+  { id: 'flower-pipes', title: 'Flower Pipes', kind: 'kind_water' }
 ];
+// What people look for by name, in front on the home page
+const KNOWN = ['solitaire', 'sudoku', 'word-search', 'garden-snake', 'checkers', 'spider', 'double-up', 'reversi', 'mole-patch', 'nonogram', 'bubble-reef', 'tower-stack', 'tile-garden', 'cloud-hop', 'flower-pipes', 'rock-storm'];
 const PATH = 'starter-';
 
 // What this device scored today, for the row under "Today's game"; days turn at midnight UTC, with the boards
@@ -113,7 +123,7 @@ export function smallSchema(id, w, { site, locale = 'en' }) {
     applicationCategory: 'GameApplication',
     operatingSystem: 'Web Browser',
     gamePlatform: ['Web Browser', 'Desktop', 'Mobile'],
-    playMode: /^kind_li/.test(s.kind) ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
+    playMode: /^kind_(li|board|flip)/.test(s.kind) ? ['SinglePlayer', 'MultiPlayer'] : 'SinglePlayer',
     inLanguage: locale,
     offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
     author: { '@type': 'Organization', name: 'NexoraPlay' }
@@ -175,7 +185,7 @@ export function smallShelf() {
         <section class="home-small" aria-labelledby="home-small-title">
           <div class="section-title"><h2 class="section-title-group" id="home-small-title">${escapeHtml(i18n.t('pages.search_small'))}</h2></div>
           <p class="home-built-sub">${escapeHtml(i18n.t('pages.small_sub', { count: STARTERS.length }))}</p>
-          <div class="starters-row">${[...new Set([...lately(), ...STARTERS.slice(8), ...STARTERS])].map(starterCard).join('')}</div>
+          <div class="starters-row">${[...new Set([...lately(), ...KNOWN.map((id) => STARTERS.find((s) => s.id === id)), ...STARTERS])].map(starterCard).join('')}</div>
         </section>`;
 }
 

@@ -67,6 +67,38 @@
   "tile-garden": {
    "what": "Mahjong-Solitaire mit gezeichneten Steinen",
    "about": "Nimm die Steine paarweise weg. Ein Stein darf gehen, wenn nichts auf ihm liegt und seine linke oder rechte Seite frei ist. Jeder Garten lässt sich räumen, es gibt fünf, und schnelle Paare hintereinander zählen mehr."
+  },
+  "reversi": {
+   "what": "Steine drehen, allein oder zu zweit",
+   "about": "Schließ eine Reihe der anderen Farbe zwischen zwei deiner Steine ein, und alle drehen sich zu deiner Farbe. Ecken dreht niemand zurück, also hol sie dir. Spiel in drei Stufen gegen den Computer, zu zweit an einem Bildschirm oder live über einen Link."
+  },
+  "spider": {
+   "what": "Spider-Solitär mit ein bis vier Farben",
+   "about": "Bau Reihen vom König bis zum Ass; eine ganze Reihe in einer Farbe verlässt den Tisch. Ein Druck schickt eine Karte dorthin, wo sie passt, oder zieh sie. Fang mit einer Farbe an, dann zwei und vier. Zurück geht immer. Das erste Blatt des Tages ist für alle gleich."
+  },
+  "nonogram": {
+   "what": "Bilderrätsel aus Zahlen",
+   "about": "Die Zahlen an jeder Zeile und Spalte sagen, wie viele Felder nebeneinander voll sind. Füll sie aus, streich die leeren durch, und ein Bild erscheint. Alle lassen sich allein durch Nachdenken lösen. Das erste Bild des Tages, das mit dem Stern, ist für alle gleich."
+  },
+  "word-search": {
+   "what": "finde die versteckten Wörter",
+   "about": "Zieh über jedes Wort der Liste, oder drück auf den ersten und den letzten Buchstaben. Leicht: quer und nach unten, schwer: in alle acht Richtungen. Acht Themen und immer ein neues Feld. Das erste des Tages, das mit dem Stern, ist für alle gleich."
+  },
+  "tower-stack": {
+   "what": "Stapeln mit einem Knopf",
+   "about": "Drück, wenn der Block genau über dem Turm ist. Was übersteht, wird abgeschnitten, und der nächste ist kleiner. Ein genauer Treffer verliert nichts, mehrere hintereinander zählen mehr, und nach vier davon wächst der Block wieder."
+  },
+  "cloud-hop": {
+   "what": "spring immer höher",
+   "about": "Dein Frosch springt von allein; du lenkst ihn mit Finger, Maus oder Pfeiltasten von Wolke zu Wolke. Dünne Wolken zergehen nach einem Sprung, Pilze werfen dich weit hinauf, und wer an einer Seite hinausgeht, kommt an der anderen herein. Wie hoch kommst du?"
+  },
+  "rock-storm": {
+   "what": "Felsen im All abschießen",
+   "about": "Flieg durch einen Sturm aus Felsen. Das Schiff schießt von allein, du lenkst: Halt Finger oder Maus dorthin, wo es hin soll, oder nimm die Pfeiltasten. Große Felsen zerbrechen in kleinere, manche bergen einen Dreifachschuss oder einen Schild. Jede Welle bringt einen mehr."
+  },
+  "flower-pipes": {
+   "what": "Rohre drehen, Blumen gießen",
+   "about": "Drück auf ein Rohr, um es zu drehen, bis das Wasser der Quelle jede Blume erreicht. Jeder fertige Garten gibt dir mehr Zeit, und der nächste ist größer. Es gibt immer einen Weg, denn jeder Garten entsteht aus einem gelösten."
   }
  },
  "texts": {
@@ -160,6 +192,27 @@
   "'No pair left. Shuffle!'": "'Kein Paar mehr. Mischen!'",
   "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Leicht', 2], ['Mittel', 4], ['Schwer', 6]]",
   "'Find two alike with an open side'": "'Finde zwei gleiche mit freier Seite'",
-  "'Swipe or use the arrow keys'": "'Wischen oder Pfeiltasten'"
+  "'Swipe or use the arrow keys'": "'Wischen oder Pfeiltasten'",
+  "'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.'": "'Setz einen Stein so, dass er eine Reihe der anderen Farbe einschließt: Alle drehen sich zu deiner. Mehr Steine gewinnen.'",
+  "[['Easy', 0], ['Medium', 2], ['Hard', 4]]": "[['Leicht', 0], ['Mittel', 2], ['Schwer', 4]]",
+  "'Black wins!'": "'Schwarz gewinnt!'",
+  "[['1 suit', 1], ['2 suits', 2], ['4 suits', 4]]": "[['1 Farbe', 1], ['2 Farben', 2], ['4 Farben', 4]]",
+  "[['Small', 5], ['Medium', 10], ['Large', 15]]": "[['Klein', 5], ['Mittel', 10], ['Groß', 15]]",
+  ">Fill<": ">Füllen<",
+  ">Cross<": ">Kreuz<",
+  "'Fill as many side by side as the numbers say'": "'Füll so viele nebeneinander, wie die Zahlen sagen'",
+  "[['Easy', 8, 6, 2], ['Medium', 10, 9, 4], ['Hard', 12, 12, 8]]": "[['Leicht', 8, 6, 2], ['Mittel', 10, 9, 4], ['Schwer', 12, 12, 8]]",
+  "'Press when the block is right above the tower'": "'Drück, wenn der Block genau über dem Turm ist'",
+  "'Steer with your finger, the mouse or the arrow keys'": "'Lenken mit Finger, Maus oder Pfeiltasten'",
+  "'Drag to fly, or use the arrow keys. The ship shoots by itself.'": "'Zum Fliegen ziehen oder Pfeiltasten. Das Schiff schießt von allein.'",
+  "'Turn the pipes until the water reaches every flower'": "'Dreh die Rohre, bis das Wasser jede Blume erreicht'",
+  "['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA']": "['Tiere', 'TIGER PFERD HASE AFFE ZEBRA SCHLANGE ADLER KAMEL MAUS SCHAF PANDA KATZE']",
+  "['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS']": "['Essen', 'BROT PIZZA SUPPE SALAT REIS BUTTER HONIG NUDELN KUCHEN EIER NUSS WURST']",
+  "['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR']": "['Obst', 'APFEL ZITRONE KIRSCHE BANANE MELONE TRAUBE MANGO PFLAUME ORANGE KIWI BIRNE BEERE']",
+  "['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS']": "['Weltall', 'RAKETE PLANET MOND KOMET STERN ERDE MARS GALAXIE SONNE ALIEN VENUS SATURN']",
+  "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['Am Meer', 'SCHIFF ANKER WELLE KORALLE STRAND INSEL MUSCHEL PERLE FISCH SAND HAFEN KRABBE']",
+  "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['Wetter', 'STURM REGEN WOLKE SCHNEE DONNER WIND NEBEL SONNE FROST HAGEL HITZE BLITZ']",
+  "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Farben', 'GELB ROT LILA ORANGE SCHWARZ SILBER GOLD ROSA BRAUN BLAU GRAU GRÜN']",
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Zu Hause', 'TISCH STUHL FENSTER LAMPE TEPPICH SPIEGEL SOFA TREPPE DACH BETT REGAL SCHRANK']"
  }
 }

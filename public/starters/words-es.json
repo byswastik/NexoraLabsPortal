@@ -67,6 +67,38 @@
   "tile-garden": {
    "what": "solitario mahjong con fichas dibujadas",
    "about": "Quita las fichas por parejas. Una ficha puede salir si no tiene nada encima y su lado izquierdo o derecho está libre. Cada jardín se puede despejar, hay cinco, y las parejas rápidas seguidas valen más."
+  },
+  "reversi": {
+   "what": "gira las fichas, a solas o con alguien",
+   "about": "Encierra una línea del otro color entre dos fichas tuyas y toda pasa a ser tuya. Las esquinas ya no se pueden girar, así que ve a por ellas. Juega contra la máquina en tres niveles, compartid pantalla o envía un enlace y jugad en directo."
+  },
+  "spider": {
+   "what": "solitario Spider, de uno a cuatro palos",
+   "about": "Forma filas del rey al as; una fila entera de un palo sale de la mesa. Pulsa una carta y va adonde encaja, o arrástrala. Empieza con un palo y prueba luego con dos y cuatro. Deshaz cuanto quieras. El primer reparto del día es igual para todos."
+  },
+  "nonogram": {
+   "what": "dibujos escondidos en números",
+   "about": "Los números junto a cada fila y columna dicen cuántas casillas seguidas están llenas. Rellénalas, tacha las vacías y aparece un dibujo. Todos se resuelven solo pensando. El primer dibujo del día, con una estrella, es igual para todos."
+  },
+  "word-search": {
+   "what": "encuentra las palabras escondidas",
+   "about": "Pasa el dedo por cada palabra de la lista, o pulsa su primera y su última letra. En fácil van en horizontal y hacia abajo, en difícil en las ocho direcciones. Ocho temas y siempre un tablero nuevo. El primero del día, con estrella, es igual para todos."
+  },
+  "tower-stack": {
+   "what": "apilar bloques con un botón",
+   "about": "Pulsa cuando el bloque esté justo encima de la torre. Lo que sobresale se corta y el siguiente es más pequeño. Un acierto exacto no pierde nada, varios seguidos cuentan más, y tras cuatro el bloque vuelve a crecer."
+  },
+  "cloud-hop": {
+   "what": "salta cada vez más alto",
+   "about": "Tu rana salta sola; tú la llevas de nube en nube con el dedo, el ratón o las flechas. Las nubes finas se deshacen tras un salto, las setas te lanzan muy arriba y quien sale por un lado entra por el otro. ¿Hasta dónde llegas?"
+  },
+  "rock-storm": {
+   "what": "dispara a las rocas del espacio",
+   "about": "Vuela por una tormenta de rocas. La nave dispara sola y tú la llevas: mantén el dedo o el ratón donde debe ir, o usa las flechas. Las rocas grandes se parten en otras más pequeñas, y algunas esconden un disparo triple o un escudo. Cada oleada trae una más."
+  },
+  "flower-pipes": {
+   "what": "gira los tubos y riega las flores",
+   "about": "Pulsa un tubo para girarlo hasta que el agua del manantial llegue a todas las flores. Cada jardín terminado te da más tiempo y el siguiente es más grande. Siempre hay solución, porque cada jardín nace de uno ya resuelto."
   }
  },
  "texts": {
@@ -160,6 +192,27 @@
   "'No pair left. Shuffle!'": "'No quedan parejas. ¡Mezcla!'",
   "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Fácil', 2], ['Medio', 4], ['Difícil', 6]]",
   "'Find two alike with an open side'": "'Busca dos iguales con un lado libre'",
-  "'Swipe or use the arrow keys'": "'Desliza o usa las flechas'"
+  "'Swipe or use the arrow keys'": "'Desliza o usa las flechas'",
+  "'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.'": "'Pon una ficha que encierre una línea del otro color: todas pasan al tuyo. Gana quien tenga más.'",
+  "[['Easy', 0], ['Medium', 2], ['Hard', 4]]": "[['Fácil', 0], ['Medio', 2], ['Difícil', 4]]",
+  "'Black wins!'": "'¡Ganan las negras!'",
+  "[['1 suit', 1], ['2 suits', 2], ['4 suits', 4]]": "[['1 palo', 1], ['2 palos', 2], ['4 palos', 4]]",
+  "[['Small', 5], ['Medium', 10], ['Large', 15]]": "[['Pequeño', 5], ['Mediano', 10], ['Grande', 15]]",
+  ">Fill<": ">Llenar<",
+  ">Cross<": ">Tachar<",
+  "'Fill as many side by side as the numbers say'": "'Llena tantas seguidas como digan los números'",
+  "[['Easy', 8, 6, 2], ['Medium', 10, 9, 4], ['Hard', 12, 12, 8]]": "[['Fácil', 8, 6, 2], ['Medio', 10, 9, 4], ['Difícil', 12, 12, 8]]",
+  "'Press when the block is right above the tower'": "'Pulsa cuando el bloque esté justo encima de la torre'",
+  "'Steer with your finger, the mouse or the arrow keys'": "'Guía con el dedo, el ratón o las flechas'",
+  "'Drag to fly, or use the arrow keys. The ship shoots by itself.'": "'Arrastra para volar o usa las flechas. La nave dispara sola.'",
+  "'Turn the pipes until the water reaches every flower'": "'Gira los tubos hasta que el agua llegue a todas las flores'",
+  "['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA']": "['Animales', 'TIGRE CABALLO CONEJO MONO CEBRA SERPIENTE OSO BALLENA CAMELLO OVEJA PANDA GATO']",
+  "['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS']": "['Comida', 'QUESO PIZZA SOPA ARROZ PASTA TARTA HUEVO NUECES MIEL ENSALADA CARNE PAN']",
+  "['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR']": "['Fruta', 'MANZANA CEREZA PERA UVA MANGO CIRUELA NARANJA KIWI FRESA COCO MORA PAPAYA']",
+  "['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS']": "['Espacio', 'COHETE PLANETA LUNA COMETA ESTRELLA TIERRA MARTE GALAXIA SOL VENUS SATURNO ASTRO']",
+  "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['En el mar', 'BARCO ANCLA OLA PLAYA ISLA CONCHA PERLA PEZ ARENA CORAL MARINERO PULPO']",
+  "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['El tiempo', 'TORMENTA LLUVIA NUBE NIEVE TRUENO VIENTO NIEBLA SOLEADO HIELO CALOR BRISA GRANIZO']",
+  "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Colores', 'AMARILLO VERDE MORADO NARANJA NEGRO BLANCO PLATA ORO ROSA AZUL GRIS ROJO']",
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['En casa', 'MESA SILLA VENTANA PUERTA ALFOMBRA ESPEJO COCINA ESCALERA TECHO CAMA ARMARIO LLAVE']"
  }
 }

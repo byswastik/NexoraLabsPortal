@@ -67,6 +67,38 @@
   "tile-garden": {
    "what": "mahjong solitaire aux tuiles dessinées",
    "about": "Retire les tuiles par paires. Une tuile peut partir quand rien n’est posé dessus et que son côté gauche ou droit est libre. Chaque jardin peut être vidé, il y en a cinq, et les paires rapides à la suite comptent plus."
+  },
+  "reversi": {
+   "what": "retourne les pions, seul ou à deux",
+   "about": "Enferme une ligne de l’autre couleur entre deux de tes pions, et elle passe toute à la tienne. Les coins ne se retournent plus jamais, alors vise-les. Joue contre l’ordinateur sur trois niveaux, à deux sur un écran, ou en direct par un lien."
+  },
+  "spider": {
+   "what": "solitaire Spider, d’une à quatre couleurs",
+   "about": "Forme des suites du roi à l’as ; une suite entière d’une couleur quitte la table. Appuie sur une carte et elle va où elle peut, ou fais-la glisser. Commence avec une couleur, puis deux et quatre. Annule autant que tu veux. La première donne du jour est la même pour tous."
+  },
+  "nonogram": {
+   "what": "dessins cachés dans des chiffres",
+   "about": "Les chiffres de chaque ligne et colonne disent combien de cases de suite sont pleines. Remplis-les, barre les vides, et un dessin apparaît. Tous se résolvent par la seule réflexion. Le premier dessin du jour, avec une étoile, est le même pour tous."
+  },
+  "word-search": {
+   "what": "trouve les mots cachés",
+   "about": "Glisse sur chaque mot de la liste, ou appuie sur sa première et sa dernière lettre. En facile ils vont en largeur et vers le bas, en difficile dans les huit sens. Huit thèmes et toujours une nouvelle grille. La première du jour, avec une étoile, est la même pour tous."
+  },
+  "tower-stack": {
+   "what": "empiler avec un seul bouton",
+   "about": "Appuie quand le bloc est juste au-dessus de la tour. Ce qui dépasse est coupé, et le suivant est plus petit. Un coup exact ne perd rien, plusieurs de suite comptent plus, et après quatre le bloc regrandit."
+  },
+  "cloud-hop": {
+   "what": "saute toujours plus haut",
+   "about": "Ta grenouille saute toute seule ; tu la mènes de nuage en nuage avec le doigt, la souris ou les flèches. Les nuages fins fondent après un saut, les champignons te lancent très haut, et qui sort d’un côté rentre de l’autre. Jusqu’où montes-tu ?"
+  },
+  "rock-storm": {
+   "what": "tir sur des rochers dans l’espace",
+   "about": "Vole dans une tempête de rochers. Le vaisseau tire tout seul, tu le diriges : tiens le doigt ou la souris là où il doit aller, ou prends les flèches. Les gros rochers se brisent en plus petits, et certains cachent un triple tir ou un bouclier. Chaque vague en ajoute un."
+  },
+  "flower-pipes": {
+   "what": "tourne les tuyaux, arrose les fleurs",
+   "about": "Appuie sur un tuyau pour le tourner, jusqu’à ce que l’eau de la source atteigne toutes les fleurs. Chaque jardin fini te donne du temps, et le suivant est plus grand. Il y a toujours une solution, car chaque jardin naît d’un jardin résolu."
   }
  },
  "texts": {
@@ -160,6 +192,27 @@
   "'No pair left. Shuffle!'": "'Plus de paire. Mélange !'",
   "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Facile', 2], ['Moyen', 4], ['Difficile', 6]]",
   "'Find two alike with an open side'": "'Trouve deux pareilles avec un côté libre'",
-  "'Swipe or use the arrow keys'": "'Glisse le doigt ou prends les flèches'"
+  "'Swipe or use the arrow keys'": "'Glisse le doigt ou prends les flèches'",
+  "'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.'": "'Pose un pion qui enferme une ligne de l’autre couleur : tous passent à la tienne. Le plus de pions gagne.'",
+  "[['Easy', 0], ['Medium', 2], ['Hard', 4]]": "[['Facile', 0], ['Moyen', 2], ['Difficile', 4]]",
+  "'Black wins!'": "'Les noirs gagnent !'",
+  "[['1 suit', 1], ['2 suits', 2], ['4 suits', 4]]": "[['1 couleur', 1], ['2 couleurs', 2], ['4 couleurs', 4]]",
+  "[['Small', 5], ['Medium', 10], ['Large', 15]]": "[['Petit', 5], ['Moyen', 10], ['Grand', 15]]",
+  ">Fill<": ">Remplir<",
+  ">Cross<": ">Barrer<",
+  "'Fill as many side by side as the numbers say'": "'Remplis autant de cases de suite que disent les chiffres'",
+  "[['Easy', 8, 6, 2], ['Medium', 10, 9, 4], ['Hard', 12, 12, 8]]": "[['Facile', 8, 6, 2], ['Moyen', 10, 9, 4], ['Difficile', 12, 12, 8]]",
+  "'Press when the block is right above the tower'": "'Appuie quand le bloc est juste au-dessus de la tour'",
+  "'Steer with your finger, the mouse or the arrow keys'": "'Dirige avec le doigt, la souris ou les flèches'",
+  "'Drag to fly, or use the arrow keys. The ship shoots by itself.'": "'Glisse pour voler, ou prends les flèches. Le vaisseau tire tout seul.'",
+  "'Turn the pipes until the water reaches every flower'": "'Tourne les tuyaux jusqu’à ce que l’eau atteigne chaque fleur'",
+  "['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA']": "['Animaux', 'TIGRE CHEVAL LAPIN SINGE SERPENT AIGLE BALEINE CHAMEAU SOURIS MOUTON PANDA CHAT']",
+  "['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS']": "['À table', 'PAIN FROMAGE PIZZA SOUPE SALADE RIZ BEURRE MIEL TARTE SUCRE NOIX VIANDE']",
+  "['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR']": "['Fruits', 'POMME CITRON CERISE BANANE MELON RAISIN MANGUE PRUNE ORANGE KIWI POIRE FRAISE']",
+  "['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS']": "['Espace', 'LUNE SOLEIL TERRE MARS GALAXIE ORBITE ASTRE SATURNE NAVETTE COSMOS JUPITER NEPTUNE']",
+  "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['En mer', 'BATEAU ANCRE VAGUE REQUIN MARIN CORAIL PLAGE PERLE POISSON SABLE CRABE PHARE']",
+  "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['Le temps', 'ORAGE PLUIE NUAGE NEIGE TONNERRE VENT BRUME SOLEIL GEL CHALEUR BRISE FROID']",
+  "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Couleurs', 'JAUNE VERT VIOLET ORANGE NOIR BLANC ARGENT ROSE BRUN BLEU GRIS ROUGE']",
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Maison', 'TABLE CHAISE PORTE LAMPE TAPIS MIROIR CUISINE ESCALIER TOIT LIT JARDIN BUREAU']"
  }
 }

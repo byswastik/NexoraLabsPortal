@@ -1097,8 +1097,8 @@ await check('score calls and live play are heard in every spelling', async () =>
   assert.deepEqual(['const live = window.NexoraCartridge?.live;', 'NexoraCartridge.live.invite()', 'NexoraCartridge.lively', 'live.send(1)'].map(speaksLive), [true, true, false, false]);
 });
 
-await check('the sixteen starters are whole games that fit into a chat and pass the check', async () => {
-  assert.equal(STARTERS.length, 16);
+await check('the small games are whole games that fit into a chat and pass the check', async () => {
+  assert.equal(STARTERS.length, 24);
   for (const { id, title } of STARTERS) {
     const html = fs.readFileSync(path.join(root, `public/starters/${id}.txt`), 'utf8');
     const checked = validateCartridgeHtml(html);

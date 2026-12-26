@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Spider</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #1d3f5e; color: #fff; font: 700 16px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header { position: relative; display: flex; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; }
+  button { min-height: 40px; padding: 0 13px; border: 0; border-radius: 10px; background: #132c44; color: #fff; font: inherit; cursor: pointer; }
+  .won { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<header><button id="undo">Undo</button><button id="level"></button><span id="say" aria-live="polite"></span><button id="deal">New deal</button></header>
+<script>
+// ----- Change these first -----
+const SETTINGS = {
+  levels: [['1 suit', 1], ['2 suits', 2], ['4 suits', 4]],
+  rowPoints: 100, // for a finished row, times 1, 2 or 3 for the level
+  winBonus: 1000, // 2 less with every move
+  back: '#8a3ffc',
+  red: '#d42a3c',
+  black: '#1d2433'
+};
+
+// ----- The cards -----
+const SUITS = ['M12 2A5 5 0 0 1 16 9A5 5 0 1 1 13 17L15 22H9L11 17A5 5 0 1 1 8 9A5 5 0 0 1 12 2Z', 'M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 5A5 5 0 0 1 22 7.5C22 11 19 15 12 21Z',
+  'M12 2C17 8 22 11 22 15A5 5 0 0 1 13 18L15 22H9L11 18A5 5 0 0 1 2 15C2 11 7 8 12 2Z', 'M12 1L21 12L12 23L3 12Z'].map((d) => new Path2D(d));
+const RANKS = 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ');
+const cards = Array.from({ length: 104 }, (_, id) => ({ id, rank: id % 13, suit: 0, x: 0, y: 0, z: 0 }));
+const STOCK = 10, HOME = 11; // after the ten columns
+let piles, past, moves, points, won, level = 0, held = null, cursor = 0, row = 0, showCursor = false;
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, cw = 0, ch = 0, left = 0, wide = false;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  wide = W > H * 1.2; // stock and finished rows stand at the sides
+  cw = wide ? Math.min(104, W / 13.2, (H - 60) / 5.6) : Math.min(96, (W - 6) / 10.4, (H - 66) / 4.6);
+  ch = cw * 1.42;
+  left = (W - cw * 10.4) / 2;
+}
+
+/** Everybody's first deal of a day is the same. */
+function newDeal(press) {
+  let n = press ? Math.floor(Math.random() * 1e9) + 1 : (Math.floor(Date.now() / 864e5) * 7919 + level + 1) * 48271 % 2147483647;
+  const random = () => (n = n * 48271 % 2147483647) / 2147483647, suits = SETTINGS.levels[level][1];
+  const pack = [...cards];
+  for (let i = 103; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [pack[i], pack[j]] = [pack[j], pack[i]];
+  }
+  for (const c of cards) { c.suit = Math.floor(c.id / 13) % suits; c.up = false; c.x = W / 2; c.y = H; }
+  piles = Array.from({ length: 12 }, () => []);
+  for (let i = 0; i < 54; i += 1) piles[i % 10].push(pack[i]);
+  for (let p = 0; p < 10; p += 1) end(p).up = true;
+  piles[STOCK] = pack.slice(54);
+  past = [];
+  moves = points = 0;
+  won = false;
+  held = null;
+  find('deal').className = '';
+}
+
+// ----- The rules -----
+const end = (p) => piles[p][piles[p].length - 1];
+/** Only a row of one suit, each one lower than the last, moves together. */
+const loose = (p, i) => p < 10 && piles[p][i]?.up && piles[p].slice(i).every((c, k, all) => !k || (c.suit === all[0].suit && c.rank === all[k - 1].rank - 1));
+const fits = (card, to) => !end(to) || end(to).rank === card.rank + 1;
+function remember() {
+  past.push(piles.map((p) => p.map((c) => [c.id, c.up])));
+  if (past.length > 300) past.shift();
+  moves += 1;
+}
+function move(from, i, to) {
+  remember();
+  piles[to].push(...piles[from].splice(i));
+  if (end(from)) end(from).up = true;
+  beep(300, 220, 0.09);
+  gather(to);
+}
+/** A whole row from king to ace leaves the table. */
+function gather(p) {
+  const i = piles[p].length - 13;
+  if (i < 0 || piles[p][i].rank !== 12 || !loose(p, i)) return;
+  piles[HOME].push(...piles[p].splice(i).reverse());
+  if (end(p)) end(p).up = true;
+  const rows = piles[HOME].length / 13;
+  won = rows === 8;
+  points = rows * SETTINGS.rowPoints * (level + 1) + (won ? Math.max(0, SETTINGS.winBonus - moves * 2) : 0);
+  window.NexoraCartridge?.reportScore(points);
+  (won ? [523, 659, 784, 1047] : [523, 784]).forEach((f, n) => setTimeout(beep, n * 130, f, f, 0.3));
+  if (!won) return;
+  for (const card of cards) { card.vx = (Math.random() - 0.5) * 700; card.vy = -card.rank * 80; }
+  find('deal').className = 'won';
+}
+function turnStock() {
+  if (won || !piles[STOCK].length) return beep(170, 130, 0.08);
+  remember();
+  for (let p = 0; p < 10; p += 1) piles[p].push(Object.assign(piles[STOCK].pop(), { up: true }));
+  beep(420, 340, 0.1);
+  for (let p = 0; p < 10; p += 1) gather(p);
+}
+function undo() {
+  const back = past.pop();
+  if (!back || won) return;
+  piles = back.map((p) => p.map(([id, up]) => Object.assign(cards[id], { up })));
+  moves += 1;
+  beep(260, 200, 0.08);
+}
+/** A press sends cards onto their own suit, else onto another one, else into an empty column. */
+function send(from, i) {
+  const card = piles[from][i], can = loose(from, i) ? [...Array(10).keys()].filter((p) => p !== from && fits(card, p)) : [];
+  const long = (p) => { let k = piles[p].length - 1; while (k > 0 && loose(p, k - 1)) k -= 1; return piles[p].length - k; };
+  const to = can.filter((p) => end(p)?.suit === card.suit).sort((a, b) => long(b) - long(a))[0] ?? can.find((p) => end(p)) ?? (i ? can[0] : undefined);
+  if (to === undefined) beep(170, 130, 0.08); else move(from, i, to);
+}
+
+// ----- Sound -----
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ----- Where everything lies -----
+const low = () => H - ch - 6;
+/** Long columns lie closer together. */
+function spot(p, i) {
+  if (p === STOCK) return wide ? { x: W - cw - 8, y: 54 + Math.floor(i / 10) * cw * 0.22 } : { x: left + cw * 9.36 - Math.floor(i / 10) * cw * 0.22, y: low() };
+  if (p === HOME) return wide ? { x: 8, y: 54 + Math.floor(i / 13) * cw * 0.45 } : { x: left + Math.floor(i / 13) * cw * 0.3, y: low() };
+  const hidden = piles[p].filter((c) => !c.up).length, down = (n) => ch * (Math.min(n, hidden) * 0.12 + Math.max(0, n - hidden) * 0.3);
+  return { x: left + p * cw * 1.04, y: 54 + down(i) * Math.min(1, ((wide ? H - 60 : low() - 62) - ch) / down(piles[p].length)) };
+}
+function under(x, y) {
+  if (wide ? x > W - cw - 14 : y > low() && x > left + cw * 8) return { p: STOCK };
+  for (let p = 0; p < 10; p += 1) for (let i = piles[p].length - 1; i >= 0; i -= 1) {
+    const at = spot(p, i);
+    if (x > at.x && x < at.x + cw && y > at.y && y < at.y + ch) return { p, i };
+  }
+  return null;
+}
+
+// ----- Fingers and keys -----
+canvas.addEventListener('pointerdown', (e) => {
+  const hit = under(e.clientX, e.clientY);
+  showCursor = false;
+  if (!hit || won) return;
+  if (hit.p === STOCK) return turnStock();
+  if (!loose(hit.p, hit.i)) return beep(170, 130, 0.08);
+  held = { ...hit, x: e.clientX, y: e.clientY, dx: 0, dy: 0, dragged: false };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!held) return;
+  held.dx = e.clientX - held.x;
+  held.dy = e.clientY - held.y;
+  if (Math.hypot(held.dx, held.dy) > 7) held.dragged = true;
+});
+canvas.addEventListener('pointerup', () => {
+  if (!held) return;
+  const { p: from, i, dragged } = held, card = piles[from][i];
+  held = null;
+  if (!dragged) return send(from, i);
+  const far = (p) => Math.abs(card.x - spot(p, 0).x);
+  const to = [...Array(10).keys()].filter((p) => p !== from && fits(card, p)).sort((a, b) => far(a) - far(b))[0];
+  if (to !== undefined && far(to) < cw * 0.9) move(from, i, to);
+});
+find('undo').onclick = undo;
+find('deal').onclick = newDeal;
+find('level').onclick = () => { level = (level + 1) % 3; newDeal(); };
+/** The cards one can take from a column, from the top of its loose row down */
+const first = () => { let i = piles[cursor].length - 1; while (i > 0 && loose(cursor, i - 1)) i -= 1; return i; };
+addEventListener('keydown', (e) => {
+  if (e.target !== document.body && !/^Arrow/.test(e.code)) return;
+  const side = { ArrowLeft: 9, ArrowRight: 1 }[e.code];
+  if (side) { cursor = (cursor + side) % 10; row = 0; }
+  else if (e.code === 'ArrowUp') row = Math.max(0, row - 1);
+  else if (e.code === 'ArrowDown') row = Math.min(Math.max(0, piles[cursor].length - 1 - first()), row + 1);
+  else if (e.code === 'Enter') { if (piles[cursor].length && !won) send(cursor, first() + row); row = 0; }
+  else if (e.code === 'Space') turnStock();
+  else if (e.code === 'KeyU') undo();
+  else return;
+  document.activeElement.blur();
+  showCursor = true;
+  e.preventDefault();
+});
+
+// ----- Drawing -----
+function box(x, y, w, h, r, fill, line) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (line) { g.strokeStyle = line; g.stroke(); }
+}
+function suit(s, x, y, size) {
+  g.save();
+  g.translate(x - size / 2, y - size / 2);
+  g.scale(size / 24, size / 24);
+  g.fill(SUITS[s]);
+  g.restore();
+}
+function drawCard(card) {
+  const { x, y } = card, r = cw * 0.09;
+  box(x, y + 2, cw, ch, r, '#0003');
+  box(x, y, cw, ch, r, '#fff', '#0004');
+  if (!card.up) {
+    box(x + cw * 0.06, y + cw * 0.06, cw * 0.88, ch - cw * 0.12, r * 0.7, SETTINGS.back);
+    g.fillStyle = '#ffffff40';
+    return suit(0, x + cw / 2, y + ch / 2, cw * 0.4);
+  }
+  g.fillStyle = card.suit % 2 ? SETTINGS.red : SETTINGS.black;
+  g.font = `800 ${cw * (wide ? 0.34 : 0.42)}px system-ui, sans-serif`;
+  g.textAlign = 'left';
+  g.fillText(RANKS[card.rank], x + cw * 0.08, y + cw * (wide ? 0.34 : 0.41), cw * 0.5);
+  suit(card.suit, x + cw * 0.78, y + cw * (wide ? 0.22 : 0.27), cw * (wide ? 0.27 : 0.32));
+  suit(card.suit, x + cw / 2, y + ch * 0.66, cw * 0.58);
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.lineWidth = 1;
+  for (let p = 0; p < 10; p += 1) box(left + p * cw * 1.04, 54, cw, ch, cw * 0.09, '#0002', '#ffffff30');
+  piles.flat().sort((a, b) => a.z - b.z).forEach(drawCard); // what is still moving lies on top
+  if (!showCursor || won) return;
+  const s = spot(cursor, Math.max(0, first() + row)), e = spot(cursor, Math.max(0, piles[cursor].length - 1));
+  g.lineWidth = 4;
+  box(s.x - 3, s.y - 3, cw + 6, e.y - s.y + ch + 6, cw * 0.12, '', '#ffd24a');
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  piles.forEach((pile, p) => pile.forEach((card, i) => {
+    if (won) {
+      card.vy = card.y > H - ch && card.vy > 0 ? card.vy * -0.8 : card.vy + 1500 * dt;
+      card.x += card.vx * dt;
+      card.y += card.vy * dt;
+      return;
+    }
+    const to = spot(p, i), mine = held?.dragged && held.p === p && i >= held.i;
+    if (mine) { to.x += held.dx; to.y += held.dy; }
+    const k = mine ? 1 : 1 - Math.exp(-dt * 16), far = Math.hypot(to.x - card.x, to.y - card.y);
+    card.x += (to.x - card.x) * k;
+    card.y += (to.y - card.y) * k;
+    card.z = i + (mine || far > 3 ? 200 : 0);
+  }));
+  find('level').textContent = SETTINGS.levels[level][0];
+  find('say').textContent = won ? 'You win!' : `${moves} · ${points}`;
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+newDeal();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

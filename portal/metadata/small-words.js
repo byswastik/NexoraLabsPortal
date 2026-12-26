@@ -1,5 +1,5 @@
 /**
- * What people type when they mean one of the sixteen small games: somebody who types "memory" or "air hockey"
+ * What people type when they mean one of the small games: somebody who types "memory" or "air hockey"
  * wants to play now. The same rules as in search-words.js: only words that are true of the game, and no other
  * company's names.
  */
@@ -43,5 +43,21 @@ export const SMALL_WORDS = {
   'starter-bubble-reef': `bubble, bubbles, bubble shooter, shooter, aim, pop, colors, burbuja, burbujas, disparar burbujas, bolhas, atirar bolhas, estourar bolhas, blasen, bubble shooter, seifenblasen, bulles, tirer des bulles,
     balon, balon patlatma, kopuk, فقاعات, فقاعة, إطلاق الفقاعات, バブル, シャボン玉, 泡, バブルシューター, बबल, बुलबुले, बबल शूटर, bulbule`,
   'starter-tile-garden': `mahjong, mah jong, majong, mahjongg, mahjong solitaire, tiles, tile matching, matching, pairs, fichas, parejas, pecas, pares, steine, paare, tuiles, paires, tas, eslestirme,
-    ماهجونغ, قطع, مطابقة, 麻雀, 上海, マージャン, 牌, 二角取り, महजोंग, माहजोंग, टाइल, जोड़ी`
+    ماهجونغ, قطع, مطابقة, 麻雀, 上海, マージャン, 牌, 二角取り, महजोंग, माहजोंग, टाइल, जोड़ी`,
+  'starter-reversi': `reversi, turn discs, flip, flipping, discs, board game, two players, black and white, voltear fichas, juego de mesa, dos jugadores, virar pecas, tabuleiro, dois jogadores, steine drehen, brettspiel, zwei spieler,
+    retourner, pions, jeu de plateau, jeu de societe, deux joueurs, tas cevirme, masa oyunu, iki oyuncu, ريفرسي, أقراص, لعبة لوحية, لاعبان, リバーシ, 白黒, ボードゲーム, 二人, रिवर्सी, बोर्ड गेम, दो खिलाड़ी, गोटी`,
+  'starter-spider': `spider, spider solitaire, solitaire, patience, cards, card game, suits, solitario spider, solitario arana, arana, cartas, juego de cartas, paciencia spider, aranha, jogo de cartas, spinne, solitaer, karten, kartenspiel,
+    araignee, cartes, jeu de cartes, reussite, orumcek, iskambil, kart, سبايدر, العنكبوت, سوليتير, ورق, スパイダー, スパイダーソリティア, トランプ, カード, स्पाइडर, सॉलिटेयर, ताश, मकड़ी, taash`,
+  'starter-nonogram': `nonogram, nonograms, nonogramm, picture puzzle, picture cross, paint by numbers, griddler, griddlers, hanjie, numbers, logic, pixel, nonograma, pintar por numeros, dibujo, logica, desenho, bilderraetsel, malen nach zahlen, logik,
+    logimage, logigraphe, dessin, chiffres, logique, resim bulmacasi, sayi, mantik, نونوغرام, لغز صور, أرقام, منطق, ノノグラム, お絵かきロジック, イラストロジック, ロジック, नोनोग्राम, तस्वीर, नंबर, पहेली, paheli`,
+  'starter-word-search': `word search, wordsearch, word find, words, word, word game, hidden words, letters, sopa de letras, buscar palabras, palabras, caca palavras, caca-palavras, palavras, wortsuche, woerter suchen, buchstabensalat, woerter,
+    mots meles, mots caches, mots, kelime avi, kelime bulma, kelime, kelimeler, البحث عن الكلمات, كلمات, كلمة, حروف, ワードサーチ, ことば探し, 言葉, 単語, शब्द खोज, शब्द, शब्द खेल, shabd`,
+  'starter-tower-stack': `stack, stacking, tower, stack tower, blocks, block, build, building, one button, one tap, torre, apilar, bloques, un boton, empilhar, blocos, um botao, turm, stapeln, bloecke, ein knopf, tour, empiler, blocs, un bouton,
+    kule, blok, ust uste, tek tus, برج, تكديس, كتل, زر واحد, タワー, 積み上げ, 積む, ブロック, ワンボタン, मीनार, टावर, ब्लॉक, एक बटन, minar`,
+  'starter-cloud-hop': `jump, jumping, jumper, hop, cloud, clouds, frog, climb, up, high, platform, saltar, salto, nube, nubes, rana, subir, pular, pulo, nuvem, nuvens, sapo, springen, huepfen, wolke, wolken, frosch, hoch,
+    sauter, saut, nuage, nuages, grenouille, monter, ziplamak, zipla, bulut, kurbaga, yuksek, قفز, سحابة, سحب, ضفدع, ジャンプ, 雲, カエル, 跳ぶ, कूदना, बादल, मेंढक, kudna, mendhak`,
+  'starter-rock-storm': `space, spaceship, rocks, rock, asteroid, asteroids, shooter, shooting, shoot, ship, espacio, nave, rocas, asteroides, disparar, disparos, espaco, pedras, atirar, tiro, weltraum, raumschiff, felsen, asteroiden, schiessen, ballern,
+    espace, vaisseau, rochers, tirer, tir, uzay, uzay gemisi, kaya, asteroit, ates, فضاء, سفينة فضائية, صخور, كويكبات, إطلاق النار, 宇宙, 宇宙船, シューティング, 隕石, 岩, अंतरिक्ष, जहाज़, चट्टान, शूटिंग, antariksh`,
+  'starter-flower-pipes': `pipes, pipe, plumber, water, connect, rotate, turn, flowers, garden, tubos, tuberias, fontanero, agua, conectar, girar, flores, canos, encanador, rohre, rohr, klempner, wasser, verbinden, drehen, blumen,
+    tuyaux, tuyau, plombier, eau, relier, tourner, fleurs, borular, boru, su, tesisatci, baglamak, cicek, أنابيب, أنبوب, ماء, توصيل, زهور, パイプ, 水道管, 水, つなぐ, 花, पाइप, पानी, जोड़ना, फूल, paani, phool`
 };

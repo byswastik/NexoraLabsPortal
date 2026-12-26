@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reversi</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #12352f; color: #fff; font: 700 17px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  #say { position: absolute; top: 12px; width: 100%; text-align: center; font-size: 20px; }
+  #menu { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 10px; text-align: center; background: #0a201ccc; }
+  #menu[hidden], button[hidden] { display: none; }
+  h1 { margin: 0; font-size: 42px; }
+  p { max-width: 310px; margin: 0 0 6px; font-weight: 500; line-height: 1.4; }
+  button { min-width: 230px; min-height: 46px; border: 0; border-radius: 12px; background: #2c6156; color: #fff; font: inherit; cursor: pointer; }
+  #one { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="say" aria-live="polite"></div>
+<div id="menu"><h1 id="title"></h1><p id="words"></p><button id="one"></button><button id="level"></button><button id="here">Two on this screen</button><button id="two"></button></div>
+<script>
+// ----- Change these first -----
+const SETTINGS = {
+  name: 'Reversi',
+  hint: 'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.',
+  levels: [['Easy', 0], ['Medium', 2], ['Hard', 4]], // name, and how far the computer looks ahead
+  points: 100, // for a win, times 1, 2 or 3 for the level
+  think: 0.6 // seconds before the computer moves
+};
+const RESULT = [['You win!', 'You lose'], ['Black wins!', 'White wins!']];
+const COLORS = { board: '#2e8b6b', line: '#1f6b51', frame: '#0d2a25', mark: '#ffd24a', discs: [['#2b2f3a', '#11141c'], ['#f7f4ea', '#c9c2ae']] };
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+
+// ----- The rules -----
+// 1 is a disc of the player at the bottom, -1 one of the other side
+const START = () => Array.from({ length: 64 }, (_, i) => ({ 27: -1, 28: 1, 35: 1, 36: -1 }[i] || 0));
+/** For every square the lines of squares that start beside it, in 8 directions */
+const LINES = Array.from({ length: 64 }, (_, i) => [0, 1, 2, 3, 5, 6, 7, 8].map((d) => {
+  const line = [], dx = d % 3 - 1, dy = Math.floor(d / 3) - 1;
+  for (let x = i % 8 + dx, y = (i >> 3) + dy; x >= 0 && y >= 0 && x < 8 && y < 8; x += dx, y += dy) line.push(y * 8 + x);
+  return line;
+}).filter((line) => line.length > 1));
+/** The discs that turn when this side plays here; none means it may not. */
+function turned(board, at, side) {
+  const all = [];
+  if (board[at]) return all;
+  for (const line of LINES[at]) {
+    let n = 0;
+    while (n < line.length && board[line[n]] === -side) n += 1;
+    if (n && board[line[n]] === side) for (let k = 0; k < n; k += 1) all.push(line[k]);
+  }
+  return all;
+}
+function movesOf(board, side) {
+  const all = [];
+  for (let at = 0; at < 64; at += 1) {
+    const flips = turned(board, at, side);
+    if (flips.length) all.push({ at, flips });
+  }
+  return all;
+}
+function after(board, move, side) {
+  const next = board.slice();
+  next[move.at] = side;
+  for (const i of move.flips) next[i] = side;
+  return next;
+}
+const count = (board, side) => board.filter((d) => d === side).length;
+
+// ----- The computer -----
+// Corners are worth a lot, the squares beside them less than nothing
+const EDGE = (n) => Math.min(n, 7 - n);
+const WORTH = Array.from({ length: 64 }, (_, i) => [90, -25, 10, 5, -25, -45, 1, 1, 10, 1, 3, 2, 5, 1, 2, 1][EDGE(i >> 3) * 4 + EDGE(i % 8)]);
+const lead = (board, side) => 1000 * (count(board, side) - count(board, -side));
+function worth(board, side) {
+  let sum = 0, discs = 0;
+  for (let i = 0; i < 64; i += 1) if (board[i]) { sum += board[i] * WORTH[i]; discs += 1; }
+  return discs === 64 ? lead(board, side) : sum * side;
+}
+function look(board, side, deep, low, high, passed = false) {
+  if (!deep) return worth(board, side);
+  const moves = movesOf(board, side);
+  if (!moves.length) return passed ? lead(board, side) : -look(board, -side, deep - 1, -high, -low, true);
+  moves.sort((a, b) => WORTH[b.at] - WORTH[a.at]);
+  let best = low;
+  for (const m of moves) {
+    best = Math.max(best, -look(after(board, m, side), -side, deep - 1, -high, -best));
+    if (best >= high) break;
+  }
+  return best;
+}
+function choose() {
+  const deep = SETTINGS.levels[level][1];
+  return options.map((move) => ({ move, n: -look(after(board, move, -1), 1, deep, -1e6, 1e6) + Math.random() * (deep ? 3 : 60) })).sort((a, b) => b.n - a.n)[0].move;
+}
+
+// ----- The match -----
+let board = START(), shown = START(), turn = 1, mode = 'menu', against = 'computer', level = 0, points = 0; // or 'here', or 'friend'
+let options = [], cursor = -1, last1 = -1, waitFor = 0, endFor = 0, coming = [], seat = 0, names = [];
+const mayMove = () => mode === 'play' && !endFor && (against === 'here' || turn === 1);
+
+function begin(first) {
+  board = START();
+  shown = START();
+  turn = first;
+  mode = 'play';
+  last1 = -1;
+  endFor = 0;
+  find('menu').hidden = true;
+  next();
+}
+function next() {
+  options = movesOf(board, turn);
+  if (!options.length) { // nothing to turn: the other side goes on, if it can
+    turn = -turn;
+    options = movesOf(board, turn);
+    if (!options.length) { endFor = 1.6; return; }
+  }
+  if (against === 'computer' && turn < 0) waitFor = SETTINGS.think;
+}
+function press(at) {
+  if (!mayMove()) return;
+  const move = options.find((m) => m.at === at);
+  if (!move) return beep(170, 130, 0.08);
+  if (against === 'friend') live.send({ at });
+  play(move);
+}
+function play(move) {
+  board = after(board, move, turn);
+  shown[move.at] = turn * 0.2;
+  move.flips.forEach((i, n) => { shown[i] = -turn * (1 + n * 0.25); });
+  last1 = move.at;
+  beep(turn > 0 ? 420 : 320, 640 + move.flips.length * 30, 0.14);
+  turn = -turn;
+  next();
+}
+function over() {
+  const mine = count(board, 1), theirs = count(board, -1);
+  if (against === 'computer') window.NexoraCartridge?.reportScore(points = mine > theirs ? points + SETTINGS.points * (level + 1) + mine : 0);
+  beep(500, mine < theirs ? 200 : 1000, 0.5);
+  show(mine === theirs ? 'A draw' : RESULT[Number(against === 'here')][Number(mine < theirs)], `${mine} : ${theirs}`);
+}
+
+// ----- A friend on another device -----
+const live = window.NexoraCartridge?.live;
+if (live) {
+  live.on('start', (match) => {
+    against = 'friend';
+    names = match.names;
+    seat = match.player;
+    coming = [];
+    begin(match.seed % 2 === seat ? 1 : -1);
+  });
+  live.on('message', ({ at }) => { coming.push(at ^ 7); }); // seen from the other side
+  live.on('end', () => { against = 'computer'; show(SETTINGS.name, 'Your friend is gone.'); });
+}
+
+// ----- Sound -----
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ----- The menu, fingers and keys -----
+function show(title, words) {
+  const friend = against === 'friend';
+  mode = 'menu';
+  endFor = 0;
+  find('menu').hidden = false;
+  find('title').textContent = title;
+  find('words').textContent = words;
+  find('one').textContent = friend ? 'Play again' : 'Play the computer';
+  find('level').textContent = SETTINGS.levels[level][0];
+  find('two').textContent = friend ? 'Leave' : 'Play a friend online';
+  find('level').hidden = find('here').hidden = friend;
+  find('two').hidden = !live;
+  find('one').focus({ preventScroll: true });
+}
+function local(how) {
+  against = how;
+  begin(1);
+}
+find('one').onclick = () => (against === 'friend' ? live.rematch() : local('computer'));
+find('here').onclick = () => local('here');
+find('two').onclick = () => (against === 'friend' ? live.leave() : live.invite());
+find('level').onclick = () => { level = (level + 1) % 3; show(SETTINGS.name, SETTINGS.hint); };
+function at(e) {
+  const x = Math.floor((e.clientX - left) / size), y = Math.floor((e.clientY - top0) / size);
+  return x < 0 || y < 0 || x > 7 || y > 7 ? -1 : y * 8 + x;
+}
+canvas.addEventListener('pointerdown', (e) => press(at(e)));
+canvas.addEventListener('pointermove', (e) => { cursor = at(e); });
+addEventListener('keydown', (e) => {
+  const step = mode === 'play' && { ArrowLeft: 63, ArrowRight: 1, ArrowUp: 56, ArrowDown: 8 }[e.code];
+  if (step) cursor = cursor < 0 ? 27 : (cursor + step) % 64;
+  else if (mode === 'play' && /Enter|Space/.test(e.code)) press(cursor);
+  else return;
+  e.preventDefault();
+});
+
+// ----- Drawing -----
+let W = 0, H = 0, size = 0, left = 0, top0 = 0;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  size = Math.min(W - 24, H - 76, 720) / 8;
+  left = (W - size * 8) / 2;
+  top0 = 52 + (H - 64 - size * 8) / 2;
+}
+/** A disc while it turns: `v` goes from -1 to 1. */
+function disc(x, y, v, big = 1) {
+  const r = size * 0.41 * big, wide = Math.max(0.06, Math.min(1, Math.abs(v)));
+  const black = (v > 0) === (seat === 0 || against !== 'friend'), [light, dark] = COLORS.discs[black ? 0 : 1];
+  for (const [down, color, k] of [[r * 0.12, '#0004', 1.02], [r * 0.07, dark, 1], [0, light, 1]]) {
+    g.fillStyle = color;
+    g.beginPath();
+    g.ellipse(x, y + down, r * wide * k, r * k, 0, 0, 7);
+    g.fill();
+  }
+  g.fillStyle = black ? '#ffffff1c' : '#ffffffa0';
+  g.beginPath();
+  g.ellipse(x - r * 0.22 * wide, y - r * 0.3, r * 0.5 * wide, r * 0.32, 0, 0, 7);
+  g.fill();
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = COLORS.frame;
+  g.fillRect(left - 10, top0 - 10, size * 8 + 20, size * 8 + 20);
+  g.fillStyle = COLORS.board;
+  g.fillRect(left, top0, size * 8, size * 8);
+  g.fillStyle = COLORS.line;
+  for (let k = 0; k < 9; k += 1) { g.fillRect(left + k * size - 1, top0, 2, size * 8); g.fillRect(left, top0 + k * size - 1, size * 8, 2); }
+  for (let i = 0; i < 64; i += 1) {
+    const x = left + (i % 8 + 0.5) * size, y = top0 + ((i >> 3) + 0.5) * size;
+    if (i === last1 && mode === 'play') { g.fillStyle = '#ffffff30'; g.fillRect(x - size / 2 + 1, y - size / 2 + 1, size - 2, size - 2); }
+    if (board[i]) disc(x, y, shown[i], board[i] * shown[i] > 0 && Math.abs(shown[i]) < 0.5 && i === last1 ? 0.6 + Math.abs(shown[i]) * 0.8 : 1);
+    else if (mayMove() && options.some((m) => m.at === i)) { g.fillStyle = COLORS.mark; g.globalAlpha = 0.75; g.beginPath(); g.arc(x, y, size * 0.1, 0, 7); g.fill(); g.globalAlpha = 1; }
+    if (i === cursor && mayMove()) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(x - size / 2 + 2, y - size / 2 + 2, size - 4, size - 4); }
+  }
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  if (mode === 'play') {
+    if (waitFor > 0 && (waitFor -= dt) <= 0) play(choose());
+    const sent = against === 'friend' && turn < 0 && options.find((m) => m.at === coming[0]);
+    if (sent) { coming.shift(); play(sent); }
+    if (endFor > 0 && (endFor -= dt) <= 0) over();
+  }
+  shown = shown.map((v, i) => (board[i] ? (v < board[i] ? Math.min(board[i], v + dt * 6) : Math.max(board[i], v - dt * 6)) : 0));
+  const now1 = mode === 'play' && !endFor, mine = `● ${count(board, 1)}`, theirs = `${count(board, -1)} ○`;
+  find('say').textContent = mode === 'play' ? `${now1 && turn > 0 ? '▸ ' : ''}${mine}   ${theirs}${now1 && turn < 0 ? ' ◂' : ''}${against === 'friend' ? `   ${names[1 - seat]}` : ''}` : '';
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+show(SETTINGS.name, SETTINGS.hint);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

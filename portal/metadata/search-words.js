@@ -81,9 +81,9 @@ export const SEARCH_WORDS = {
     wasser, fluessigkeit, farbe, farben, sortieren, roehren, flasche, giessen, entspannend, eau, liquide, couleur, couleurs, trier, tubes, bouteille, verser, relaxant, su, sivi, renk, renkler, siralama, tup, sise, dokme, rahatlatici,
     ماء, سائل, لون, الوان, ترتيب, فرز, انابيب, زجاجة, مريحة, 水, 液体, 色, 色分け, 並べ替え, 試験管, 瓶, 癒し,
     पानी, रंग, नली, बोतल, छाँटना, सुकून, pani, paani, rang, botal`,
-  'word-block': `word of the day, daily word, hidden word, secret word, guess the word, clue, word, words, letter, letters, spelling, spell, vocabulary, word search, wordsearch, word game, tiles, dictionary, typing, brain,
-    palabra, palabras, letra, letras, sopa de letras, vocabulario, palavra, palavras, caca palavras, vocabulario,
-    wort, woerter, worter, buchstaben, wortspiel, wortsuche, mot, mots, lettre, lettres, mots meles, vocabulaire, kelime, kelimeler, harf, harfler, kelime oyunu, sozcuk,
+  'word-block': `word of the day, daily word, hidden word, secret word, guess the word, clue, word, words, letter, letters, spelling, spell, vocabulary, word game, tiles, dictionary, typing, brain,
+    palabra, palabras, letra, letras, vocabulario, palavra, palavras, vocabulario,
+    wort, woerter, worter, buchstaben, wortspiel, mot, mots, lettre, lettres, vocabulaire, kelime, kelimeler, harf, harfler, kelime oyunu, sozcuk,
     كلمة, كلمات, حروف, حرف, مفردات, 単語, 言葉, 文字, ワード, 英単語, ことば,
     शब्द, अक्षर, अंग्रेजी शब्द, स्पेलिंग, shabd, akshar`
 };

@@ -67,6 +67,38 @@
   "tile-garden": {
    "what": "çizilmiş taşlarla mahjong solitaire",
    "about": "Taşları çift çift kaldır. Üstünde bir şey yoksa ve sağı ya da solu açıksa taş alınabilir. Her bahçe temizlenebilecek şekilde dizilir, beş bahçe var ve art arda hızlı çiftler daha çok sayılır."
+  },
+  "reversi": {
+   "what": "taşları çevir, tek başına ya da arkadaşınla",
+   "about": "Diğer rengin bir sırasını iki taşının arasına al, hepsi senin rengine döner. Köşeler bir daha çevrilemez, o yüzden onları hedefle. Üç seviyede bilgisayara karşı oyna, aynı ekranı paylaşın ya da bağlantı gönderip canlı oynayın."
+  },
+  "spider": {
+   "what": "Spider solitaire, bir ile dört renk",
+   "about": "Papazdan asa sıralar kur; tek renkten tam bir sıra masadan kalkar. Bir karta bas, uyduğu yere gitsin ya da sürükle. Bir renkle başla, sonra iki ve dördü dene. İstediğin kadar geri al. Günün ilk eli herkes için aynıdır."
+  },
+  "nonogram": {
+   "what": "sayılardan resim bulmacası",
+   "about": "Her satır ve sütunun yanındaki sayılar, yan yana kaç karenin dolu olduğunu söyler. Onları doldur, boşları işaretle, ortaya bir resim çıksın. Hepsi yalnızca düşünerek çözülür. Günün ilk, yıldızlı resmi herkes için aynıdır."
+  },
+  "word-search": {
+   "what": "gizli kelimeleri bul",
+   "about": "Listedeki her kelimenin üstünden geç ya da ilk ve son harfine bas. Kolayda yana ve aşağı, zorda sekiz yönde giderler. Sekiz konu ve hep yeni bir tahta. Günün ilk, yıldızlı tahtası herkes için aynıdır."
+  },
+  "tower-stack": {
+   "what": "tek tuşla kule yapma",
+   "about": "Blok tam kulenin üstündeyken bas. Taşan kısım kesilir ve sonraki daha küçük olur. Tam isabet hiçbir şey kaybettirmez, art arda olunca daha çok puan verir ve dördünden sonra blok yeniden büyür."
+  },
+  "cloud-hop": {
+   "what": "hep daha yükseğe zıpla",
+   "about": "Kurbağan kendi zıplar; sen onu parmağınla, fareyle ya da ok tuşlarıyla buluttan buluta götürürsün. İnce bulutlar bir zıplayışta erir, mantarlar seni çok yukarı atar, bir yandan çıkan öbür yandan girer. Ne kadar yükseğe çıkarsın?"
+  },
+  "rock-storm": {
+   "what": "uzayda kaya vurma oyunu",
+   "about": "Kaya fırtınasının içinde uç. Gemi kendi ateş eder, sen yönlendirirsin: parmağını ya da fareyi gideceği yerde tut veya ok tuşlarını kullan. Büyük kayalar küçüklere bölünür, bazılarında üçlü atış ya da kalkan vardır. Her dalga bir tane fazla getirir."
+  },
+  "flower-pipes": {
+   "what": "boruları çevir, çiçekleri sula",
+   "about": "Kaynaktan çıkan su her çiçeğe ulaşana kadar borulara basıp çevir. Bitirdiğin her bahçe sana süre kazandırır ve sonraki daha büyüktür. Her zaman bir yol vardır, çünkü her bahçe çözülmüş bir bahçeden doğar."
   }
  },
  "texts": {
@@ -160,6 +192,27 @@
   "'No pair left. Shuffle!'": "'Çift kalmadı. Karıştır!'",
   "[['Easy', 2], ['Medium', 4], ['Hard', 6]]": "[['Kolay', 2], ['Orta', 4], ['Zor', 6]]",
   "'Find two alike with an open side'": "'Bir yanı açık iki aynı taşı bul'",
-  "'Swipe or use the arrow keys'": "'Kaydır ya da ok tuşlarını kullan'"
+  "'Swipe or use the arrow keys'": "'Kaydır ya da ok tuşlarını kullan'",
+  "'Put a disc so that it traps a line of the other color: they all turn to yours. Most discs win.'": "'Diğer rengin bir sırasını araya alacak bir taş koy: hepsi senin rengine döner. Taşı çok olan kazanır.'",
+  "[['Easy', 0], ['Medium', 2], ['Hard', 4]]": "[['Kolay', 0], ['Orta', 2], ['Zor', 4]]",
+  "'Black wins!'": "'Siyah kazandı!'",
+  "[['1 suit', 1], ['2 suits', 2], ['4 suits', 4]]": "[['1 renk', 1], ['2 renk', 2], ['4 renk', 4]]",
+  "[['Small', 5], ['Medium', 10], ['Large', 15]]": "[['Küçük', 5], ['Orta', 10], ['Büyük', 15]]",
+  ">Fill<": ">Doldur<",
+  ">Cross<": ">Çarpı<",
+  "'Fill as many side by side as the numbers say'": "'Sayıların dediği kadar yan yana kareyi doldur'",
+  "[['Easy', 8, 6, 2], ['Medium', 10, 9, 4], ['Hard', 12, 12, 8]]": "[['Kolay', 8, 6, 2], ['Orta', 10, 9, 4], ['Zor', 12, 12, 8]]",
+  "'Press when the block is right above the tower'": "'Blok tam kulenin üstündeyken bas'",
+  "'Steer with your finger, the mouse or the arrow keys'": "'Parmağın, fare ya da ok tuşlarıyla yönlendir'",
+  "'Drag to fly, or use the arrow keys. The ship shoots by itself.'": "'Uçmak için sürükle ya da ok tuşlarını kullan. Gemi kendi ateş eder.'",
+  "'Turn the pipes until the water reaches every flower'": "'Su her çiçeğe ulaşana kadar boruları çevir'",
+  "['Animals', 'TIGER HORSE RABBIT MONKEY ZEBRA SNAKE EAGLE WHALE CAMEL MOUSE SHEEP PANDA']": "['Hayvanlar', 'KAPLAN TAVŞAN MAYMUN ZEBRA YILAN KARTAL BALİNA DEVE FARE KOYUN PANDA KEDİ']",
+  "['Food', 'BREAD CHEESE PIZZA SOUP SALAD RICE BUTTER HONEY PASTA CAKE EGGS NUTS']": "['Yemek', 'EKMEK PEYNİR PİZZA ÇORBA SALATA PİRİNÇ BAL MAKARNA KEK YUMURTA CEVİZ KÖFTE']",
+  "['Fruit', 'APPLE LEMON CHERRY BANANA MELON GRAPE PEACH MANGO PLUM ORANGE KIWI PEAR']": "['Meyve', 'ELMA LİMON KİRAZ MUZ KAVUN ÜZÜM ŞEFTALİ MANGO ERİK PORTAKAL KİVİ ARMUT']",
+  "['Space', 'ROCKET PLANET MOON COMET STAR ORBIT EARTH MARS GALAXY SUN ALIEN VENUS']": "['Uzay', 'ROKET GEZEGEN YILDIZ YÖRÜNGE DÜNYA MARS GÖKADA GÜNEŞ UZAYLI VENÜS SATÜRN UYDU']",
+  "['At sea', 'SHIP ANCHOR WAVE SHARK SAILOR CORAL BEACH ISLAND SHELL PEARL FISH SAND']": "['Denizde', 'GEMİ ÇAPA DALGA MERCAN PLAJ ADA İNCİ BALIK KUM YENGEÇ LİMAN FENER']",
+  "['Weather', 'STORM RAIN CLOUD SNOW THUNDER WIND FOG SUNNY FROST HAIL HEAT BREEZE']": "['Hava', 'FIRTINA YAĞMUR BULUT KAR RÜZGAR SİS GÜNEŞ DOLU SICAK ŞİMŞEK SOĞUK BUZ']",
+  "['Colors', 'YELLOW GREEN PURPLE ORANGE BLACK WHITE SILVER GOLD PINK BROWN BLUE GREY']": "['Renkler', 'SARI YEŞİL MOR TURUNCU SİYAH BEYAZ GÜMÜŞ ALTIN PEMBE MAVİ GRİ KIRMIZI']",
+  "['At home', 'TABLE CHAIR WINDOW DOOR LAMP CARPET MIRROR SOFA KITCHEN STAIRS ROOF BED']": "['Evde', 'MASA SANDALYE PENCERE KAPI LAMBA HALI AYNA KOLTUK MUTFAK MERDİVEN ÇATI YATAK']"
  }
 }
