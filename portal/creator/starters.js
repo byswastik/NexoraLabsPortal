@@ -130,6 +130,15 @@ export function smallRow(category) {
         </section>` : '';
 }
 
+/** All of them for somebody who wants to play right now, the ones that everybody knows first. */
+export function smallShelf() {
+  return `
+        <section class="home-small" aria-labelledby="home-small-title">
+          <div class="section-title"><h2 class="section-title-group" id="home-small-title">${escapeHtml(i18n.t('pages.search_small'))}</h2></div>
+          <div class="starters-row">${[...STARTERS.slice(8), ...STARTERS.slice(0, 8)].map(starterCard).join('')}</div>
+        </section>`;
+}
+
 /** @param {{ panel?: boolean }} [how] on a panel of its own, for pages with nothing to list yet */
 export function renderStarters({ panel = false } = {}) {
   const row = `
@@ -137,7 +146,7 @@ export function renderStarters({ panel = false } = {}) {
       <h3 class="starters-title" id="starters-title">${escapeHtml(rt('starters_title'))}</h3>
       <p class="starters-body">${escapeHtml(rt('starters_body'))}</p>
       <div class="starters-row">
-        ${STARTERS.map((s) => starterCard(s)).join('')}
+        ${STARTERS.slice(0, panel ? 8 : 4).map(starterCard).join('')}
       </div>
     </section>`;
   return panel ? `<div class="glass-panel starters-panel">${row.replaceAll('h3', 'h2')}</div>` : row;

@@ -237,6 +237,19 @@
     margin-top: 28px;
   }
 
+  .search-small .starters-row {
+    grid-template-columns: repeat(auto-fill, minmax(min(200px, 45%), 1fr));
+  }
+
+  .home-small {
+    margin-top: 30px;
+  }
+
+  .home-small .starters-row {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 16px 14px;
+  }
+
   .starter-card {
     display: grid;
     gap: 2px;
@@ -278,6 +291,10 @@
     .starters-row {
       gap: 12px;
     }
+
+    .home-small .starters-row {
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+    }
   }
 
   .byog-hero-status[data-kind="error"] {
@@ -299,6 +316,27 @@
 
     .starters-row {
       grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
+
+    /* Two rows to swipe sideways */
+    .home-small .starters-row {
+      grid-template: auto auto / none;
+      grid-auto-flow: column;
+      grid-auto-columns: min(42%, 220px);
+      overflow-x: auto;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+      padding: 4px 2px;
+      padding-inline-end: 28px;
+      mask-image: linear-gradient(var(--edge-fade-dir, to right), #000 calc(100% - 28px), transparent);
+    }
+
+    .home-small .starters-row::-webkit-scrollbar {
+      display: none;
+    }
+
+    .home-small .starter-card {
+      scroll-snap-align: start;
     }
 
     .starter-card:last-child:nth-child(odd) {

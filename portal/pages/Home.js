@@ -24,6 +24,7 @@ import { part } from '../utils/part.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { renderMakerNews, refreshMakerNews } from '../creator/makerNews.js';
 import { heldRecords } from '../creator/heldRecords.js';
+import { smallShelf } from '../creator/starters.js';
 import { renderHomeHero, initHomeHero, loadFreshStrip, initPlayedStrip } from '../creator/homeHero.js';
 import { renderJamStrip } from '../creator/jamStrip.js';
 
@@ -702,6 +703,8 @@ export class HomeView {
             </button>
           </div>
         ` : ''}
+
+        ${smallShelf()}
 
         <section class="home-built hidden" id="home-built" aria-labelledby="home-built-title">
           <div class="section-title"><h2 class="section-title-group" id="home-built-title">${escapeHtml(i18n.t('built.title'))}</h2></div>

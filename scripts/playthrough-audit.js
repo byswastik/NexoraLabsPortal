@@ -1624,6 +1624,9 @@ async function run() {
       await comeTo(cards.nth(3));
       await page.waitForFunction(() => [...document.querySelectorAll('.home-duo-art')].every((i) => i.complete && i.naturalWidth), null, { timeout: 8000 });
       await shot(page, 'home-duo');
+      await comeTo(page.locator('.home-small'));
+      await page.waitForTimeout(700);
+      await shot(page, 'home-small');
       if (ENGINE === 'chromium') {
         await cards.nth(0).hover();
         await page.waitForFunction(() => { const v = document.querySelector('.home-duo-card video'); return v && v.classList.contains('is-playing') && v.currentTime > 0.3; }, null, { timeout: 8000 });
@@ -2684,7 +2687,8 @@ async function run() {
       await p2.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await comeTo(p2.locator('.starters'));
       await p2.waitForTimeout(700);
-      expect((await p2.locator('.starter-card').count()) === 12, 'the home page does not show twelve starters');
+      expect((await p2.locator('.starters .starter-card').count()) === 4, 'the home page does not show four starters');
+      expect((await p2.locator('.home-small .starter-card').count()) === 12, 'the home page does not show the twelve small games');
       await shot(p2, 'starters');
       for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['solitaire', 0], ['sudoku', 0], ['mole-patch', 1], ['garden-snake', 0], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'domcontentloaded' });
@@ -3729,10 +3733,13 @@ document.addEventListener('fullscreenchange', tell); tell();
     });
     await step('Phone: start from a little game and change it', async () => {
       await m.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
+      await comeTo(m.locator('.home-small'));
+      await m.waitForTimeout(700);
+      await shot(m, 'phone-home-small');
       await comeTo(m.locator('.starters'));
       await m.waitForTimeout(700);
       await shot(m, 'phone-starters');
-      await m.locator('.starter-card').nth(3).tap();
+      await m.locator('.starters .starter-card').nth(3).tap();
       await m.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
       await m.waitForTimeout(1800);
       await shot(m, 'phone-starter-pairs');
