@@ -366,7 +366,7 @@ export default {
     "faq_puzzle_q": "Kann ich eigene Rätsel bauen?",
     "faq_puzzle_a": "Ja. Öffne den Rätselbauer, stell Lampen, Kristalle und Wände auf und bring einmal selbst alle Kristalle zum Leuchten. Ein Druck, und das Rätsel ist für alle online.",
     "faq_word_q": "Kann ich ein Wort für einen Freund verstecken?",
-    "faq_word_a": "Ja. Drück auf „Versteck ein Wort“, tipp ein englisches Alltagswort mit 4 bis 8 Buchstaben ein und dazu ein oder zwei Wörter als Hinweis. Das Spiel baut das Brett darum herum, und ein Druck gibt dir den Link zum Verschicken. Außerdem gibt es ein Wort des Tages, für alle dasselbe.",
+    "faq_word_a": "Ja. Drück auf „Wort verstecken“, tipp ein englisches Alltagswort mit 4 bis 8 Buchstaben ein und dazu ein oder zwei Wörter als Hinweis. Das Spiel baut das Brett darum herum, und ein Druck gibt dir den Link zum Verschicken. Außerdem gibt es ein Wort des Tages, für alle dasselbe.",
     "faq_room_q": "Kann ich eigene Räume bauen?",
     "faq_room_a": "Ja. Öffne den Raumbauer, stell Vorsprünge, Stacheln, Aufzüge, falsche Türen und andere Tricks hinein und entkomm einmal selbst. Ein Druck auf der Endkarte, und der Raum ist für alle online.",
     "faq_live_q": "Kann ich {title} online live mit einem Freund spielen?",

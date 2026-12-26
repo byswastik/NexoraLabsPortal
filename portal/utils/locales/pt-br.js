@@ -366,7 +366,7 @@ export default {
     "faq_puzzle_q": "Posso criar meus próprios puzzles?",
     "faq_puzzle_a": "Sim. Abra o criador, coloque lâmpadas, cristais e paredes e acenda você mesmo todos os cristais uma vez. Com um toque, o puzzle fica no ar para todos.",
     "faq_word_q": "Posso esconder uma palavra para um amigo?",
-    "faq_word_a": "Sim. Toque em \"Esconda uma palavra\", digite uma palavra comum em inglês de 4 a 8 letras e uma ou duas palavras como dica. O jogo monta o tabuleiro em volta dela e um toque dá o link para enviar. Também há uma palavra do dia, igual para todos.",
+    "faq_word_a": "Sim. Toque em \"Esconder palavra\", digite uma palavra comum em inglês de 4 a 8 letras e uma ou duas palavras como dica. O jogo monta o tabuleiro em volta dela e um toque dá o link para enviar. Também há uma palavra do dia, igual para todos.",
     "faq_room_q": "Posso criar minhas próprias salas?",
     "faq_room_a": "Sim. Abra o criador, coloque plataformas, espinhos, elevadores, portas falsas e outros truques e escape você mesmo uma vez. Com um toque no cartão final, a sala fica no ar para todos.",
     "faq_live_q": "Posso jogar {title} ao vivo com um amigo online?",
