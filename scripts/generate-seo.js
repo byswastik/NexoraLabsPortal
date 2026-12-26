@@ -1041,7 +1041,7 @@ async function generatePreRenderedRoutes() {
     for (const { id } of STARTERS) {
       const w = wordsOf(words, id);
       const html = replaceAppMount(injectDynamicSchema(applyMetaReplacements(template, {
-        title: `${w.seo} | ${SITE_CONFIG.name}`, desc: w.about, canonical: `${domain}${base}/mini/${id}`, image: `${domain}/starters/${id}.webp`, pageChunk: 'CartridgePlay'
+        title: `${w.seo} | ${SITE_CONFIG.name}`, desc: w.about, canonical: `${domain}${base}/mini/${id}`, image: `${domain}/og/mini-${id}.jpg`, pageChunk: 'CartridgePlay'
       }, loc), smallSchema(id, w, { site: domain, locale: loc })), wrapInPortalShell(smallFrame(id, w), `${base}/mini/${id}`, loc));
       fs.mkdirSync(path.join(miniDir, id), { recursive: true });
       writePage(path.join(miniDir, id), html);
@@ -1055,7 +1055,7 @@ async function generatePreRenderedRoutes() {
     const wordDir = path.join(distDir, loc === 'en' ? '' : loc, 'word');
     fs.mkdirSync(wordDir, { recursive: true });
     writePage(wordDir, replaceAppMount(applyMetaReplacements(template, {
-      title: i18n.t('word.seo_title'), desc: i18n.t('word.seo_desc'), canonical: `${domain}${base}/word`, image: `${domain}/og/word-block.jpg`, pageChunk: 'Word'
+      title: i18n.t('word.seo_title'), desc: i18n.t('word.seo_desc'), canonical: `${domain}${base}/word`, image: `${domain}/og/word.jpg`, pageChunk: 'Word'
     }, loc), wrapInPortalShell(await new WordView(null, null, { still: true }).render(), `${base}/word`, loc)));
   }
 

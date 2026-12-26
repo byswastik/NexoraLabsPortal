@@ -74,7 +74,7 @@ export class WordView {
   }
 
   async init() {
-    updatePageSEO(wt('seo_title'), wt('seo_desc'), '/og/word-block.jpg');
+    updatePageSEO(wt('seo_title'), wt('seo_desc'), '/og/word.jpg');
     this._turn = () => {
       const today = document.getElementById('word-today');
       if (!today) return;

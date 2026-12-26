@@ -574,7 +574,7 @@ export class CartridgePlayView {
         game.description || cp('seo_game_desc', { title: game.title, author: game.author, tool: toolLabel(game.tool) })
       );
     } else if (this.starter && this.smallWords) {
-      updatePageSEO(`${this.smallWords.seo} | NexoraPlay`, this.smallWords.about, `/starters/${this.starter.id}.webp`,
+      updatePageSEO(`${this.smallWords.seo} | NexoraPlay`, this.smallWords.about, `/og/mini-${this.starter.id}.jpg`,
         smallSchema(this.starter.id, this.smallWords, { site: SITE_CONFIG.url, locale: i18n.currentLocale }));
     } else {
       updatePageSEO(
