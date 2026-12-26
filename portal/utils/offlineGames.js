@@ -111,11 +111,25 @@ export const smallFiles = (locale = i18n.getLocale()) => [
   `/starters/words-${locale}.json`,
   ...SMALL_GAMES.flatMap((g) => [g.thumbnail, g.thumbnail.replace('.webp', '.txt')])
 ];
+/** The page such a game runs in, opened once out of sight: Firefox can only take it from its own cache later. */
+function keepHost() {
+  return new Promise((done) => {
+    const frame = document.createElement('iframe');
+    const end = () => { frame.remove(); done(); };
+    frame.setAttribute('sandbox', 'allow-scripts');
+    frame.hidden = true;
+    frame.onload = end;
+    setTimeout(end, 8000);
+    frame.src = '/games/shared/cartridge-host.html?run=1'; // the address the first game of a visit gets
+    document.body.append(frame);
+  });
+}
 export async function saveSmallGames() {
   if (!canSaveGames()) return;
   const what = `${i18n.getLocale()} ${SMALL_GAMES.length}`;
   try { if (localStorage.getItem(SMALL_KEY) === what) return; } catch { return; }
   const failed = await store(smallFiles());
+  await keepHost();
   if (!failed.size) try { localStorage.setItem(SMALL_KEY, what); } catch { /* storage is closed */ }
 }
 
