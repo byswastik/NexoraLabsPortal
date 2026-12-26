@@ -3348,8 +3348,10 @@ function laySecret() {
 }
 const tileAt = (i) => grid[Math.floor(i / COLS)][i % COLS];
 function say(text, at, life = 1.8) {
-  spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * at, text, '#f8ead0', Math.max(15, Math.min(23, Math.floor((width - 40) / (text.length * 0.62)))));
-  Object.assign(floatingScores[floatingScores.length - 1], { life, vy: -8, pill: true });
+  // Above 1 it stands just under the board, clear of the last row
+  const under = at > 1;
+  spawnFloatingText(width / 2, boardM.offsetY + boardM.boardH * Math.min(1, at) + (under ? 24 : 0), text, '#f8ead0', Math.max(15, Math.min(23, Math.floor((width - 40) / (text.length * 0.62)))));
+  Object.assign(floatingScores[floatingScores.length - 1], { life, vy: under ? 0 : -8, pill: true });
 }
 const triesNow = () => secret.tried.length + secret.hints * 2;
 
