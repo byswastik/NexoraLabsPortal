@@ -16,7 +16,7 @@ export const SMALL_SCORES = new Map(Object.entries({
   'starter-solitaire': 2_020,
   'starter-sudoku': 3_000,
   'starter-mole-patch': 4_400,
-  'starter-garden-snake': 600,
+  'starter-garden-snake': 1_200,
   'starter-checkers': 100_000,
   'starter-double-up': 3_932_100,
   'starter-bubble-reef': 1_000_000,
