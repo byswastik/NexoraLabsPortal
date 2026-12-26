@@ -23,7 +23,7 @@ import { part } from '../utils/part.js';
 import { MONETIZATION_CONFIG } from '../config/monetization.config.js';
 import { renderMakerNews, refreshMakerNews } from '../creator/makerNews.js';
 import { heldRecords } from '../creator/heldRecords.js';
-import { smallShelf } from '../creator/starters.js';
+import { smallShelf, STARTERS } from '../creator/starters.js';
 import { renderHomeHero, initHomeHero, loadFreshStrip, initPlayedStrip } from '../creator/homeHero.js';
 import { renderJamStrip } from '../creator/jamStrip.js';
 
@@ -584,6 +584,10 @@ export class HomeView {
             <span>${escapeHtml(i18n.t('home.all_games') || 'All Games')}</span>
             <span class="cat-pill-count">${GAMES_DATABASE.length}</span>
           </button>
+          <a class="category-pill-tab" href="/mini" data-link>
+            <span>${escapeHtml(i18n.t('pages.mini_all'))}</span>
+            <span class="cat-pill-count">${STARTERS.length}</span>
+          </a>
           ${categories.map(cat => `
             <button type="button" class="category-pill-tab" data-cat="${cat}" aria-pressed="false">
               <span>${escapeHtml((cat === '2-player' ? i18n.t('navigation.two_player') : i18n.t(`common.categories.${cat}`)) || cat)}</span>
