@@ -209,13 +209,36 @@ function text(words, x, y, big, align = 'center') {
   g.fillStyle = '#fff';
   g.fillText(words, x, y);
 }
-function draw() {
-  g.fillStyle = '#10243f';
+/** The sea behind it all: another color with every level, light from above, weeds that sway and fish that pass. */
+function sea(t) {
+  const hue = 205 + 45 * Math.sin(level * 1.7), water = g.createLinearGradient(0, 0, 0, H);
+  water.addColorStop(0, `hsl(${hue}, 62%, 38%)`);
+  water.addColorStop(1, `hsl(${hue + 20}, 60%, 13%)`);
+  g.fillStyle = water;
   g.fillRect(0, 0, W, H);
+  g.fillStyle = '#ffffff0d';
+  for (let i = 0; i < 5; i += 1) {
+    const x = W * (i * 0.24 + 0.04 * Math.sin(t / 3 + i));
+    g.beginPath(); g.moveTo(x, 0); g.lineTo(x + 50, 0); g.lineTo(x - H * 0.2, H); g.lineTo(x - H * 0.2 - 130, H); g.fill();
+  }
+  g.fillStyle = g.strokeStyle = `hsl(${hue + 15}, 55%, 20%)`;
+  g.lineCap = 'round';
+  for (let i = 0; i < 6; i += 1) { // fish
+    const x = (i * 311 + t * (14 + i * 5)) % (W + 80) - 40, y = H * (0.2 + i * 0.13) + 8 * Math.sin(t + i);
+    g.beginPath(); g.ellipse(x, y, 17, 8, 0, 0, 7); g.moveTo(x - 12, y); g.lineTo(x - 27, y - 9); g.lineTo(x - 27, y + 9); g.fill();
+  }
+  g.lineWidth = 9;
+  for (let x = 12; x < W; x += 34) { // weeds
+    const tall = 50 + x * 7 % 90, bend = 14 * Math.sin(t * 0.9 + x / 60);
+    g.beginPath(); g.moveTo(x, H); g.quadraticCurveTo(x - bend, H - tall / 2, x + bend, H - tall); g.stroke();
+  }
+}
+function draw() {
+  sea(last / 1000);
   g.save();
   g.translate(left, 40);
   g.scale(scale, scale);
-  g.fillStyle = '#183459';
+  g.fillStyle = '#0a1c3a80';
   g.fillRect(0, 0, WIDE, HIGH);
   g.beginPath();
   g.rect(0, 0, WIDE, HIGH);
