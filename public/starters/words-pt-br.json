@@ -35,6 +35,22 @@
   "paper-plane": {
    "what": "jogo 3D de avião de papel",
    "about": "Passe com seu avião de papel pelos anéis: cada um dá alguns segundos, e sem eles o tempo acaba. Desvie das pedras. Quanto mais anéis você pega, mais rápido voa."
+  },
+  "garden-snake": {
+   "what": "jogo da cobrinha",
+   "about": "Guie a cobrinha pelo jardim deslizando o dedo ou com as setas. Cada maçã a deixa mais comprida e mais rápida, e depois de cada quinta aparece uma dourada por alguns segundos, que vale cinco. Cuidado com a cerca e com o próprio rabo."
+  },
+  "solitaire": {
+   "what": "paciência Klondike",
+   "about": "Monte os quatro naipes do ás ao rei e desça cartas na mesa alternando vermelho e preto. Aperte uma carta e ela vai aonde cabe, ou arraste. Cada partida já foi resolvida uma vez, então dá para ganhar todas, e você pode desfazer quanto quiser."
+  },
+  "sudoku": {
+   "what": "jogo de números, três níveis",
+   "about": "Preencha o tabuleiro para que cada linha, coluna e caixa tenha os números de 1 a 9 uma única vez. Cada jogo é novo e tem uma só resposta. Faça anotações, desfaça, peça uma dica e volte depois: um jogo inacabado espera por você."
+  },
+  "mole-patch": {
+   "what": "campo minado sem adivinhação",
+   "about": "As toupeiras dormem debaixo da grama. Cada número diz quantas há nas casas ao redor. Cave onde é seguro e plante uma flor sobre cada toupeira. Todo canteiro se resolve só pensando, você nunca precisa chutar."
   }
  },
  "texts": {
@@ -93,6 +109,23 @@
   "'Fly again'": "'Voar de novo'",
   "'Out of time'": "'O tempo acabou'",
   "'Bump!'": "'Bateu!'",
-  "'Take off'": "'Decolar'"
+  "'Take off'": "'Decolar'",
+  "'Swipe or use the arrow keys to turn'": "'Deslize o dedo ou use as setas para virar'",
+  ">Undo<": ">Desfazer<",
+  "'Undo'": "'Desfazer'",
+  ">New deal<": ">Nova partida<",
+  "`Moves ${moves}`": "`Jogadas ${moves}`",
+  "[['Easy', 42], ['Medium', 34], ['Hard', 28]]": "[['Fácil', 42], ['Médio', 34], ['Difícil', 28]]",
+  ">New<": ">Novo<",
+  "'Notes'": "'Notas'",
+  "'Hint'": "'Dica'",
+  "`Solved! ${time}`": "`Resolvido! ${time}`",
+  "[['Small', 9, 9, 10], ['Medium', 14, 10, 22], ['Large', 20, 12, 44]]": "[['Pequeno', 9, 9, 10], ['Médio', 14, 10, 22], ['Grande', 20, 12, 44]]",
+  "'All moles found!'": "'Todas as toupeiras!'",
+  "'You woke a mole!'": "'Você acordou uma toupeira!'",
+  "'Dig anywhere. Hold to plant a flower on a mole.'": "'Cave em qualquer lugar. Segure para plantar uma flor sobre uma toupeira.'",
+  "`Moles ${moles - flowers}`": "`Toupeiras ${moles - flowers}`",
+  "'Flower'": "'Flor'",
+  "'Dig'": "'Cavar'"
  }
 }

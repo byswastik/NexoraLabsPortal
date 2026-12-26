@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mole Patch</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #386b2e; color: #fff; font: 700 16px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header { position: relative; display: flex; text-align: center; line-height: 1.2; justify-content: space-between; align-items: center; gap: 6px; padding: 6px 8px; }
+  button { min-width: 76px; min-height: 40px; padding: 0 12px; border: 0; border-radius: 10px; background: #24491d; color: #fff; font: inherit; cursor: pointer; }
+  button.on { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<header><button id="size"></button><span id="say" aria-live="polite"></span><button id="tool"></button></header>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  sizes: [['Small', 9, 9, 10], ['Medium', 14, 10, 22], ['Large', 20, 12, 44]], // name, squares wide, squares high, moles
+  holdFor: 350, // a finger that rests this long plants a flower, in thousandths of a second
+  pointsPerMole: 100 // less one for every second, but never less than half
+};
+const COLORS = { light: '#8ccb4f', dark: '#80c044', soil: '#d9b382', soil2: '#cfa673', edge: '#24491d', fur: '#6d5a52', nose: '#f29aa5' };
+const NUMBERS = ['', '#2563c9', '#2c7a35', '#c9303b', '#6a35a8', '#96481d', '#127a86', '#222', '#555'];
+const PETALS = ['#ff6b8a', '#ffd24a', '#ff9f45', '#c08bff', '#ffffff'];
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, size = 0, left = 0, top0 = 0, turned = false;
+let level = 0, cols, rows, moles, squares, state, seconds, endedAt = 0, planting = false, cursor = -1;
+
+// ---------- The patch: a list of squares, row by row ----------
+function around(i) {
+  const x = i % cols, y = Math.floor(i / cols), list = [];
+  for (let b = Math.max(0, y - 1); b <= Math.min(rows - 1, y + 1); b += 1) {
+    for (let a = Math.max(0, x - 1); a <= Math.min(cols - 1, x + 1); a += 1) if (a !== x || b !== y) list.push(b * cols + a);
+  }
+  return list;
+}
+function newPatch() {
+  [, cols, rows, moles] = SETTINGS.sizes[level];
+  squares = Array.from({ length: cols * rows }, () => ({ mole: false, near: 0, open: false, flower: false, age: 0 }));
+  state = 'new'; // the moles come with the first square, so that it is never one of them
+  seconds = 0;
+  cursor = -1;
+  resize();
+}
+/** Moles where they can all be found by thinking: a patch that needs a guess is thrown away. */
+function hideMoles(first) {
+  const near = new Set([first, ...around(first)]);
+  for (let tries = 1; ; tries += 1) {
+    if (tries % 80 === 0) moles -= 1;
+    const free = squares.map((_, i) => i).filter((i) => !near.has(i));
+    for (const s of squares) s.mole = false;
+    for (let n = 0; n < moles; n += 1) squares[free.splice(Math.floor(Math.random() * free.length), 1)[0]].mole = true;
+    squares.forEach((s, i) => { s.near = around(i).filter((j) => squares[j].mole).length; });
+    if (solvable(first)) return;
+  }
+}
+/** Plays the patch the way a careful person does, and says whether that is enough. */
+function solvable(first) {
+  const known = new Map(), todo = [first]; // known: is there a mole in this square?
+  let found = true;
+  while (found) {
+    found = false;
+    while (todo.length) {
+      const i = todo.pop();
+      if (known.has(i)) continue;
+      known.set(i, false);
+      if (!squares[i].near) todo.push(...around(i));
+    }
+    // Every open number says how many moles are in the squares around it that are still closed
+    const facts = [];
+    for (const [i, mole] of known) {
+      if (mole) continue;
+      const list = around(i), closed = list.filter((j) => !known.has(j));
+      if (closed.length) facts.push({ closed, n: squares[i].near - list.filter((j) => known.get(j)).length });
+    }
+    const use = ({ closed, n }) => {
+      if (n && n !== closed.length) return;
+      found = true;
+      for (const j of closed) if (n) known.set(j, true); else todo.push(j);
+    };
+    facts.forEach(use);
+    // Two numbers together: what one sees and the other does not
+    for (const a of facts) {
+      for (const b of found ? [] : facts) {
+        if (a === b || a.closed.length >= b.closed.length || !a.closed.every((j) => b.closed.includes(j))) continue;
+        use({ closed: b.closed.filter((j) => !a.closed.includes(j)), n: b.n - a.n });
+      }
+    }
+  }
+  return known.size === squares.length;
+}
+
+// ---------- Digging and planting ----------
+function dig(i) {
+  if (state === 'won' || state === 'lost') return performance.now() - endedAt > 700 && newPatch();
+  if (state === 'new') { hideMoles(i); state = 'play'; }
+  const s = squares[i];
+  if (s.flower) return;
+  let list = [i];
+  if (s.open) { // a number with all its flowers: dig the rest around it
+    list = around(i).filter((j) => !squares[j].open && !squares[j].flower);
+    if (!list.length || around(i).filter((j) => squares[j].flower).length !== s.near) return beep(180, 140, 0.08);
+  }
+  const mole = list.find((j) => squares[j].mole);
+  if (mole !== undefined) return end('lost', mole);
+  let opened = 0;
+  while (list.length) {
+    const j = list.pop(), q = squares[j];
+    if (q.open || q.flower) continue;
+    q.open = true;
+    q.age = -opened * 0.008; // one after another
+    opened += 1;
+    if (!q.near) list.push(...around(j));
+  }
+  beep(260, opened > 5 ? 620 : 380, 0.1);
+  if (squares.every((q) => q.open || q.mole)) end('won');
+}
+function plant(i) {
+  const s = squares[i];
+  if (s.open || state !== 'play') return;
+  s.flower = !s.flower;
+  s.age = 0;
+  beep(s.flower ? 520 : 400, s.flower ? 780 : 300, 0.1);
+}
+function end(how, mole) {
+  state = how;
+  endedAt = performance.now();
+  squares.forEach((s, i) => { if (s.mole) { s.flower = how === 'won' || s.flower; s.age = -(mole === i ? 0 : 0.2 + Math.random() * 0.8); } });
+  if (how === 'lost') return beep(300, 80, 0.4);
+  [523, 659, 784, 1047].forEach((f, n) => setTimeout(beep, n * 120, f, f, 0.3));
+  const most = moles * SETTINGS.pointsPerMole;
+  window.NexoraCartridge?.reportScore(Math.max(most / 2, most - Math.floor(seconds)));
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- Fingers and keys ----------
+const at = (e) => {
+  const a = Math.floor((e.clientX - left) / size), b = Math.floor((e.clientY - top0) / size), x = turned ? b : a, y = turned ? a : b;
+  return x >= 0 && y >= 0 && x < cols && y < rows ? y * cols + x : -1;
+};
+let press = null;
+canvas.addEventListener('pointerdown', (e) => {
+  const i = at(e);
+  if (i < 0) return;
+  cursor = -1;
+  if (e.button === 2) return plant(i);
+  press = { i, hold: setTimeout(() => { press = null; plant(i); navigator.vibrate?.(20); }, SETTINGS.holdFor) };
+});
+addEventListener('pointerup', (e) => {
+  if (!press) return;
+  clearTimeout(press.hold);
+  if (at(e) === press.i) { if (planting && !squares[press.i].open && state === 'play') plant(press.i); else dig(press.i); }
+  press = null;
+});
+addEventListener('contextmenu', (e) => e.preventDefault());
+find('size').onclick = () => { level = (level + 1) % SETTINGS.sizes.length; newPatch(); };
+find('tool').onclick = () => { planting = !planting; };
+addEventListener('keydown', (e) => {
+  const step = { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.code];
+  if (step) {
+    const [a, b] = turned ? [step[1], step[0]] : step, i = cursor < 0 ? squares.length >> 1 : cursor;
+    cursor = ((Math.floor(i / cols) + b + rows) % rows) * cols + (i % cols + a + cols) % cols;
+    document.activeElement.blur();
+  } else if (e.target !== document.body || cursor < 0) return;
+  else if (e.code === 'Enter' || e.code === 'Space') dig(cursor);
+  else if (e.code === 'KeyF') plant(cursor);
+  else return;
+  e.preventDefault();
+});
+
+// ---------- Drawing ----------
+/** A wide patch stands upright on an upright screen. */
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  turned = cols > rows && H > W;
+  const across = turned ? rows : cols, down = turned ? cols : rows;
+  size = Math.min((W - 12) / across, (H - 66) / down, 62);
+  left = (W - size * across) / 2;
+  top0 = 54 + (H - 60 - size * down) / 2;
+}
+function dot(x, y, r, color) {
+  g.fillStyle = color;
+  g.beginPath();
+  g.arc(x, y, r, 0, 7);
+  g.fill();
+}
+function drawFlower(x, y, r, color) {
+  dot(x, y + r * 0.15, r * 0.95, '#0002');
+  for (let k = 0; k < 6; k += 1) dot(x + Math.cos(k * 1.047) * r * 0.55, y + Math.sin(k * 1.047) * r * 0.55, r * 0.42, color);
+  dot(x, y, r * 0.36, color === '#ffd24a' ? '#c96f1a' : '#ffb52e');
+}
+function drawMole(x, y, r) {
+  dot(x, y + r * 0.3, r, '#5b3d22');
+  dot(x, y, r * 0.8, COLORS.fur);
+  dot(x - r * 0.28, y - r * 0.2, r * 0.1, '#111');
+  dot(x + r * 0.28, y - r * 0.2, r * 0.1, '#111');
+  dot(x, y + r * 0.12, r * 0.22, COLORS.nose);
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = COLORS.edge;
+  g.fillRect(left - 5, top0 - 5, size * (turned ? rows : cols) + 10, size * (turned ? cols : rows) + 10);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  squares.forEach((s, i) => {
+    const a = i % cols, b = Math.floor(i / cols), x = left + (turned ? b : a) * size, y = top0 + (turned ? a : b) * size;
+    const mx = x + size / 2, my = y + size / 2, odd = (a + b) % 2, pop = Math.max(0, Math.min(1, s.age * 6)), dug = s.open && s.age > 0;
+    g.fillStyle = dug ? (odd ? COLORS.soil : COLORS.soil2) : (odd ? COLORS.light : COLORS.dark);
+    g.fillRect(x, y, size + 0.5, size + 0.5);
+    if (s.open && pop < 1) { // the grass comes off
+      g.fillStyle = odd ? COLORS.light : COLORS.dark;
+      g.fillRect(x + size * pop / 2, y + size * pop / 2, size * (1 - pop), size * (1 - pop));
+    } else if (s.open && s.near) {
+      g.font = `800 ${size * 0.62}px system-ui, sans-serif`;
+      g.fillStyle = NUMBERS[s.near];
+      g.fillText(s.near, mx, my + size * 0.04);
+    }
+    if (s.flower) drawFlower(mx, my, size * 0.36 * (pop || 0.01), PETALS[(i * 7) % 5]);
+    else if (s.mole && state === 'lost') drawMole(mx, my, size * 0.4 * (pop || 0.01));
+    if (s.flower && !s.mole && state === 'lost') { g.fillStyle = '#c9303b'; g.font = `800 ${size}px system-ui, sans-serif`; g.fillText('×', mx, my); }
+    if (i === cursor) { g.strokeStyle = '#fff'; g.lineWidth = 3; g.strokeRect(x + 2, y + 2, size - 4, size - 4); }
+  });
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  if (state === 'play') seconds += dt;
+  for (const s of squares) s.age += dt;
+  const flowers = squares.filter((s) => s.flower).length;
+  find('say').textContent = { won: 'All moles found!', lost: 'You woke a mole!', new: 'Dig anywhere. Hold to plant a flower on a mole.' }[state] || `Moles ${moles - flowers}`;
+  find('size').textContent = SETTINGS.sizes[level][0];
+  find('tool').textContent = planting ? 'Flower' : 'Dig';
+  find('tool').className = planting ? 'on' : '';
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+newPatch();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

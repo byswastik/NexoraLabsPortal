@@ -35,6 +35,22 @@
   "paper-plane": {
    "what": "3D-Spiel mit Papierflieger",
    "about": "Flieg mit deinem Papierflieger durch die Ringe: Jeder bringt ein paar Sekunden, ohne sie läuft die Zeit ab. Weich den Felsen aus. Je mehr Ringe du nimmst, desto schneller fliegst du."
+  },
+  "garden-snake": {
+   "what": "Snake-Spiel",
+   "about": "Führ die Schlange mit dem Finger oder den Pfeiltasten durch den Garten. Jeder Apfel macht sie länger und schneller, und nach jedem fünften liegt für ein paar Sekunden ein goldener da, der fünf zählt. Pass auf die Hecke und den eigenen Schwanz auf."
+  },
+  "solitaire": {
+   "what": "Klondike-Kartenspiel",
+   "about": "Leg die vier Farben vom Ass bis zum König ab und Karten auf dem Tisch abwechselnd rot und schwarz an. Tipp auf eine Karte und sie geht dorthin, wo sie passt, oder zieh sie. Jedes Blatt wurde schon einmal gelöst, du kannst also jedes gewinnen, und zurücknehmen darfst du, so oft du willst."
+  },
+  "sudoku": {
+   "what": "Zahlenrätsel in drei Stufen",
+   "about": "Füll das Feld so, dass in jeder Zeile, jeder Spalte und jedem Kasten die Zahlen 1 bis 9 einmal stehen. Jedes Rätsel ist neu und hat genau eine Lösung. Mach dir Notizen, nimm zurück, hol dir einen Tipp und komm später wieder: Ein angefangenes Rätsel wartet auf dich."
+  },
+  "mole-patch": {
+   "what": "Minesweeper ganz ohne Raten",
+   "about": "Unter dem Gras schlafen Maulwürfe. Jede Zahl sagt, wie viele in den Feldern ringsum liegen. Grab, wo es sicher ist, und pflanz auf jeden Maulwurf eine Blume. Jedes Beet lässt sich allein durch Nachdenken lösen, raten musst du nie."
   }
  },
  "texts": {
@@ -93,6 +109,23 @@
   "'Fly again'": "'Noch einmal fliegen'",
   "'Out of time'": "'Die Zeit ist um'",
   "'Bump!'": "'Rums!'",
-  "'Take off'": "'Abheben'"
+  "'Take off'": "'Abheben'",
+  "'Swipe or use the arrow keys to turn'": "'Wischen oder Pfeiltasten zum Lenken'",
+  ">Undo<": ">Zurück<",
+  "'Undo'": "'Zurück'",
+  ">New deal<": ">Neues Blatt<",
+  "`Moves ${moves}`": "`Züge ${moves}`",
+  "[['Easy', 42], ['Medium', 34], ['Hard', 28]]": "[['Leicht', 42], ['Mittel', 34], ['Schwer', 28]]",
+  ">New<": ">Neu<",
+  "'Notes'": "'Notizen'",
+  "'Hint'": "'Tipp'",
+  "`Solved! ${time}`": "`Gelöst! ${time}`",
+  "[['Small', 9, 9, 10], ['Medium', 14, 10, 22], ['Large', 20, 12, 44]]": "[['Klein', 9, 9, 10], ['Mittel', 14, 10, 22], ['Groß', 20, 12, 44]]",
+  "'All moles found!'": "'Alle gefunden!'",
+  "'You woke a mole!'": "'Du hast einen Maulwurf geweckt!'",
+  "'Dig anywhere. Hold to plant a flower on a mole.'": "'Grab irgendwo. Halten pflanzt eine Blume auf einen Maulwurf.'",
+  "`Moles ${moles - flowers}`": "`Maulwürfe ${moles - flowers}`",
+  "'Flower'": "'Blume'",
+  "'Dig'": "'Graben'"
  }
 }

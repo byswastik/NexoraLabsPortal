@@ -35,6 +35,22 @@
   "paper-plane": {
    "what": "jeu d'avion en papier en 3D",
    "about": "Passe dans les anneaux avec ton avion en papier : chacun ajoute quelques secondes, et sans eux le temps s'épuise. Évite les rochers. Plus tu prends d'anneaux, plus tu voles vite."
+  },
+  "garden-snake": {
+   "what": "jeu du serpent",
+   "about": "Guide le serpent dans le jardin du doigt ou avec les flèches. Chaque pomme le rend plus long et plus rapide, et après chaque cinquième une pomme dorée reste là quelques secondes : elle en vaut cinq. Attention à la haie et à ta propre queue."
+  },
+  "solitaire": {
+   "what": "jeu de cartes Klondike",
+   "about": "Monte les quatre couleurs de l'as au roi et descends les cartes sur la table en alternant rouge et noir. Appuie sur une carte et elle va là où elle peut, ou fais-la glisser. Chaque donne a déjà été résolue une fois, tu peux donc toutes les gagner, et annuler autant que tu veux."
+  },
+  "sudoku": {
+   "what": "grille de chiffres, trois niveaux",
+   "about": "Remplis la grille pour que chaque ligne, colonne et carré ait les chiffres de 1 à 9 une seule fois. Chaque grille est nouvelle et a une seule solution. Prends des notes, annule, demande un indice et reviens plus tard : une grille commencée t’attend."
+  },
+  "mole-patch": {
+   "what": "démineur sans jamais deviner",
+   "about": "Des taupes dorment sous l'herbe. Chaque chiffre dit combien il y en a dans les cases autour. Creuse là où c'est sûr et plante une fleur sur chaque taupe. Chaque jardin se résout en réfléchissant, tu n'as jamais à deviner."
   }
  },
  "texts": {
@@ -93,6 +109,23 @@
   "'Fly again'": "'Revoler'",
   "'Out of time'": "'Temps écoulé'",
   "'Bump!'": "'Boum !'",
-  "'Take off'": "'Décoller'"
+  "'Take off'": "'Décoller'",
+  "'Swipe or use the arrow keys to turn'": "'Glisse le doigt ou prends les flèches pour tourner'",
+  ">Undo<": ">Annuler<",
+  "'Undo'": "'Annuler'",
+  ">New deal<": ">Nouvelle donne<",
+  "`Moves ${moves}`": "`Coups ${moves}`",
+  "[['Easy', 42], ['Medium', 34], ['Hard', 28]]": "[['Facile', 42], ['Moyen', 34], ['Difficile', 28]]",
+  ">New<": ">Nouveau<",
+  "'Notes'": "'Notes'",
+  "'Hint'": "'Indice'",
+  "`Solved! ${time}`": "`Résolu ! ${time}`",
+  "[['Small', 9, 9, 10], ['Medium', 14, 10, 22], ['Large', 20, 12, 44]]": "[['Petit', 9, 9, 10], ['Moyen', 14, 10, 22], ['Grand', 20, 12, 44]]",
+  "'All moles found!'": "'Toutes trouvées !'",
+  "'You woke a mole!'": "'Tu as réveillé une taupe !'",
+  "'Dig anywhere. Hold to plant a flower on a mole.'": "'Creuse où tu veux. Appui long : une fleur sur une taupe.'",
+  "`Moles ${moles - flowers}`": "`Taupes ${moles - flowers}`",
+  "'Flower'": "'Fleur'",
+  "'Dig'": "'Creuser'"
  }
 }

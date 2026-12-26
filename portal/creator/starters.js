@@ -1,5 +1,5 @@
 /**
- * Eight small finished games to begin from, for people who have an idea and an AI tool but no code yet.
+ * Twelve small finished games to begin from, for people who have an idea and an AI tool but no code yet.
  * Each opens on the usual game page; "Remix" takes its code along, and what comes back is the player's
  * own game. The games stand in public/starters/ as text, so the site never runs one outside the frame.
  */
@@ -17,7 +17,11 @@ export const STARTERS = [
   { id: 'marble-tray', title: 'Marble Tray', kind: 'kind_tilt' },
   { id: 'four-in-line', title: 'Four in Line', kind: 'kind_link' },
   { id: 'puck-duel', title: 'Puck Duel', kind: 'kind_live' },
-  { id: 'paper-plane', title: 'Paper Plane', kind: 'kind_3d' }
+  { id: 'paper-plane', title: 'Paper Plane', kind: 'kind_3d' },
+  { id: 'solitaire', title: 'Solitaire', kind: 'kind_solo' },
+  { id: 'sudoku', title: 'Sudoku', kind: 'kind_numbers' },
+  { id: 'mole-patch', title: 'Mole Patch', kind: 'kind_dig' },
+  { id: 'garden-snake', title: 'Garden Snake', kind: 'kind_grow' }
 ];
 const PATH = 'starter-';
 /** Where one of them stands: a page of its own that search engines may show. /cartridge/starter-<id> still opens it too. */

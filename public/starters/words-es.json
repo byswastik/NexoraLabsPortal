@@ -35,6 +35,22 @@
   "paper-plane": {
    "what": "juego 3D de avión de papel",
    "about": "Pasa con tu avión de papel por los aros: cada uno suma unos segundos, y sin ellos se te acaba el tiempo. Esquiva las rocas. Cuantos más aros cojas, más rápido vuelas."
+  },
+  "garden-snake": {
+   "what": "juego de la serpiente",
+   "about": "Guía a la serpiente por el jardín deslizando el dedo o con las flechas. Cada manzana la hace más larga y más rápida, y tras cada quinta aparece una dorada durante unos segundos, que vale cinco. Cuidado con el seto y con tu propia cola."
+  },
+  "solitaire": {
+   "what": "solitario Klondike de cartas",
+   "about": "Sube los cuatro palos del as al rey y baja cartas en la mesa alternando rojo y negro. Pulsa una carta y va adonde encaja, o arrástrala. Cada reparto se ha resuelto ya una vez, así que todos se pueden ganar, y puedes deshacer cuanto quieras."
+  },
+  "sudoku": {
+   "what": "puzle de números, tres niveles",
+   "about": "Rellena el tablero para que cada fila, columna y caja tenga los números del 1 al 9 una sola vez. Cada puzle es nuevo y tiene una única solución. Toma notas, deshaz, pide una pista y vuelve luego: un puzle sin terminar te espera."
+  },
+  "mole-patch": {
+   "what": "buscaminas sin adivinar",
+   "about": "Los topos duermen bajo la hierba. Cada número dice cuántos hay en las casillas de alrededor. Cava donde es seguro y planta una flor sobre cada topo. Todos los jardines se resuelven solo pensando, nunca tienes que adivinar."
   }
  },
  "texts": {
@@ -93,6 +109,23 @@
   "'Fly again'": "'Volar otra vez'",
   "'Out of time'": "'Se acabó el tiempo'",
   "'Bump!'": "'¡Choque!'",
-  "'Take off'": "'Despegar'"
+  "'Take off'": "'Despegar'",
+  "'Swipe or use the arrow keys to turn'": "'Desliza el dedo o usa las flechas para girar'",
+  ">Undo<": ">Deshacer<",
+  "'Undo'": "'Deshacer'",
+  ">New deal<": ">Nuevo reparto<",
+  "`Moves ${moves}`": "`Movimientos ${moves}`",
+  "[['Easy', 42], ['Medium', 34], ['Hard', 28]]": "[['Fácil', 42], ['Medio', 34], ['Difícil', 28]]",
+  ">New<": ">Nuevo<",
+  "'Notes'": "'Notas'",
+  "'Hint'": "'Pista'",
+  "`Solved! ${time}`": "`¡Resuelto! ${time}`",
+  "[['Small', 9, 9, 10], ['Medium', 14, 10, 22], ['Large', 20, 12, 44]]": "[['Pequeño', 9, 9, 10], ['Mediano', 14, 10, 22], ['Grande', 20, 12, 44]]",
+  "'All moles found!'": "'¡Todos los topos!'",
+  "'You woke a mole!'": "'¡Has despertado a un topo!'",
+  "'Dig anywhere. Hold to plant a flower on a mole.'": "'Cava donde quieras. Mantén pulsado para plantar una flor sobre un topo.'",
+  "`Moles ${moles - flowers}`": "`Topos ${moles - flowers}`",
+  "'Flower'": "'Flor'",
+  "'Dig'": "'Cavar'"
  }
 }

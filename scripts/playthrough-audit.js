@@ -2684,9 +2684,9 @@ async function run() {
       await p2.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
       await comeTo(p2.locator('.starters'));
       await p2.waitForTimeout(700);
-      expect((await p2.locator('.starter-card').count()) === 8, 'the home page does not show eight starters');
+      expect((await p2.locator('.starter-card').count()) === 12, 'the home page does not show twelve starters');
       await shot(p2, 'starters');
-      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['cave-bat', 1]]) {
+      for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['solitaire', 0], ['sudoku', 0], ['mole-patch', 1], ['garden-snake', 0], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);
@@ -2708,6 +2708,23 @@ async function run() {
           await p2.waitForTimeout(1200);
           await shot(p2, 'mini-brick-pop-ar');
           await p2.evaluate(() => localStorage.setItem('nexora_locale', 'en')); // the language stays otherwise
+        }
+        if (id === 'sudoku') {
+          const pad = p2.frameLocator('#nexora-cartridge-frame').locator('#pad button');
+          expect(await pad.count() === 12 && await pad.last().isVisible(), 'the numbers of the sudoku cannot be reached');
+          await pad.last().click(); // a hint fills one square
+          await p2.setViewportSize({ width: 390, height: 844 });
+          await p2.waitForTimeout(500);
+          await shot(p2, 'starter-sudoku-phone');
+          await p2.setViewportSize({ width: 1440, height: 900 });
+        }
+        if (id === 'solitaire') {
+          await p2.keyboard.press('Space'); // the stock turns a card
+          await p2.frameLocator('#nexora-cartridge-frame').getByText('Moves 1').waitFor({ timeout: 5000 });
+          await p2.setViewportSize({ width: 390, height: 844 });
+          await p2.waitForTimeout(500);
+          await shot(p2, 'starter-solitaire-phone');
+          await p2.setViewportSize({ width: 1440, height: 900 });
         }
         if (id === 'paper-plane') { // in the air as well: its card shows the flight
           await p2.keyboard.press('Enter');

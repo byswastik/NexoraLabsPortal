@@ -35,6 +35,22 @@
   "paper-plane": {
    "what": "3D kağıt uçak oyunu",
    "about": "Kağıt uçağını halkalardan geçir: her biri birkaç saniye ekler, onlar olmadan süren biter. Kayalardan kaç. Ne kadar çok halka alırsan o kadar hızlı uçarsın."
+  },
+  "garden-snake": {
+   "what": "yılan oyunu",
+   "about": "Yılanı parmağını kaydırarak ya da ok tuşlarıyla bahçede gezdir. Her elma onu uzatır ve hızlandırır, her beşinciden sonra birkaç saniyeliğine beş sayılan altın bir elma çıkar. Çite ve kendi kuyruğuna dikkat et."
+  },
+  "solitaire": {
+   "what": "Klondike kart oyunu",
+   "about": "Dört rengi astan papaza kadar topla, masada kartları kırmızı ve siyah sırayla diz. Bir karta bas, uyduğu yere gitsin ya da sürükle. Buradaki her el bir kez çözüldü, yani hepsi kazanılabilir ve istediğin kadar geri alabilirsin."
+  },
+  "sudoku": {
+   "what": "üç seviyeli sayı bulmacası",
+   "about": "Tahtayı her satırda, sütunda ve kutuda 1 ile 9 arası sayılar birer kez olacak şekilde doldur. Her bulmaca yenidir ve tek bir çözümü vardır. Not al, geri al, ipucu iste ve sonra dön: yarım kalan bulmaca seni bekler."
+  },
+  "mole-patch": {
+   "what": "tahmin gerektirmeyen mayın tarlası",
+   "about": "Çimenin altında köstebekler uyuyor. Her sayı çevresindeki karelerde kaç tane olduğunu söyler. Güvenli yeri kaz, her köstebeğin üstüne bir çiçek dik. Her bahçe yalnızca düşünerek çözülür, hiç tahmin etmen gerekmez."
   }
  },
  "texts": {
@@ -93,6 +109,23 @@
   "'Fly again'": "'Yeniden uç'",
   "'Out of time'": "'Süre doldu'",
   "'Bump!'": "'Çarptın!'",
-  "'Take off'": "'Havalan'"
+  "'Take off'": "'Havalan'",
+  "'Swipe or use the arrow keys to turn'": "'Dönmek için kaydır ya da ok tuşlarını kullan'",
+  ">Undo<": ">Geri al<",
+  "'Undo'": "'Geri al'",
+  ">New deal<": ">Yeni el<",
+  "`Moves ${moves}`": "`Hamle ${moves}`",
+  "[['Easy', 42], ['Medium', 34], ['Hard', 28]]": "[['Kolay', 42], ['Orta', 34], ['Zor', 28]]",
+  ">New<": ">Yeni<",
+  "'Notes'": "'Notlar'",
+  "'Hint'": "'İpucu'",
+  "`Solved! ${time}`": "`Çözüldü! ${time}`",
+  "[['Small', 9, 9, 10], ['Medium', 14, 10, 22], ['Large', 20, 12, 44]]": "[['Küçük', 9, 9, 10], ['Orta', 14, 10, 22], ['Büyük', 20, 12, 44]]",
+  "'All moles found!'": "'Hepsi bulundu!'",
+  "'You woke a mole!'": "'Bir köstebeği uyandırdın!'",
+  "'Dig anywhere. Hold to plant a flower on a mole.'": "'İstediğin yeri kaz. Basılı tut: köstebeğin üstüne çiçek.'",
+  "`Moles ${moles - flowers}`": "`Köstebek ${moles - flowers}`",
+  "'Flower'": "'Çiçek'",
+  "'Dig'": "'Kaz'"
  }
 }

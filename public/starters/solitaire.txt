@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Solitaire</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #14603f; color: #fff; font: 700 16px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; }
+  button { min-width: 84px; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #0d4a30; color: #fff; font: inherit; cursor: pointer; }
+  .won { background: #ffd24a; color: #1c2733; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<header><button id="undo">Undo</button><span id="say" aria-live="polite"></span><button id="deal">New deal</button></header>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  turn: 1, // cards from the stock at once: 1, or 3 for the hard way
+  cardHome: 10, // points for a card that reaches its suit's pile
+  winBonus: 1500, // 4 less with every move
+  back: '#2c5bb8',
+  red: '#d42a3c',
+  black: '#1d2433'
+};
+// Of the deals from 1 to 240 all but these have been solved once, with one card at a time.
+const LEAVE_OUT = [8, 12, 16, 18, 27, 31, 57, 63, 68, 79, 81, 83, 90, 100, 113, 120, 121, 124, 128, 135, 137, 139, 140, 141, 168, 170, 186, 188, 192, 200, 205, 219, 230];
+
+// ---------- The cards ----------
+const SUITS = ['M12 21C5 15 2 11 2 7.5A5 5 0 0 1 12 5A5 5 0 0 1 22 7.5C22 11 19 15 12 21Z', 'M12 1L21 12L12 23L3 12Z',
+  'M12 2C17 8 22 11 22 15A5 5 0 0 1 13 18L15 22H9L11 18A5 5 0 0 1 2 15C2 11 7 8 12 2Z',
+  'M12 2A5 5 0 0 1 16 9A5 5 0 1 1 13 17L15 22H9L11 17A5 5 0 1 1 8 9A5 5 0 0 1 12 2Z'].map((d) => new Path2D(d));
+const RANKS = 'A 2 3 4 5 6 7 8 9 10 J Q K'.split(' ');
+const cards = Array.from({ length: 52 }, (_, id) => ({ id, suit: Math.floor(id / 13), rank: id % 13, x: 0, y: 0 }));
+const isRed = (card) => card.suit < 2;
+const STOCK = 0, WASTE = 1, HOME = 2, TABLE = 6; // 13 piles: the stock, the turned cards, four suits, seven columns
+let piles, past, moves, points, won, held = null, cursor = 6, showCursor = false;
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, cw = 0, ch = 0, left = 0;
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  cw = Math.min(112, (W - 8) / 7.6, (H - 66) / 4.8);
+  ch = cw * (H > W ? 1.6 : 1.4);
+  left = (W - cw * 7.6) / 2;
+}
+
+function newDeal() {
+  let deal = 8;
+  while (LEAVE_OUT.includes(deal)) deal = 1 + Math.floor(Math.random() * 240);
+  let n = deal * 7919; // the same number always gives the same deal
+  const random = () => (n = (n * 1103515245 + 12345) % 2147483648) / 2147483648;
+  const pack = [...cards];
+  for (let i = 51; i > 0; i -= 1) {
+    const j = Math.floor(random() * (i + 1));
+    [pack[i], pack[j]] = [pack[j], pack[i]];
+  }
+  piles = Array.from({ length: 13 }, () => []);
+  for (const card of cards) card.up = false;
+  for (let p = TABLE; p < 13; p += 1) {
+    for (let i = TABLE; i <= p; i += 1) piles[p].push(pack.pop());
+    end(p).up = true;
+  }
+  piles[STOCK] = pack;
+  past = [];
+  moves = points = 0;
+  won = false;
+  find('deal').className = '';
+}
+const end = (p) => piles[p][piles[p].length - 1];
+
+// ---------- The rules ----------
+function fits(card, many, p) {
+  const on = end(p);
+  if (p >= TABLE) return on ? on.rank === card.rank + 1 && isRed(on) !== isRed(card) : card.rank === 12;
+  return many === 1 && card.suit === p - HOME && card.rank === piles[p].length;
+}
+function remember() {
+  past.push(piles.map((p) => p.map(({ id, up }) => [id, up])));
+  moves += 1;
+}
+function move(from, at, to) {
+  remember();
+  piles[to].push(...piles[from].splice(at));
+  if (from >= TABLE && end(from)) end(from).up = true;
+  beep(to < TABLE ? 520 + end(to).rank * 40 : 300, to < TABLE ? 800 + end(to).rank * 60 : 220, 0.09);
+  count();
+}
+function turnStock() {
+  if (won || !(piles[STOCK].length + piles[WASTE].length)) return;
+  remember();
+  if (piles[STOCK].length) {
+    for (const c of piles[STOCK].splice(-SETTINGS.turn).reverse()) piles[WASTE].push(Object.assign(c, { up: true }));
+    beep(420, 340, 0.06);
+  } else {
+    piles[STOCK] = piles[WASTE].reverse();
+    piles[WASTE] = [];
+    for (const c of piles[STOCK]) c.up = false;
+    beep(200, 420, 0.18);
+  }
+}
+function undo() {
+  const back = past.pop();
+  if (!back || won) return;
+  piles = back.map((p) => p.map(([id, up]) => Object.assign(cards[id], { up })));
+  moves += 1;
+  beep(260, 200, 0.08);
+}
+const targets = (from, at) => [...piles.keys()].filter((p) => p !== from && fits(piles[from][at], piles[from].length - at, p));
+/** A press sends a card home, or else onto another card, or else to an empty column. */
+function send(from, at) {
+  const good = from < HOME || from >= TABLE ? targets(from, at) : [];
+  const to = good.find((p) => p < TABLE) || good.find(end) || (at || from === WASTE) && good[0];
+  if (to) move(from, at, to); else beep(160, 120, 0.08);
+}
+function pressPile(p) {
+  const at = p < TABLE ? piles[p].length - 1 : piles[p].findIndex((c) => c.up && targets(p, piles[p].indexOf(c)).length);
+  if (p === STOCK) turnStock(); else if (at >= 0) send(p, at);
+}
+function count() {
+  const home = piles.slice(HOME, TABLE).flat().length;
+  if (home === 52) {
+    won = true;
+    for (const card of cards) { card.vx = (Math.random() - 0.5) * 700; card.vy = -card.rank * 80; }
+    [523, 659, 784, 1047].forEach((f, i) => setTimeout(beep, i * 130, f, f, 0.3));
+    find('deal').className = 'won';
+  }
+  const now = home * SETTINGS.cardHome + (won ? Math.max(0, SETTINGS.winBonus - moves * 4) : 0);
+  if (now > points) window.NexoraCartridge?.reportScore(points = now);
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- Where everything lies ----------
+const pileX = (p) => left + (p >= TABLE ? p - TABLE : p < HOME ? p : p + 1) * cw * 1.1;
+const pileY = (p) => (p >= TABLE ? 58 + ch * 1.18 : 54);
+/** Long columns lie closer together, so that they always fit on the screen. */
+function spot(p, i) {
+  if (p < TABLE) return { x: pileX(p) + (p === WASTE ? Math.max(0, i - Math.max(0, piles[p].length - 3)) * cw * 0.25 : 0), y: pileY(p) - i * 0.1 };
+  const hidden = piles[p].filter((c) => !c.up).length, down = (n) => ch * (Math.min(n, hidden) * Math.min(0.12, 0.4 / hidden) + Math.max(0, n - hidden) * 0.29);
+  return { x: pileX(p), y: pileY(p) + down(i) * Math.min(1, (H - 8 - pileY(p) - ch) / down(piles[p].length)) };
+}
+function under(x, y) {
+  for (let p = 0; p < 13; p += 1) for (let i = Math.max(0, piles[p].length - 1); i >= 0; i -= 1) {
+    const at = spot(p, i);
+    if (x > at.x && x < at.x + cw && y > at.y && y < at.y + ch) return { p, i };
+  }
+}
+
+// ---------- Fingers and keys ----------
+canvas.addEventListener('pointerdown', (e) => {
+  const hit = under(e.clientX, e.clientY);
+  showCursor = false;
+  if (!hit || won) return;
+  if (hit.p === STOCK) return turnStock();
+  if (!piles[hit.p][hit.i]?.up) return;
+  held = { ...hit, x: e.clientX, y: e.clientY, dx: 0, dy: 0, dragged: false };
+  canvas.setPointerCapture(e.pointerId);
+});
+canvas.addEventListener('pointermove', (e) => {
+  if (!held) return;
+  held.dx = e.clientX - held.x;
+  held.dy = e.clientY - held.y;
+  if (Math.hypot(held.dx, held.dy) > 7) held.dragged = true;
+});
+canvas.addEventListener('pointerup', () => {
+  if (!held) return;
+  const { p: from, i, dragged } = held, card = piles[from][i];
+  held = null;
+  if (!dragged) return send(from, i);
+  const far = (p) => { const s = spot(p, piles[p].length - 1); return Math.hypot(card.x - s.x, card.y - s.y); };
+  const to = targets(from, i).sort((a, b) => far(a) - far(b))[0];
+  if (to && far(to) < cw * 1.1) move(from, i, to);
+});
+find('undo').onclick = undo;
+find('deal').onclick = newDeal;
+addEventListener('keydown', (e) => {
+  if (e.target !== document.body && !/^Arrow/.test(e.code)) return;
+  const go = { ArrowLeft: 12, ArrowRight: 1, ArrowUp: 7, ArrowDown: 6 }[e.code];
+  if (go) cursor = (cursor + go) % 13;
+  else if (e.code === 'Enter') pressPile(cursor);
+  else if (e.code === 'Space') turnStock();
+  else if (e.code === 'KeyU') undo();
+  else return;
+  document.activeElement.blur();
+  showCursor = true;
+  e.preventDefault();
+});
+
+// ---------- Drawing ----------
+function box(x, y, w, h, r, fill, line) {
+  g.beginPath();
+  g.moveTo(x + r, y);
+  g.arcTo(x + w, y, x + w, y + h, r);
+  g.arcTo(x + w, y + h, x, y + h, r);
+  g.arcTo(x, y + h, x, y, r);
+  g.arcTo(x, y, x + w, y, r);
+  if (fill) { g.fillStyle = fill; g.fill(); }
+  if (line) { g.strokeStyle = line; g.stroke(); }
+}
+function suit(s, x, y, size, color) {
+  g.save();
+  g.translate(x - size / 2, y - size / 2);
+  g.scale(size / 24, size / 24);
+  g.fillStyle = color;
+  g.fill(SUITS[s]);
+  g.restore();
+}
+function drawCard(card) {
+  const { x, y } = card, r = cw * 0.09, color = isRed(card) ? SETTINGS.red : SETTINGS.black;
+  box(x, y + 2, cw, ch, r, '#0003');
+  box(x, y, cw, ch, r, '#fff', '#0003');
+  if (!card.up) {
+    box(x + cw * 0.06, y + cw * 0.06, cw * 0.88, ch - cw * 0.12, r * 0.7, SETTINGS.back);
+    suit(1, x + cw / 2, y + ch / 2, cw * 0.6, '#fff3');
+    return;
+  }
+  g.fillStyle = color;
+  g.font = `800 ${cw * 0.36}px system-ui, sans-serif`;
+  g.textAlign = 'left';
+  g.textBaseline = 'middle';
+  g.fillText(RANKS[card.rank], x + cw * 0.08, y + ch * 0.155);
+  suit(card.suit, x + cw * 0.79, y + ch * 0.145, cw * 0.26, color);
+  suit(card.suit, x + cw / 2, y + ch * 0.62, cw * (card.rank ? 0.48 : 0.66), color);
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.lineWidth = 1;
+  for (let p = 0; p < 13; p += 1) {
+    box(pileX(p), pileY(p), cw, ch, cw * 0.09, '#0002', '#ffffff30');
+    if (p >= HOME && p < TABLE) suit(p - HOME, pileX(p) + cw / 2, pileY(p) + ch / 2, cw * 0.45, '#ffffff22');
+  }
+  piles.flat().sort((a, b) => a.z - b.z).forEach(drawCard); // what is still moving lies on top
+  if (showCursor) {
+    const s = spot(cursor, Math.max(0, piles[cursor].length - 1));
+    g.lineWidth = 4;
+    box(s.x - 3, s.y - 3, cw + 6, ch + 6, cw * 0.12, '', '#ffd24a');
+  }
+}
+
+let last = 0, handOff = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  piles.forEach((pile, p) => pile.forEach((card, i) => {
+    if (won) { // every card hops off the table
+      card.vy = card.y > H - ch && card.vy > 0 ? card.vy * -0.8 : card.vy + 1500 * dt;
+      card.x += card.vx * dt;
+      card.y += card.vy * dt;
+      return;
+    }
+    const to = spot(p, i), mine = held && held.dragged && held.p === p && i >= held.i;
+    if (mine) { to.x += held.dx; to.y += held.dy; }
+    const k = mine ? 1 : 1 - Math.exp(-dt * 18), far = Math.hypot(to.x - card.x, to.y - card.y);
+    card.x += (to.x - card.x) * k;
+    card.y += (to.y - card.y) * k;
+    card.z = i + (mine || far > 3 ? 100 : 0);
+  }));
+  // Nothing hidden any more: the rest goes home by itself
+  if (!won && !held && moves && !piles[STOCK].length && piles[WASTE].length < 2 && piles.slice(TABLE).every((p) => p.every((c) => c.up)) && now - handOff > 90) {
+    handOff = now;
+    const from = [WASTE, 6, 7, 8, 9, 10, 11, 12].find((p) => end(p) && fits(end(p), 1, HOME + end(p).suit));
+    if (from) send(from, piles[from].length - 1);
+  }
+  find('say').textContent = won ? 'You win!' : `Moves ${moves}`;
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+newDeal();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

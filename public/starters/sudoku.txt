@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sudoku</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #28324a; color: #fff; font: 700 16px system-ui, sans-serif; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+  header { position: relative; display: flex; justify-content: space-between; align-items: center; padding: 6px 8px; }
+  button { min-width: 0; min-height: 40px; padding: 0 14px; border: 0; border-radius: 10px; background: #3d4a69; color: #fff; font: inherit; cursor: pointer; }
+  button.on { background: #ffd24a; color: #1c2733; }
+  button:disabled { opacity: 0.3; }
+  #pad { position: absolute; display: grid; gap: 6px; }
+  #pad button { padding: 0; font-size: 24px; }
+  #pad .word { font-size: 14px; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<header><button id="level"></button><span id="say" aria-live="polite"></span><button id="new">New</button></header>
+<div id="pad"></div>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  levels: [['Easy', 42], ['Medium', 34], ['Hard', 28]], // name, and how many numbers stand there from the start
+  points: 1000, // for the first level, twice as many for the second and so on; one less for every second
+  lostPerMistake: 50,
+  lostPerHint: 100
+};
+const COLORS = { paper: '#ffffff', cross: '#eaf0fb', chosen: '#ffe08a', same: '#cddcfb', wrong: '#ffd0d0', given: '#1d2740', mine: '#2a62d8', bad: '#d42a3c', thin: '#c3cce0', thick: '#1d2740' };
+
+const find = (id) => document.getElementById(id), canvas = find('game'), g = canvas.getContext('2d');
+let W = 0, H = 0, size = 0, left = 0, top0 = 54;
+let level = 0, answer, given, mine, notes, chosen = 40, noting = false, seconds, mistakes, hints, done, glow, past;
+
+// ---------- A new puzzle ----------
+const shuffle = (list) => {
+  for (let i = list.length - 1; i > 0; i -= 1) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [list[i], list[j]] = [list[j], list[i]];
+  }
+  return list;
+};
+const NINE = [0, 1, 2, 3, 4, 5, 6, 7, 8];
+const row = (i) => Math.floor(i / 9), col = (i) => i % 9, box = (i) => Math.floor(row(i) / 3) * 3 + Math.floor(col(i) / 3);
+/** The 20 squares that may not have the same number as this one */
+const PEERS = Array.from({ length: 81 }, (_, i) => Array.from({ length: 81 }, (_, j) => j).filter((j) => j !== i && (row(i) === row(j) || col(i) === col(j) || box(i) === box(j))));
+
+/** How many ways are there to fill it in? It stops at two, because then the puzzle is no good. */
+function ways(board) {
+  let best = -1, few = null;
+  for (let i = 0; i < 81; i += 1) {
+    if (board[i]) continue;
+    const can = NINE.map((n) => n + 1).filter((n) => !PEERS[i].some((j) => board[j] === n));
+    if (!few || can.length < few.length) { best = i; few = can; }
+    if (few.length < 2) break;
+  }
+  if (!few) return 1;
+  let sum = 0;
+  for (const n of few) {
+    board[best] = n;
+    sum += ways(board);
+    board[best] = 0;
+    if (sum > 1) break;
+  }
+  return sum;
+}
+function newPuzzle() {
+  // A full board: one that is right, with its numbers, rows and columns mixed
+  const lines = () => shuffle([0, 1, 2]).flatMap((b) => shuffle([0, 1, 2]).map((n) => b * 3 + n));
+  const digits = shuffle(NINE.map((n) => n + 1)), down = lines(), across = lines();
+  answer = down.flatMap((r) => across.map((c) => digits[(r * 3 + Math.floor(r / 3) + c) % 9]));
+  // Numbers go in pairs, as long as only one answer is left
+  given = [...answer];
+  for (const i of shuffle(Array.from({ length: 41 }, (_, n) => n))) {
+    if (given.filter(Boolean).length <= SETTINGS.levels[level][1]) break;
+    const pair = [i, 80 - i], were = pair.map((j) => given[j]);
+    pair.forEach((j) => { given[j] = 0; });
+    if (ways([...given]) > 1) pair.forEach((j, n) => { given[j] = were[n]; });
+  }
+  mine = [...given];
+  notes = given.map(() => []);
+  past = [];
+  glow = given.map(() => 0);
+  seconds = mistakes = hints = 0;
+  done = false;
+}
+/** A puzzle that is not finished waits for its player. */
+function keep() {
+  try { localStorage.setItem('sudoku', done ? '' : JSON.stringify([level, answer, given, mine, notes, seconds, mistakes, hints])); } catch (e) { /* no storage */ }
+}
+function goOn() {
+  try { [level, answer, given, mine, notes, seconds, mistakes, hints] = JSON.parse(localStorage.getItem('sudoku')); } catch (e) { /* nothing kept */ }
+}
+
+// ---------- Playing ----------
+function put(n) {
+  if (done || given[chosen] || !n) return;
+  past.push([chosen, mine[chosen], notes[chosen]]);
+  if (noting && !mine[chosen]) {
+    notes[chosen] = notes[chosen].includes(n) ? notes[chosen].filter((x) => x !== n) : [...notes[chosen], n];
+    return beep(500, 560, 0.05);
+  }
+  mine[chosen] = mine[chosen] === n ? 0 : n;
+  if (!mine[chosen]) return beep(300, 220, 0.08);
+  if (n !== answer[chosen]) { mistakes += 1; return beep(200, 120, 0.2); }
+  right();
+}
+function right() {
+  for (const j of PEERS[chosen]) notes[j] = notes[j].filter((x) => x !== mine[chosen]);
+  beep(440, 660, 0.1);
+  // A row, a column or a box is full: it lights up
+  for (const part of [row, col, box]) {
+    const all = mine.map((_, i) => i).filter((i) => part(i) === part(chosen));
+    if (all.every((i) => mine[i] === answer[i])) {
+      all.forEach((i) => { glow[i] = 1 + Math.abs(i - chosen) * 0.02; });
+      setTimeout(beep, 90, 660, 990, 0.18);
+    }
+  }
+  if (mine.some((n, i) => n !== answer[i])) return;
+  done = true;
+  glow = glow.map((_, i) => 1 + (row(i) + col(i)) * 0.12);
+  [523, 659, 784, 1047].forEach((f, n) => setTimeout(beep, n * 130, f, f, 0.3));
+  const most = SETTINGS.points * (level + 1), lost = Math.floor(seconds) + mistakes * SETTINGS.lostPerMistake + hints * SETTINGS.lostPerHint;
+  window.NexoraCartridge?.reportScore(Math.max(most / 10, most - lost));
+}
+function erase() {
+  if (done || given[chosen]) return;
+  past.push([chosen, mine[chosen], notes[chosen]]);
+  mine[chosen] = 0;
+  notes[chosen] = [];
+}
+function undo() {
+  const back = !done && past.pop();
+  if (back) [chosen, mine[back[0]], notes[back[0]]] = back;
+}
+function hint() {
+  if (done) return;
+  if (mine[chosen] === answer[chosen]) chosen = mine.findIndex((n, i) => n !== answer[i]);
+  hints += 1;
+  mine[chosen] = answer[chosen];
+  given[chosen] = answer[chosen];
+  right();
+}
+
+// ---------- Sound ----------
+let audio = null;
+function beep(from, to, length) {
+  audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = 'triangle';
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+
+// ---------- Fingers and keys ----------
+const button = (words, press, name = '') => {
+  const b = document.createElement('button');
+  b.textContent = words;
+  b.className = name;
+  b.onclick = press;
+  find('pad').append(b);
+  return b;
+};
+const digits = NINE.map((n) => button(n + 1, () => put(n + 1)));
+const pencil = button('Notes', () => { noting = !noting; }, 'word');
+button('Undo', undo, 'word');
+button('Hint', hint, 'word');
+find('level').onclick = () => { level = (level + 1) % SETTINGS.levels.length; newPuzzle(); };
+find('new').onclick = newPuzzle;
+canvas.addEventListener('pointerdown', (e) => {
+  const c = Math.floor((e.clientX - left) / size), r = Math.floor((e.clientY - top0) / size);
+  if (c >= 0 && r >= 0 && c < 9 && r < 9) chosen = r * 9 + c;
+});
+addEventListener('keydown', (e) => {
+  const step = { ArrowLeft: 80, ArrowRight: 1, ArrowUp: 72, ArrowDown: 9 }[e.code];
+  if (step) chosen = (chosen + step) % 81;
+  else if (/^[1-9]$/.test(e.key)) put(Number(e.key));
+  else if (e.code === 'Backspace' || e.code === 'Delete') erase();
+  else if (e.code === 'KeyN') noting = !noting;
+  else if (e.code === 'KeyU') undo();
+  else return;
+  e.preventDefault();
+});
+
+// ---------- Drawing ----------
+/** The numbers to press are under the board, or beside it on a wide screen. */
+function resize() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1), wide = innerWidth > innerHeight, pad = find('pad').style;
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+  size = Math.floor(Math.min(wide ? W - 230 : W - 12, H - (wide ? 66 : 176), 700) / 9);
+  left = (W - size * 9 - (wide ? 214 : 0)) / 2;
+  top0 = 54 + (H - size * 9 - (wide ? 60 : 170)) / 2;
+  pad.gridTemplateColumns = `repeat(${wide ? 3 : 6}, 1fr)`;
+  pad.gridAutoRows = `${wide ? Math.min(64, (size * 9 - 18) / 4) : 48}px`;
+  pad.width = `${wide ? 200 : size * 9}px`;
+  pad.left = `${wide ? left + size * 9 + 14 : left}px`;
+  pad.top = `${wide ? top0 : top0 + size * 9 + 10}px`;
+}
+function draw() {
+  g.clearRect(0, 0, W, H);
+  g.textAlign = 'center';
+  g.textBaseline = 'middle';
+  const n = mine[chosen];
+  for (let i = 0; i < 81; i += 1) {
+    const x = left + col(i) * size, y = top0 + row(i) * size, wrong = mine[i] && mine[i] !== answer[i];
+    g.fillStyle = i === chosen && !done ? COLORS.chosen : wrong ? COLORS.wrong : n && mine[i] === n && !done ? COLORS.same : PEERS[chosen].includes(i) && !done ? COLORS.cross : COLORS.paper;
+    g.fillRect(x, y, size, size);
+    if (glow[i] > 0 && glow[i] <= 1) {
+      g.fillStyle = `rgba(255, 210, 74, ${glow[i]})`;
+      g.fillRect(x, y, size, size);
+    }
+    if (mine[i]) {
+      g.fillStyle = given[i] ? COLORS.given : wrong ? COLORS.bad : COLORS.mine;
+      g.font = `${given[i] ? 700 : 600} ${size * 0.62}px system-ui, sans-serif`;
+      g.fillText(mine[i], x + size / 2, y + size * 0.54);
+    } else {
+      g.fillStyle = '#5b6785';
+      g.font = `600 ${size * 0.27}px system-ui, sans-serif`;
+      for (const k of notes[i]) g.fillText(k, x + size * (0.2 + ((k - 1) % 3) * 0.3), y + size * (0.21 + Math.floor((k - 1) / 3) * 0.3));
+    }
+  }
+  for (const heavy of [false, true]) {
+    g.strokeStyle = heavy ? COLORS.thick : COLORS.thin;
+    g.lineWidth = heavy ? 3 : 1;
+    g.beginPath();
+    for (let k = 0; k < 10; k += 1) {
+      if ((k % 3 === 0) !== heavy) continue;
+      g.moveTo(left + k * size, top0);
+      g.lineTo(left + k * size, top0 + size * 9);
+      g.moveTo(left, top0 + k * size);
+      g.lineTo(left + size * 9, top0 + k * size);
+    }
+    g.stroke();
+  }
+}
+
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
+  last = now;
+  if (!done) seconds += dt;
+  glow = glow.map((v) => Math.max(0, v - dt * 1.6));
+  const time = `${Math.floor(seconds / 60)}:${String(Math.floor(seconds % 60)).padStart(2, '0')}`;
+  find('say').textContent = done ? `Solved! ${time}` : mistakes ? `${time}  ✗ ${mistakes}` : time;
+  find('level').textContent = SETTINGS.levels[level][0];
+  pencil.className = noting ? 'word on' : 'word';
+  digits.forEach((b, k) => { b.disabled = mine.filter((v, i) => v === k + 1 && v === answer[i]).length === 9; }); // all nine are there
+  draw();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+newPuzzle();
+goOn();
+setInterval(keep, 2000);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
