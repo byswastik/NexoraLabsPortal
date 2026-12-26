@@ -10,7 +10,7 @@ import crypto from 'crypto';
 import { fileURLToPath } from 'url';
 import { minifyGamesUnlessReadable } from './minify-games.js';
 import { GAMES_DATABASE, GAME_TAGS } from '../portal/metadata/games-db.js';
-import { CATEGORY_IDS, listingOf, listingSchema } from '../portal/metadata/listing.js';
+import { CATEGORY_IDS, listingOf, listingSchema, smallListing } from '../portal/metadata/listing.js';
 import { isLiveGame } from '../portal/components/liveGames.js';
 import { SITE_CONFIG } from '../site.config.js';
 import { gameShots, generateGameSchema, linkPicture, normalizeCanonical } from '../portal/metadata/seo-manager.js';
@@ -1046,9 +1046,9 @@ async function generatePreRenderedRoutes() {
     const words = JSON.parse(fs.readFileSync(path.join(rootDir, `public/starters/words-${loc}.json`), 'utf8'));
     const miniDir = path.join(distDir, loc === 'en' ? '' : loc, 'mini');
     fs.mkdirSync(miniDir, { recursive: true });
-    writePage(miniDir, replaceAppMount(applyMetaReplacements(template, {
+    writePage(miniDir, replaceAppMount(injectDynamicSchema(applyMetaReplacements(template, {
       title: i18n.t('pages.mini_seo', { count: STARTERS.length }), desc: i18n.t('pages.mini_text'), canonical: `${domain}${base}/mini`, image: `${domain}/og/mini.jpg`, pageChunk: 'Mini'
-    }, loc), wrapInPortalShell(await new MiniView(null, null, { still: true }).render(), `${base}/mini`, loc)));
+    }, loc), listingSchema(smallListing(), loc)), wrapInPortalShell(await new MiniView(null, null, { still: true }).render(), `${base}/mini`, loc)));
     for (const { id } of STARTERS) {
       const w = wordsOf(words, id);
       const html = replaceAppMount(injectDynamicSchema(applyMetaReplacements(template, {

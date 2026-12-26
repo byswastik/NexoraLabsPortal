@@ -1,6 +1,7 @@
 /**
  * `/mini`: all the small games on one page, sorted by what one feels like, with the puzzles of the day on top.
  */
+import { listingSchema, smallListing } from '../metadata/listing.js';
 import { updatePageSEO } from '../metadata/seo-manager.js';
 import { escapeHtml } from '../utils/escapeHtml.js';
 import { i18n } from '../utils/i18n.js';
@@ -42,6 +43,7 @@ export class MiniView {
   }
 
   async init() {
-    updatePageSEO(pt('mini_seo', { count: STARTERS.length }), pt('mini_text'), '/og/mini.jpg');
+    const all = smallListing();
+    updatePageSEO(all.seoTitle, all.seoDesc, '/og/mini.jpg', listingSchema(all));
   }
 }

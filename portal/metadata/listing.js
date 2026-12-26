@@ -4,6 +4,7 @@
  * built ahead of time (scripts/generate-seo.js) both read it, so they cannot tell different stories.
  */
 
+import { playPath, SMALL_GAMES } from './small-games.js';
 import { GAMES_DATABASE } from './games-db.js';
 import { SITE_CONFIG } from '../../site.config.js';
 import { i18n } from '../utils/i18n.js';
@@ -52,10 +53,16 @@ export function listingOf(kind, rawId) {
   };
 }
 
+/** All the small games, as the page /mini shows them. */
+export function smallListing() {
+  const count = SMALL_GAMES.length, about = i18n.t('pages.mini_text');
+  return { kind: 'mini', id: '', games: SMALL_GAMES, title: i18n.t('pages.mini_all'), seoTitle: i18n.t('pages.mini_seo', { count }), seoDesc: about };
+}
+
 /** The page's structured data (schema.org), with every address in the page's own language. */
 export function listingSchema(listing, locale = i18n.getLocale()) {
   const base = locale === 'en' ? SITE_CONFIG.url : `${SITE_CONFIG.url}/${locale}`;
-  const canonical = `${base}/${listing.kind}/${listing.id}`;
+  const canonical = `${base}/${listing.kind}${listing.id ? `/${listing.id}` : ''}`;
   return {
     '@context': 'https://schema.org',
     '@graph': [
@@ -74,7 +81,7 @@ export function listingSchema(listing, locale = i18n.getLocale()) {
         '@id': `${canonical}#itemlist`,
         name: listing.title,
         itemListElement: listing.games.slice(0, 24).map((game, i) => ({
-          '@type': 'ListItem', position: i + 1, name: game.title, url: `${base}/game/${game.id}`
+          '@type': 'ListItem', position: i + 1, name: game.title, url: `${base}${playPath(game.id)}`
         }))
       },
       {
