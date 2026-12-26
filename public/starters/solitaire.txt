@@ -164,7 +164,7 @@ function spot(p, i) {
 function under(x, y) {
   for (let p = 0; p < 13; p += 1) for (let i = Math.max(0, piles[p].length - 1); i >= 0; i -= 1) {
     const at = spot(p, i);
-    if (x > at.x && x < at.x + cw && y > at.y && y < at.y + ch) return { p, i };
+    if (x > at.x && x < at.x + cw && y > at.y && y < at.y + ch) return { p, i: p < TABLE ? piles[p].length - 1 : i };
   }
 }
 
@@ -264,7 +264,7 @@ function frame(now) {
   const dt = Math.min(0.05, (now - last) / 1000 || 0.016);
   last = now;
   piles.forEach((pile, p) => pile.forEach((card, i) => {
-    if (won) { // every card hops off the table
+    if (won) {
       card.vy = card.y > H - ch && card.vy > 0 ? card.vy * -0.8 : card.vy + 1500 * dt;
       card.x += card.vx * dt;
       card.y += card.vy * dt;
@@ -277,7 +277,7 @@ function frame(now) {
     card.y += (to.y - card.y) * k;
     card.z = i + (mine || far > 3 ? 100 : 0);
   }));
-  // Nothing hidden any more: the rest goes home by itself
+  // Nothing hidden: the rest goes home by itself
   if (!won && !held && moves && !piles[STOCK].length && piles[WASTE].length < 2 && piles.slice(TABLE).every((p) => p.every((c) => c.up)) && now - handOff > 90) {
     handOff = now;
     const from = [WASTE, 6, 7, 8, 9, 10, 11, 12].find((p) => end(p) && fits(end(p), 1, HOME + end(p).suit));
