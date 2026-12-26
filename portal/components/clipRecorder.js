@@ -9,8 +9,6 @@ import { i18n } from '../utils/i18n.js';
 import { showToast } from './Toast.js';
 
 const LONGEST_MS = 20_000;
-const LONG_SIDE = 1280;
-const FPS = 30;
 // The kind phones and chats like best comes first
 const KINDS = ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
 const ct = (key, params) => i18n.t(`clip.${key}`, params);
@@ -18,16 +16,24 @@ let running = null;
 
 const kindOf = () => KINDS.find((k) => MediaRecorder.isTypeSupported(k)) || '';
 
+/** A computer that hardly keeps up with the game would write a large film for minutes: it makes a smaller one. */
+async function filmSize() {
+  const from = performance.now();
+  for (let i = 0; i < 6; i += 1) await new Promise(requestAnimationFrame);
+  return performance.now() - from > 6 * 45 ? { side: 720, fps: 15 } : { side: 1280, fps: 30 };
+}
+
 /**
  * Starts filming; `tick` hears the seconds, `ending` that filming is over (a slow machine is still writing the
  * film then), `done` the film, or null when it came to nothing.
  */
 export async function startClip(view, { tick, ending, done }) {
   stopClip();
+  const { side, fps } = await filmSize();
   const win = view.iframeElement?.contentWindow, doc = win?.document;
   const frame = doc?.documentElement?.getBoundingClientRect();
   if (!frame?.width || !win.innerHeight) return false;
-  const wide = win.innerWidth, high = win.innerHeight, scale = LONG_SIDE / Math.max(wide, high);
+  const wide = win.innerWidth, high = win.innerHeight, scale = side / Math.max(wide, high);
   const canvas = document.createElement('canvas');
   const strip = Math.round(Math.min(wide, high) * scale * 0.075);
   // Film sizes are even numbers
@@ -44,7 +50,7 @@ export async function startClip(view, { tick, ending, done }) {
     if (videos.has(c)) return videos.get(c);
     if (!deep().has(c)) return c;
     const v = document.createElement('video');
-    Object.assign(v, { muted: true, playsInline: true, srcObject: c.captureStream(FPS) });
+    Object.assign(v, { muted: true, playsInline: true, srcObject: c.captureStream(fps) });
     v.play().catch(() => {});
     videos.set(c, v);
     return v;
@@ -56,7 +62,7 @@ export async function startClip(view, { tick, ending, done }) {
     if (over || !view.iframeElement?.isConnected || !win.document?.body) return;
     requestAnimationFrame(draw); // our own: the game's loop holds one caller only
     const now = performance.now();
-    if (now - last < 1000 / FPS - 4) return;
+    if (now - last < 1000 / fps - 4) return;
     last = now;
     pen.fillStyle = /rgba?\(.*, 0\)|transparent/.test(back) ? '#000000' : back;
     pen.fillRect(0, 0, canvas.width, canvas.height);
@@ -78,7 +84,7 @@ export async function startClip(view, { tick, ending, done }) {
   };
   draw();
 
-  const film = canvas.captureStream(FPS);
+  const film = canvas.captureStream(fps);
   let mixer = null;
   try {
     const sounds = win.NexoraSDK?.soundStreams?.() || [];
@@ -97,7 +103,7 @@ export async function startClip(view, { tick, ending, done }) {
 
   const parts = [];
   let rec;
-  try { rec = new MediaRecorder(film, { mimeType: kindOf(), videoBitsPerSecond: 5_000_000, audioBitsPerSecond: 128_000 }); } catch (_) { over = true; mixer?.close(); return false; }
+  try { rec = new MediaRecorder(film, { mimeType: kindOf(), videoBitsPerSecond: side > 1000 ? 5_000_000 : 1_500_000, audioBitsPerSecond: 128_000 }); } catch (_) { over = true; mixer?.close(); return false; }
   const began = performance.now();
   const clock = setInterval(() => {
     const s = (performance.now() - began) / 1000;
