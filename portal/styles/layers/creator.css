@@ -205,6 +205,12 @@
     gap: 14px;
   }
 
+  .small-about,
+  .small-more {
+    margin-top: 16px;
+    padding: 18px 20px;
+  }
+
   .small-about p {
     max-width: 68ch;
     margin: 8px 0 0;

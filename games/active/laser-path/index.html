@@ -2458,6 +2458,7 @@ let draggedComponent = null;
 let dragOffset = { x: 0, y: 0 };
 let dragMoved = false;
 let isRotating = false;
+let makerLit = false;
 let dialTickStep = 0;
 let dragGhost = null;          // screen position of a piece being dragged out of the dock
 let toolPressAt = null;
@@ -3226,7 +3227,13 @@ function openFromAddress() {
 function checkLevelComplete() {
   if (levelCompleteTriggered || gameState !== 'playing' || isPaused) return;
   const allCharged = targets.length > 0 && targets.every(t => t.charge >= t.required);
-  if (making) { setClass($('makerDoneBtn'), 'ready', allCharged && placed() > 0); return; }
+  if (making) {
+    const lit = allCharged && placed() > 0;
+    setClass($('makerDoneBtn'), 'ready', lit);
+    if (lit && !makerLit) setClass($('toast'), 'show', false); // "Light every crystal first" is answered
+    makerLit = lit;
+    return;
+  }
   if (!allCharged || owlsAwake) return;
   levelCompleteTriggered = true;
   gameState = 'solving';
