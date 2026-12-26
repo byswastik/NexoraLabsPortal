@@ -3358,6 +3358,8 @@ export class GamePlayerView {
               window.history.replaceState(window.history.state || {}, '', `${localizedPath}${normalizedQuery}`);
             }
           } catch (_) {}
+          const text = String(data.payload?.text || '').slice(0, 200);
+          const toCopy = text && data.payload.copyWords === true ? `${text}\n${portalShareUrl}` : portalShareUrl; // a result goes along with its words
           const replyToFrame = (copied) => {
             try {
               this.iframeElement?.contentWindow?.postMessage({
@@ -3383,24 +3385,23 @@ export class GamePlayerView {
             }
           };
           if (typeof navigator !== 'undefined' && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
-            navigator.clipboard.writeText(portalShareUrl)
+            navigator.clipboard.writeText(toCopy)
               .then(() => {
                 showToast(i18n.t('player.challenge_copied'));
                 replyToFrame(true);
               })
               .catch(() => {
-                const ok = fallbackTextareaCopy(portalShareUrl);
+                const ok = fallbackTextareaCopy(toCopy);
                 showToast(i18n.t(ok ? 'player.challenge_copied_short' : 'player.challenge_in_bar'));
                 replyToFrame(ok);
               });
           } else {
-            const ok = fallbackTextareaCopy(portalShareUrl);
+            const ok = fallbackTextareaCopy(toCopy);
             showToast(i18n.t(ok ? 'player.challenge_copied_short' : 'player.challenge_in_bar'));
             replyToFrame(ok);
           }
           // On a phone the chats are one press away
           if (navigator.share && window.matchMedia?.('(pointer: coarse)').matches) {
-            const text = String(data.payload?.text || '').slice(0, 160);
             navigator.share({ title: this.game.title, ...(text && { text }), url: portalShareUrl }).catch(() => {});
           }
         }

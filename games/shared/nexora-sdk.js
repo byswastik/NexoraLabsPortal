@@ -6731,7 +6731,7 @@
       } catch (_) { /* the title is up either way */ }
     }
 
-    shareGameUrl(queryOrParams, timeoutMs = 350, text = '') {
+    shareGameUrl(queryOrParams, timeoutMs = 350, text = '', copyWords = false) {
       const normQuery = normalizeShareQuery(queryOrParams);
       const fallbackUrl = `/game/${encodeURIComponent(this.gameId)}${normQuery}`;
       const inPortalIframe = typeof window !== 'undefined' && window.parent && window.parent !== window;
@@ -6739,7 +6739,7 @@
         return Promise.resolve({ ok: true, url: fallbackUrl, query: normQuery });
       }
       const otherwise = { ok: true, url: fallbackUrl, query: normQuery };
-      return this._askPage('NEXORA_SHARE_GAME_URL', { query: normQuery, text: String(text || '').slice(0, 160), seed: this.seed, dailySeed: this.dailySeed }, timeoutMs)
+      return this._askPage('NEXORA_SHARE_GAME_URL', { query: normQuery, text: String(text || '').slice(0, 200), copyWords, seed: this.seed, dailySeed: this.dailySeed }, timeoutMs)
         .then((said) => said || { ...otherwise, ok: said === undefined });   // no word from the page: nothing was copied
     }
 

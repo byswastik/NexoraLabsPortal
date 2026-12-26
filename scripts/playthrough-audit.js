@@ -2004,6 +2004,12 @@ async function run() {
       await frame.waitForSelector('.nx-card .nx-btn:has-text("Challenge a friend")', { timeout: 10000 });
       await page.waitForTimeout(1200);
       await shot(page, 'word-day-found');
+      // What a friend gets: the words, a line of squares that gives nothing away, and the link
+      await page.evaluate(() => { window.__copied = ''; navigator.clipboard.writeText = async (t) => { window.__copied = t; }; });
+      await frame.locator('.nx-card .nx-btn:has-text("Challenge a friend")').click();
+      await page.waitForFunction(() => window.__copied, null, { timeout: 5000 });
+      const told = await page.evaluate(() => window.__copied);
+      expect(/^I found the word of the day in 2 tries\. Can you\?\n(⬛|🟨)🟩\nhttps?:\/\/\S+\?t=today$/u.test(told), `a friend is told: ${JSON.stringify(told)}`);
       await page.reload({ waitUntil: 'networkidle' });
       frame = await gameFrame('word-block');
       await frame.waitForSelector('.nx-card :text("Word of the day")', { timeout: 10000 });

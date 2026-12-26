@@ -3338,7 +3338,7 @@ function hideLetters(word, seed) {
 function laySecret() {
   const h = secret, { chars, path } = hideLetters(h.word, h.seed);
   h.path = path;
-  h.tried = h.tried || []; h.hints = h.hints || 0;
+  h.tried = h.tried || []; h.hints = h.hints || 0; h.trail = h.trail || '';
   grid = Array.from({ length: ROWS }, (_, r) => Array.from({ length: COLS }, (_, c) => makeTile(chars[r * COLS + c], null, false, r, r - ROWS - 0.6 - c * 0.35 - (ROWS - r) * 0.12)));
   for (const [i, mark] of h.marks || []) tileAt(i).mark = mark;
   for (let n = 0; n < (h.done ? h.word.length : h.hints); n++) tellPlace(n);
@@ -3387,6 +3387,7 @@ function testWord(word) {
     x.mark = hit ? 1 : 2;
     x.pop = 1;
   }
+  h.trail += word === h.word ? 'f' : good ? 's' : 'n';
   keepSecret();
   updatePreviewWord();
   updateHud();
@@ -3412,6 +3413,7 @@ function giveHint() {
   if (h.done || h.hints >= h.word.length - 1) { playWordSound('invalid'); say('No more hints', 1.04, 1.2); return; }
   tellPlace(h.hints);
   h.hints++;
+  h.trail += 'h';
   selectedPath = [];
   playWordSound('thaw');
   say('A hint counts as two tries', 1.04, 1.6);
@@ -3423,7 +3425,7 @@ function giveHint() {
 function keepSecret() {
   const h = secret;
   h.marks = grid.flat().map((x, i) => [i, x.mark]).filter((m) => m[1]);
-  if (h.day) store.set('word_block_day', { ...dayState(), day: h.day, tried: h.tried, hints: h.hints, marks: h.marks, done: Boolean(h.done) });
+  if (h.day) store.set('word_block_day', { ...dayState(), day: h.day, tried: h.tried, hints: h.hints, marks: h.marks, trail: h.trail, done: Boolean(h.done) });
 }
 function dayState() {
   const kept = store.get('word_block_day', null) || {}, day = today();
@@ -3432,7 +3434,7 @@ function dayState() {
 }
 function startDay() {
   const now = dayState(), all = RIDDLES.split(','), [word, ...clues] = all[now.day % all.length].split(' ');
-  startSecret({ word, clues, seed: now.day % 100, day: now.day, tried: Array.isArray(now.tried) ? now.tried.slice() : [], hints: Number(now.hints) || 0, marks: now.marks, done: now.done });
+  startSecret({ word, clues, seed: now.day % 100, day: now.day, tried: Array.isArray(now.tried) ? now.tried.slice() : [], hints: Number(now.hints) || 0, marks: now.marks, trail: String(now.trail || ''), done: now.done });
   if (now.done) { gameState = 'GAMEOVER'; pendingEnd = { t: 1.1, fn: showSecretFound }; }
 }
 
@@ -3478,9 +3480,12 @@ function showSecretFound(note = '') {
     secondary: [...(next || tell ? [hide] : []), menu]
   });
 }
+/** The way to the word in one line that gives nothing away: a square for every try, a bulb for a hint. */
+const TRAIL = { n: '⬛', s: '🟨', f: '🟩', h: '💡' };
+const trailLine = () => secret.trail.slice(-24).replace(/./g, (c) => TRAIL[c] || '');
 async function tellFriend() {
   const words = (window.NexoraLang?.t || String)(`I found the word of the day in ${tries(triesNow())}. Can you?`);
-  const res = await window.NexoraSDK.shareGameUrl({ t: 'today' }, 1500, words);
+  const res = await window.NexoraSDK.shareGameUrl({ t: 'today' }, 1500, [words, trailLine()].filter(Boolean).join('\n'), true);
   if (secret?.done) showSecretFound(res && res.ok ? 'Link copied. Send it to a friend.' : 'The link could not be copied');
 }
 
