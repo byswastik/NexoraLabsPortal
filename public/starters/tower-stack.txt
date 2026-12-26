@@ -146,8 +146,9 @@ function words(text, y, size, fill = '#ffffff') {
 function draw() {
   g.setTransform(scale, 0, 0, scale, 0, 0);
   const sky = g.createLinearGradient(0, 0, 0, H), n = tower.length;
-  sky.addColorStop(0, `hsl(${SETTINGS.hue + 60 + n * 7}, 45%, 24%)`);
-  sky.addColorStop(1, `hsl(${SETTINGS.hue + 20 + n * 7}, 50%, 50%)`);
+  const night = 245 + Math.sin(n / 12) * 35; // the sky stays cool and dark, so every block stands out
+  sky.addColorStop(0, `hsl(${night}, 48%, 13%)`);
+  sky.addColorStop(1, `hsl(${night + 25}, 45%, 36%)`);
   g.fillStyle = sky;
   g.fillRect(0, 0, W, H);
   const first = Math.max(0, n - 22);
