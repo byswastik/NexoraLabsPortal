@@ -5865,32 +5865,31 @@ document.addEventListener('fullscreenchange', tell); tell();
         await until(ann, () => !friend && mode === 'menu');
         await until(ben, () => !friend && mode === 'menu');
 
-        // Checkers sends whole moves: after four of them both boards are the same one, seen from two sides
-        await ann.p.goto(`${ORIGIN}/mini/checkers`, { waitUntil: 'networkidle' });
-        await until(ann, () => mode === 'menu');
-        await ann.p.frameLocator('#nexora-cartridge-frame').locator('#two').click();
-        await ann.p.fill('#live-name', 'Ann');
-        await ann.p.click('#live-sheet button[type="submit"]');
-        await ben.p.goto(await ann.p.locator('.live-link input').inputValue({ timeout: 10_000 }), { waitUntil: 'networkidle' });
-        await ben.p.fill('#live-name', 'Ben', { timeout: 15_000 });
-        await ben.p.click('#live-sheet button[type="submit"]');
-        const begun = () => against === 'friend' && mode === 'play';
-        const board1 = await until(ann, begun), board2 = await until(ben, begun);
-        const order = await board1.evaluate(() => turn === 1) ? [ann, ben] : [ben, ann];
-        for (let k = 0; k < 4; k += 1) {
-          await until(order[k % 2], () => {
-            if (!mayMove() || !options.length) return false;
-            options[0].path.slice().forEach(press);
-            return true;
-          });
+        // Checkers and Reversi send whole moves: after four of them both boards are the same one, seen from two sides
+        for (const [id, move, turned] of [
+          ['checkers', () => mayMove() && options.length > 0 && (options[0].path.slice().forEach(press), true), () => board.map((v, i) => -board[63 - i] || 0).join()],
+          ['reversi', () => mayMove() && options.length > 0 && (press(options[0].at), true), () => board.map((v, i) => -board[i ^ 7] || 0).join()]
+        ]) {
+          await ann.p.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'networkidle' });
+          await until(ann, () => mode === 'menu');
+          await ann.p.frameLocator('#nexora-cartridge-frame').locator('#two').click();
+          await ann.p.fill('#live-name', 'Ann');
+          await ann.p.click('#live-sheet button[type="submit"]');
+          await ben.p.goto(await ann.p.locator('.live-link input').inputValue({ timeout: 10_000 }), { waitUntil: 'networkidle' });
+          await ben.p.fill('#live-name', 'Ben', { timeout: 15_000 });
+          await ben.p.click('#live-sheet button[type="submit"]');
+          const begun = () => against === 'friend' && mode === 'play';
+          const board1 = await until(ann, begun), board2 = await until(ben, begun);
+          const order = await board1.evaluate(() => turn === 1) ? [ann, ben] : [ben, ann];
+          for (let k = 0; k < 4; k += 1) await until(order[k % 2], move);
+          await until(order[0], () => mayMove());
+          await until(order[1], () => typeof gliding === 'undefined' || !gliding);
+          const [seen1, seen2] = [await board1.evaluate(() => board.join()), await board2.evaluate(turned)];
+          expect(seen1 === seen2, `the two boards of ${id} differ: ${seen1} | ${seen2}`);
+          await shot(ann.p, `made-live-${id}`);
+          await shot(ben.p, `made-live-${id}-phone`);
         }
-        await until(order[0], () => mayMove());
-        await until(order[1], () => !gliding);
-        const [seen1, seen2] = [await board1.evaluate(() => board.join()), await board2.evaluate(() => board.map((v, i) => -board[63 - i] || 0).join())];
-        expect(seen1 === seen2, `the two boards differ: ${seen1} | ${seen2}`);
-        await shot(ann.p, 'made-live-checkers');
-        await shot(ben.p, 'made-live-checkers-phone');
-        return `${url.split('?')[0].split('/').pop()}, checkers`;
+        return `${url.split('?')[0].split('/').pop()}, checkers, reversi`;
       } finally {
         await ann.ctx.close().catch(() => {});
         await ben.ctx.close().catch(() => {});

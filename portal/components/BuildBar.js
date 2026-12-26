@@ -153,12 +153,12 @@ export async function buildFromGame(view, { do: what, plan, result, ghost }) {
   const res = await putUp(view.game.id, run);
   if (!res.ok) return { ok: false, error: res.error || friendlyError('') };
   if (!res.twin) window.dispatchEvent(new CustomEvent('nexora:feat', { detail: 'BUILDER' }));
-  // The bar comes up with the link to send
-  const there = await getBuild(res.id);
-  if (there.ok) {
+  // The bar comes up with the link to send; the game has its answer before that
+  getBuild(res.id).then((there) => {
+    if (!there.ok) return;
     view._build?.el?.remove();
     view._build = new BuildBar(view, there.build);
     view._build.show();
-  }
+  }).catch(() => {});
   return { ok: true, id: res.id, twin: Boolean(res.twin) };
 }
