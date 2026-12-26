@@ -133,6 +133,18 @@
       ]
     },
     {
+      "name": "Small games and puzzles",
+      "short_name": "Small games",
+      "description": "Solitaire, sudoku, snake and more, with the puzzles of the day",
+      "url": "/mini",
+      "icons": [
+        {
+          "src": "/assets/logos/icon-192.png",
+          "sizes": "192x192"
+        }
+      ]
+    },
+    {
       "name": "Games that play offline",
       "short_name": "Offline games",
       "description": "Games you can play with no connection",

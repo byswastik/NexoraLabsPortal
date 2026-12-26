@@ -60,6 +60,22 @@ export function noteToday(id, score) {
   const kept = scoresToday();
   if (!(score > (kept[id] || 0))) return;
   try { localStorage.setItem(TODAY, JSON.stringify({ ...kept, [id]: score })); } catch (_) { /* no storage */ }
+  if (score >= DAILY.get(id)) puzzleDays(true);
+}
+
+/** The small games whose first round of a day is everybody's, and from how many points on it is solved. */
+export const DAILY = new Map([['sudoku', 1], ['word-search', 1], ['nonogram', 1], ['solitaire', 1040], ['spider', 1000]]);
+
+// On how many days in a row a puzzle of the day was solved, one or all of them
+const DAYS = 'nexora_puzzle_days';
+export function puzzleDays(solvedOne = false, today = Math.floor(Date.now() / 864e5)) {
+  let last = 0, n = 0;
+  try { ({ last, n } = JSON.parse(localStorage.getItem(DAYS) || '{"last":0,"n":0}')); } catch (_) { /* nothing kept */ }
+  if (!(last >= today - 1 && n > 0)) n = 0;
+  if (!solvedOne || last === today) return n;
+  n += 1;
+  try { localStorage.setItem(DAYS, JSON.stringify({ last: today, n })); } catch (_) { /* no storage */ }
+  return n;
 }
 
 // The ones played on this device, the last one first: they lead the row on the home page

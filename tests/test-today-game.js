@@ -49,3 +49,17 @@ globalThis.fetch = async () => ({ ok: false, json: async () => ({}) });
 await loadTodayBoard();
 assert.equal(board.hidden, true, 'no board, no empty table');
 console.log("✔ Today's game");
+
+// Puzzles of the day: one solved a day makes a row, a day left out breaks it
+{
+  const { puzzleDays, noteToday } = await import('../portal/creator/starters.js');
+  assert.deepEqual([puzzleDays(false, 100), puzzleDays(true, 100), puzzleDays(true, 100), puzzleDays(false, 101), puzzleDays(true, 101), puzzleDays(false, 103), puzzleDays(true, 103)], [0, 1, 1, 1, 2, 0, 1]);
+  store.delete('nexora_puzzle_days');
+  noteToday('solitaire', 300);
+  assert.equal(puzzleDays(), 0, 'an unsolved deal is no solved puzzle');
+  noteToday('pairs', 5000);
+  assert.equal(puzzleDays(), 0, 'Pairs has no puzzle of the day');
+  noteToday('sudoku', 900);
+  assert.equal(puzzleDays(), 1);
+  assert.match(renderTodayGame(), /1 of 6 solved/);
+}

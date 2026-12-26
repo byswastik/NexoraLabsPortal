@@ -10,7 +10,7 @@ import { i18n } from '../utils/i18n.js';
 import { lastWeekLine, myCrew, readCrew } from '../creator/crew.js';
 import { part } from '../utils/part.js';
 import { wordState } from '../utils/wordDay.js';
-import { bestToday, smallPath, STARTERS } from '../creator/starters.js';
+import { bestToday, DAILY, puzzleDays, smallPath, STARTERS } from '../creator/starters.js';
 
 const tt = (key, params) => i18n.t(`today.${key}`, params);
 const PLACES = 3;
@@ -35,9 +35,6 @@ function places(entries) {
 
 const crewLabel = () => { const crew = myCrew(); return crew ? i18n.t('crew.of', { name: crew.name }) : i18n.t('crew.open'); };
 
-/** The small games whose first round of a day is everybody's, and from how many points on it is solved. */
-const DAILY = [['sudoku', 1], ['word-search', 1], ['nonogram', 1], ['solitaire', 1040], ['spider', 1000]];
-
 /** Also on /mini, above all the small games. */
 export function renderDaily() {
   const word = wordState(), number = (n) => i18n.formatNumber(n);
@@ -45,14 +42,15 @@ export function renderDaily() {
     href: '/word', art: '/build-art/word-block.webp', name: i18n.t('home_page.build.word-block.title'), done: word.done,
     line: word.done ? i18n.t('word.found', { count: word.tries }) : tt('same'),
     row: word.streak > 1 ? i18n.t('home_page.build.word-block.row', { count: number(word.streak) }) : ''
-  }, ...DAILY.map(([id, solved]) => {
+  }, ...[...DAILY].map(([id, solved]) => {
     const best = bestToday(id);
     return { href: smallPath(id), art: `/starters/${id}.webp`, name: STARTERS.find((s) => s.id === id).title, done: best >= solved, line: best ? tt('best', { score: number(best) }) : tt('same') };
   })];
-  const solved = tiles.filter((t) => t.done).length;
+  const solved = tiles.filter((t) => t.done).length, days = Math.max(puzzleDays(solved > 0), word.streak);
+  const said = [solved ? tt('solved', { count: number(solved), all: number(tiles.length) }) : '', days > 1 ? i18n.t('home_page.build.word-block.row', { count: number(days) }) : ''].filter(Boolean).join(' · ');
   return `
     <section class="today-more" id="home-daily" aria-labelledby="home-daily-title">
-      <h2 class="today-more-title" id="home-daily-title">${escapeHtml(tt('more'))}${solved ? ` <span class="today-more-count">${escapeHtml(tt('solved', { count: number(solved), all: number(tiles.length) }))}</span>` : ''}</h2>
+      <h2 class="today-more-title" id="home-daily-title">${escapeHtml(tt('more'))}${said ? ` <span class="today-more-count">${escapeHtml(said)}</span>` : ''}</h2>
       <ul class="today-more-row">
         ${tiles.map((t) => `
           <li><a class="today-tile${t.done ? ' is-done' : ''}" href="${escapeAttribute(t.href)}" data-link>
