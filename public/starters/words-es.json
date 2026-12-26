@@ -131,6 +131,38 @@
   "hedge-maze": {
    "what": "come las bayas, cuidado con los zorros",
    "about": "Lleva a un erizo por un laberinto de setos y come todas las bayas antes de que te atrapen tres zorros. Una seta le da la vuelta: durante seis segundos los zorros huyen de ti. En cada nivel crece un laberinto nuevo, sin callejones sin salida, y los zorros corren más."
+  },
+  "fruit-swap": {
+   "what": "cambia frutas, tres en línea",
+   "about": "Cambia dos vecinas para que tres o más frutas iguales queden en línea. Desaparecen, las demás caen y con suerte la siguiente línea llega sola. Cuatro en línea dejan una estrella que se lleva todo a su alrededor. Llega a la meta antes de quedarte sin movimientos y recibes más."
+  },
+  "fruit-drop": {
+   "what": "suelta frutas, dos hacen una mayor",
+   "about": "Deja caer la fruta donde quieras. Cuando dos iguales se tocan se vuelven la siguiente más grande, de la cereza al melón. La caja se llena rápido, y lo que pasa demasiado tiempo por encima de la línea termina la partida. Cada fruta tiene su cara."
+  },
+  "block-fit": {
+   "what": "encaja piezas, limpia líneas",
+   "about": "Arrastra las tres piezas al tablero. Una fila o columna llena desaparece, varias a la vez valen mucho más, y limpiar jugada tras jugada vale aún más. Nada cae y no hay reloj, así que tienes todo el tiempo para pensar."
+  },
+  "ludo": {
+   "what": "el juego de mesa para dos a cuatro",
+   "about": "Tira el dado y lleva tus cuatro fichas por el tablero hasta casa. Un seis saca una y deja tirar otra vez, y caer sobre otra ficha la manda al principio; en una estrella nadie come. Juega contra tres máquinas, o dos o cuatro en una pantalla."
+  },
+  "five-dice": {
+   "what": "tira cinco dados, llena la tabla",
+   "about": "Tres tiradas por turno: guarda los dados que te gusten y vuelve a tirar los demás. Luego anota el turno en una de trece filas, de tres iguales a cinco seguidos, y cada fila cuenta una sola vez. Con 63 puntos en las seis primeras ganas 35 más."
+  },
+  "traffic-run": {
+   "what": "corre entre el tráfico",
+   "about": "Conduce entre el tráfico por una carretera de cuatro carriles, del mediodía a la noche y hasta la mañana. Pasar muy cerca da puntos, y más por cada uno seguido. Cada vez va más rápido, y un choque termina el viaje."
+  },
+  "snow-slope": {
+   "what": "baja esquiando entre las puertas",
+   "about": "Lleva a un erizo con esquís por una ladera que no acaba. Pasa por las puertas, porque cada una seguida vale más, salta en las rampas y esquiva árboles y rocas. Cuanto más bajas, más rápido vas y más juntos están los árboles."
+  },
+  "hill-cart": {
+   "what": "conduce por colinas sin quedarte seco",
+   "about": "Conduce un carrito por colinas cada vez más salvajes. Acelera y frena con dos teclas o dos pulgares, e inclínate en el aire para caer sobre las ruedas. Recoge monedas y las latas rojas antes de que se vacíe el depósito. Una vuelta entera en el aire da 100 puntos."
   }
  },
  "texts": {
@@ -262,6 +294,18 @@
   "'Hole in one!'": "'¡Hoyo en uno!'",
   "`Shots ${shots}`": "`Tiros ${shots}`",
   "'Eat the berries, mind the foxes'": "'Come las bayas, cuidado con los zorros'",
-  "`Score ${points}`": "`Puntos ${points}`"
+  "`Score ${points}`": "`Puntos ${points}`",
+  "'Swap two neighbors to line up three'": "'Cambia dos vecinas para alinear tres'",
+  "'Two of a kind become a larger one'": "'Dos iguales hacen una más grande'",
+  "'Drag the pieces in. A full row or column goes.'": "'Arrastra las piezas. Fila o columna llena, fuera.'",
+  ">Play the computer<": ">Jugar contra la máquina<",
+  ">Four on this screen<": ">Cuatro en esta pantalla<",
+  "'Bring your four pieces home. A six brings one out and rolls again.'": "'Lleva tus cuatro fichas a casa. Un seis saca una y tira otra vez.'",
+  "'Three rolls a turn. Keep dice, then fill a row.'": "'Tres tiradas por turno. Guarda dados y llena una fila.'",
+  "['Three alike', 'Four alike', 'Full house', 'Four in a row', 'Five in a row', 'Five alike', 'Any']": "['Tres iguales', 'Cuatro iguales', 'Tres y dos', 'Cuatro seguidos', 'Cinco seguidos', 'Cinco iguales', 'Lo que sea']",
+  "'Roll'": "'Tirar'",
+  "'Steer left and right through the traffic'": "'Ve a izquierda y derecha entre el tráfico'",
+  "'Steer down the slope and through the gates'": "'Baja la ladera y pasa por las puertas'",
+  "'Right to go, left to brake. Mind your head!'": "'Derecha acelera, izquierda frena. ¡Ojo con la cabeza!'"
  }
 }

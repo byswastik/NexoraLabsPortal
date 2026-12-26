@@ -131,6 +131,38 @@
   "hedge-maze": {
    "what": "mange les baies, gare aux renards",
    "about": "Mène un hérisson dans un labyrinthe de haies et mange toutes les baies avant que trois renards t’attrapent. Un champignon renverse tout : pendant six secondes, les renards te fuient. Un nouveau labyrinthe pousse à chaque niveau, sans impasse, et les renards accélèrent."
+  },
+  "fruit-swap": {
+   "what": "échange des fruits, trois en ligne",
+   "about": "Échange deux voisins pour aligner trois fruits pareils ou plus. Ils partent, le reste tombe, et avec de la chance la ligne suivante vient toute seule. Quatre en ligne laissent une étoile qui emporte tout autour. Atteins le but avant la fin de tes coups et tu en reçois d’autres."
+  },
+  "fruit-drop": {
+   "what": "lâche les fruits, deux en font un plus gros",
+   "about": "Laisse tomber les fruits où tu veux. Quand deux pareils se touchent, ils deviennent le suivant, de la cerise jusqu’au melon. La boîte se remplit vite, et ce qui dépasse trop longtemps la ligne finit la partie. Chaque fruit a son visage."
+  },
+  "block-fit": {
+   "what": "place les pièces, vide les lignes",
+   "about": "Glisse les trois pièces sur le plateau. Une ligne ou une colonne pleine disparaît, plusieurs d’un coup valent bien plus, et vider coup après coup vaut encore plus. Rien ne tombe et aucune horloge ne tourne : tu as tout le temps de réfléchir."
+  },
+  "ludo": {
+   "what": "le jeu de plateau de deux à quatre",
+   "about": "Lance le dé et mène tes quatre pions autour du plateau jusqu’à la maison. Un six en sort un et rejoue, et tomber sur un autre pion le renvoie au départ ; sur une étoile, personne n’est pris. Contre trois ordinateurs, ou à deux ou quatre sur un écran."
+  },
+  "five-dice": {
+   "what": "lance cinq dés, remplis la grille",
+   "about": "Trois lancers par tour : garde les dés qui te plaisent et relance les autres. Puis inscris le tour dans une des treize lignes, de trois pareils à cinq de suite, et chaque ligne ne compte qu’une fois. Avec 63 points dans les six premières, tu en gagnes 35 de plus."
+  },
+  "traffic-run": {
+   "what": "file à travers la circulation",
+   "about": "Conduis dans la circulation sur une route à quatre voies, de midi jusqu’à la nuit puis au matin. Passer tout près donne des points, et plus à chaque fois de suite. Ça va de plus en plus vite, et un choc finit la course."
+  },
+  "snow-slope": {
+   "what": "descends à ski entre les portes",
+   "about": "Mène un hérisson à ski sur une pente sans fin. Passe les portes, car chacune de suite compte plus, saute sur les tremplins et évite arbres et rochers. Plus tu descends, plus ça va vite et plus les arbres se serrent."
+  },
+  "hill-cart": {
+   "what": "roule sur les collines, surveille le réservoir",
+   "about": "Conduis un petit chariot sur des collines de plus en plus folles. Accélère et freine avec deux touches ou deux pouces, et penche-toi en l’air pour retomber sur les roues. Ramasse les pièces et les bidons rouges avant la panne. Un tour complet en l’air donne 100 points."
   }
  },
  "texts": {
@@ -262,6 +294,18 @@
   "'Hole in one!'": "'Trou en un !'",
   "`Shots ${shots}`": "`Coups ${shots}`",
   "'Eat the berries, mind the foxes'": "'Mange les baies, gare aux renards'",
-  "`Score ${points}`": "`Points ${points}`"
+  "`Score ${points}`": "`Points ${points}`",
+  "'Swap two neighbors to line up three'": "'Échange deux voisins pour en aligner trois'",
+  "'Two of a kind become a larger one'": "'Deux pareils en font un plus gros'",
+  "'Drag the pieces in. A full row or column goes.'": "'Glisse les pièces. Une ligne pleine disparaît.'",
+  ">Play the computer<": ">Jouer contre l’ordinateur<",
+  ">Four on this screen<": ">À quatre sur cet écran<",
+  "'Bring your four pieces home. A six brings one out and rolls again.'": "'Ramène tes quatre pions. Un six en sort un et rejoue.'",
+  "'Three rolls a turn. Keep dice, then fill a row.'": "'Trois lancers par tour. Garde des dés, puis remplis une ligne.'",
+  "['Three alike', 'Four alike', 'Full house', 'Four in a row', 'Five in a row', 'Five alike', 'Any']": "['Trois pareils', 'Quatre pareils', 'Trois et deux', 'Quatre de suite', 'Cinq de suite', 'Cinq pareils', 'N’importe']",
+  "'Roll'": "'Lancer'",
+  "'Steer left and right through the traffic'": "'Va à gauche et à droite dans la circulation'",
+  "'Steer down the slope and through the gates'": "'Descends la pente et passe les portes'",
+  "'Right to go, left to brake. Mind your head!'": "'Droite pour avancer, gauche pour freiner. Gare à la tête !'"
  }
 }

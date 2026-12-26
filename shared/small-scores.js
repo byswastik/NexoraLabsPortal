@@ -36,5 +36,13 @@ export const SMALL_SCORES = new Map(Object.entries({
   'starter-road-hop': 1_000_000,
   'starter-mini-golf': 2_350,
   'starter-pool-table': 6_975,
-  'starter-hedge-maze': 1_000_000
+  'starter-hedge-maze': 1_000_000,
+  'starter-fruit-swap': 1_000_000,
+  'starter-fruit-drop': 1_000_000,
+  'starter-block-fit': 1_000_000,
+  'starter-ludo': 10_000,
+  'starter-five-dice': 375,
+  'starter-traffic-run': 1_000_000,
+  'starter-snow-slope': 1_000_000,
+  'starter-hill-cart': 1_000_000
 }));

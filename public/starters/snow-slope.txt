@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Snow Slope</title>
+<style>
+  html, body { margin: 0; height: 100%; overflow: hidden; background: #dcebf7; touch-action: none; user-select: none; -webkit-user-select: none; }
+  canvas { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<script>
+// ---------- Change these first ----------
+const SETTINGS = {
+  name: 'Snow Slope',
+  hint: 'Steer down the slope and through the gates',
+  speed: 300,          // how fast one slides at first
+  faster: 5,           // and more every second
+  top: 720,
+  gate: 25             // points for a gate, more for each in a row
+};
+const COLORS = { snow: '#eef6fc', shade: '#d5e4f1', track: '#c3d6e6', tree: '#2f6f57', treeLight: '#3f8a6c', rock: '#8794a5', red: '#ff5a5f', blue: '#3f8cff', gold: '#ffb400' };
+
+// ---------- The screen ----------
+const canvas = document.getElementById('game'), g = canvas.getContext('2d');
+let W = 0, H = 0;
+function fit() {
+  const sharp = Math.min(2, window.devicePixelRatio || 1);
+  W = innerWidth;
+  H = innerHeight;
+  canvas.width = W * sharp;
+  canvas.height = H * sharp;
+  g.setTransform(sharp, 0, 0, sharp, 0, 0);
+}
+function words(text, y, size, fill = '#ffffff', x = W / 2) {
+  g.font = `800 ${Math.min(size, W / (text.length * 0.62))}px system-ui, sans-serif`;
+  g.textAlign = 'center';
+  g.lineJoin = 'round';
+  g.lineWidth = size * 0.13;
+  g.strokeStyle = '#33506b';
+  g.strokeText(text, x, y);
+  g.fillStyle = fill;
+  g.fillText(text, x, y);
+}
+function dot(x, y, r, fill) { g.fillStyle = fill; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+/** The first page and the last one, over the game */
+function cover() {
+  g.fillStyle = 'rgba(12, 18, 32, 0.55)';
+  g.fillRect(0, 0, W, H);
+  words(state === 'start' ? SETTINGS.name : String(score), H * 0.4, state === 'start' ? 70 : 96, '#ffd24a');
+  words(state === 'start' ? SETTINGS.hint : score >= best ? 'New best!' : `Best ${best}`, H * 0.4 + 46, 21);
+  words(state === 'start' ? 'Press to start' : 'Press to play again', H * 0.4 + 112, 30, '#ffd24a');
+}
+
+// ---------- Points and sound ----------
+let state = 'start', score = 0, best = 0, overAt = 0, audio = null;
+try { best = Number(localStorage.getItem('snowSlopeBest')) || 0; } catch (e) { /* no storage */ }
+function add(points) { score += points; window.NexoraCartridge?.reportScore(score); }
+function over() {
+  state = 'over';
+  overAt = performance.now();
+  if (score <= best) return;
+  best = score;
+  try { localStorage.setItem('snowSlopeBest', best); } catch (e) { /* no storage */ }
+}
+function beep(from, to, length, type = 'triangle') {
+  audio = audio || new AudioContext();
+  audio.resume();
+  const o = audio.createOscillator(), v = audio.createGain(), t = audio.currentTime;
+  o.type = type;
+  o.frequency.setValueAtTime(from, t);
+  o.frequency.linearRampToValueAtTime(to, t + length);
+  v.gain.setValueAtTime(0.12, t);
+  v.gain.linearRampToValueAtTime(0, t + length);
+  o.connect(v).connect(audio.destination);
+  o.start(t);
+  o.stop(t + length);
+}
+/** A press where nothing is played: starts it, and is used up by that */
+function press() {
+  if (state === 'play') return false;
+  if (state === 'start' || performance.now() - overAt > 600) { score = 0; begin(); state = 'play'; }
+  return true;
+}
+
+// ---------- The slope. It is 600 wide; x is across from the middle, y is down the hill ----------
+const HALF = 300;
+let S = 1, x = 0, y = 0, dir = 0, speed = 0, things = [], made = 0, line = 0, row = 0, track = [], bits = [], said = '', saidFor = 0, keys = {}, touch = 0, fell = 0, air = 0, passed = 0;
+function resize() {
+  fit();
+  S = Math.max(Math.min(W / (HALF * 2), H / 700), 0.62);
+}
+function begin() {
+  things = [];
+  track = [];
+  bits = [];
+  x = y = dir = line = row = passed = air = fell = 0;
+  speed = SETTINGS.speed;
+  made = 420;
+}
+/** The next piece of the hill: a gate on a winding line, trees and rocks beside it */
+function grow() {
+  const n = Math.round(made / 260), hard = Math.min(1, made / 30000);
+  line = Math.max(-190, Math.min(190, line + (Math.random() - 0.5) * (240 + hard * 160)));
+  const wide = 82 - hard * 26;
+  things.push({ kind: 'gate', x: line, y: made, wide, color: n % 2 ? COLORS.red : COLORS.blue });
+  if (n % 6 === 5) things.push({ kind: 'jump', x: line, y: made + 110 });
+  for (let i = 0; i < 3 + hard * 4; i += 1) {
+    const tx = (Math.random() * 2 - 1) * HALF, ty = made + 30 + Math.random() * 200;
+    if (Math.abs(tx - line) > 105 - hard * 25 && !things.some((t) => Math.hypot(t.x - tx, t.y - ty) < 60)) things.push({ kind: Math.random() < 0.75 ? 'tree' : 'rock', x: tx, y: ty, size: 0.8 + Math.random() * 0.5 });
+  }
+  for (const s of [-1, 1]) for (let i = 0; i < 4; i += 1) things.push({ kind: 'tree', x: s * (HALF + 30 + Math.random() * 50), y: made + i * 65 + Math.random() * 30, size: 1.1, side: true });
+  made += 260;
+}
+function update(dt) {
+  saidFor -= dt;
+  for (const b of bits) { b.x += b.vx * dt; b.y += b.vy * dt; b.left -= dt; }
+  bits = bits.filter((b) => b.left > 0);
+  while (made < y + 1300 / S) grow();
+  if (state === 'over') return;
+  if (state === 'play') speed = Math.min(SETTINGS.top, speed + SETTINGS.faster * dt);
+  const want = state === 'play' ? touch || (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0) : 0;
+  if (air <= 0) dir += (want * 1.05 - dir) * Math.min(1, dt * 6.5);
+  air = Math.max(0, air - dt);
+  x += Math.sin(dir) * speed * dt * 0.95;
+  y += Math.cos(dir) * speed * dt;
+  if (Math.abs(x) > HALF) { x = Math.sign(x) * HALF; dir = 0; }
+  if (air <= 0) track.push([x, y]);
+  else track.push(null);
+  if (track.length > 260) track.shift();
+  if (Math.abs(want) && air <= 0 && Math.random() < 0.5) bits.push({ x, y: y + 6, vx: -want * 90 + (Math.random() - 0.5) * 60, vy: Math.random() * 120, left: 0.35 });
+  if (state !== 'play') { if (y > 4000) begin(); return; }
+  if (Math.floor(y / 100) > passed) { add(Math.floor(y / 100) - passed); passed = Math.floor(y / 100); }
+  for (const t of things) {
+    if (t.kind === 'gate' && !t.done && y > t.y) {
+      t.done = Math.abs(x - t.x) < t.wide ? 1 : -1;
+      row = t.done > 0 ? row + 1 : 0;
+      if (row) { add(SETTINGS.gate * Math.min(row, 8)); said = `+${SETTINGS.gate * Math.min(row, 8)}`; saidFor = 0.8; beep(420 + row * 50, 620 + row * 60, 0.13); } else beep(240, 170, 0.14);
+    }
+    if (t.kind === 'jump' && !t.done && Math.abs(x - t.x) < 40 && Math.abs(y - t.y) < 14) { t.done = 1; air = 0.75; add(50); beep(300, 800, 0.3); }
+    if (air <= 0 && (t.kind === 'tree' || t.kind === 'rock') && Math.hypot(x - t.x, (y - t.y) * 1.3) < 21 * t.size) return fall();
+  }
+  things = things.filter((t) => t.y > y - 500 / S);
+}
+function fall() {
+  over();
+  fell = 1;
+  beep(260, 60, 0.5, 'sawtooth');
+  for (let i = 0; i < 36; i += 1) bits.push({ x, y, vx: (Math.random() - 0.5) * 420, vy: (Math.random() - 0.4) * 420, left: 0.8 });
+}
+
+// ---------- Fingers and keys ----------
+addEventListener('pointerdown', (e) => { if (!press()) touch = e.clientX < W / 2 ? -1 : 1; });
+addEventListener('pointermove', (e) => { if (touch) touch = e.clientX < W / 2 ? -1 : 1; });
+addEventListener('pointerup', () => { touch = 0; });
+addEventListener('keydown', (e) => {
+  if (!/^Arrow|Space|Enter/.test(e.code)) return;
+  e.preventDefault();
+  keys[e.code] = true;
+  if (!e.repeat) press();
+});
+addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+// ---------- Drawing ----------
+function shape(points, fill) { g.fillStyle = fill; g.beginPath(); for (const [a, b] of points) g.lineTo(a, b); g.fill(); }
+function drawThing(t) {
+  g.save();
+  g.translate(t.x, t.y);
+  if (t.kind === 'gate') {
+    for (const s of [-1, 1]) {
+      g.fillStyle = t.color;
+      g.globalAlpha = t.done < 0 ? 0.35 : 1;
+      g.fillRect(s * t.wide - 2.5, -42, 5, 44);
+      shape([[s * t.wide, -42], [s * t.wide + s * 30, -34], [s * t.wide, -24]], t.done > 0 ? COLORS.gold : t.color);
+    }
+  } else if (t.kind === 'jump') { shape([[-40, 10], [40, 10], [32, -12], [-32, -12]], '#b8cfe2'); shape([[-32, -12], [32, -12], [30, -17], [-30, -17]], '#ffffff'); }
+  else if (t.kind === 'rock') { g.scale(t.size, t.size); g.fillStyle = '#0001'; g.beginPath(); g.ellipse(4, 6, 28, 9, 0, 0, 7); g.fill(); shape([[-24, 6], [-18, -14], [0, -24], [18, -12], [25, 6]], COLORS.rock); shape([[-18, -14], [0, -24], [18, -12], [4, -13], [-8, -8]], '#ffffff'); }
+  else {
+    g.scale(t.size, t.size);
+    g.fillStyle = '#0001';
+    g.beginPath(); g.ellipse(10, 4, 30, 10, 0, 0, 7); g.fill();
+    g.fillStyle = '#6b4a33';
+    g.fillRect(-4, -12, 8, 16);
+    for (const [w, a, b] of [[30, -8, -48], [24, -30, -68], [17, -50, -86]]) { shape([[-w, a], [0, b], [w, a]], COLORS.tree); shape([[-w * 0.45, b + 24], [0, b], [w * 0.45, b + 24], [0, b + 17]], '#ffffff'); }
+  }
+  g.restore();
+}
+function drawSkier() {
+  const up = Math.sin(Math.min(1, air / 0.75) * Math.PI) * 46;
+  g.save();
+  g.translate(x, y);
+  g.fillStyle = '#0002';
+  g.beginPath(); g.ellipse(0, 4, 17, 6, 0, 0, 7); g.fill();
+  g.translate(0, -up);
+  g.rotate(fell && state === 'over' ? 2 : -dir * 0.75);
+  g.fillStyle = '#e2474a';
+  for (const s of [-1, 1]) g.fillRect(s * 7 - 2.5, -19, 5, 40);
+  dot(0, -8, 12, '#ff9a2e');
+  dot(0, -13, 9, '#6b4a33');
+  g.fillStyle = '#6b4a33'; // the hedgehog from the other games, with goggles
+  g.beginPath(); for (let i = 0; i < 20; i += 1) { const a = i / 20 * 6.283, r = i % 2 ? 13 : 9.5; g.lineTo(Math.cos(a) * r, -15 + Math.sin(a) * r); } g.fill();
+  g.fillStyle = COLORS.blue;
+  g.fillRect(-9, -11, 18, 5);
+  g.restore();
+}
+function draw() {
+  g.fillStyle = COLORS.snow;
+  g.fillRect(0, 0, W, H);
+  g.save();
+  g.translate(W / 2 - x * Math.max(0, 1 - W / (HALF * 2 * S)) * S, H * 0.3 - y * S);
+  g.scale(S, S);
+  g.fillStyle = COLORS.shade;
+  const first = Math.floor((y - 400 / S) / 90);
+  for (let k = first; k < first + 1500 / S / 90; k += 1) { g.beginPath(); g.ellipse((k * 173 % 560) - 280, k * 90, 60, 7, 0, 0, 7); g.fill(); }
+  g.strokeStyle = COLORS.track;
+  g.lineWidth = 4;
+  for (const s of [-7, 7]) { g.beginPath(); let pen = false; for (const p of track) { if (!p) pen = false; else if (pen) g.lineTo(p[0] + s, p[1]); else { g.moveTo(p[0] + s, p[1]); pen = true; } } g.stroke(); }
+  let shown = false;
+  for (const t of things.sort((a, b) => a.y - b.y)) { if (!shown && t.y > y) { drawSkier(); shown = true; } if (t.y < y + 1100 / S) drawThing(t); }
+  if (!shown) drawSkier();
+  for (const b of bits) dot(b.x, b.y, 7 * Math.min(1, b.left * 3), '#ffffff');
+  g.restore();
+  if (state !== 'play') return;
+  words(String(score), 46, 38);
+  if (saidFor > 0) words(said, H * 0.22 + saidFor * 20, 32, COLORS.gold);
+}
+
+// ---------- Every picture ----------
+let last = 0;
+function frame(now) {
+  const dt = Math.min(0.04, (now - last) / 1000 || 0.016);
+  last = now;
+  update(dt);
+  draw();
+  if (state !== 'play') cover();
+  requestAnimationFrame(frame);
+}
+addEventListener('resize', resize);
+resize();
+begin();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>

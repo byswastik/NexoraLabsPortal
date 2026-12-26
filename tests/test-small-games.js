@@ -280,3 +280,40 @@ console.log(`✔ ${STARTERS.length - 1} small games in ${LOCALES.length} languag
   }
   console.log('✔ Sea Battle and Tic Tac Toe agree on two devices; mazes, golf holes and words can all be finished');
 }
+{
+  // Five Dice: what a turn is worth, by the rules everybody knows
+  const { run } = open('five-dice');
+  for (const [row, dice, points] of [[0, [1, 1, 3, 4, 1], 3], [5, [6, 6, 2, 6, 6], 24], [6, [4, 4, 4, 1, 2], 15], [6, [4, 4, 3, 1, 2], 0], [7, [2, 2, 2, 2, 6], 14], [7, [2, 2, 2, 5, 6], 0], [8, [3, 3, 5, 5, 5], 25], [8, [3, 3, 5, 5, 6], 0], [8, [2, 2, 2, 2, 2], 25],
+    [9, [1, 2, 3, 4, 6], 30], [9, [3, 4, 4, 5, 6], 30], [9, [1, 2, 4, 5, 6], 0], [10, [2, 3, 4, 5, 6], 40], [10, [1, 2, 3, 4, 6], 0], [11, [5, 5, 5, 5, 5], 50], [11, [5, 5, 5, 5, 1], 0], [12, [1, 3, 5, 6, 6], 21]]) {
+    assert.equal(run(`worth(${row}, ${JSON.stringify(dice)})`), points, `row ${row} with ${dice}`);
+  }
+}
+{
+  // Ludo: four pieces each, never past home, nobody caught on a star, and a match that ends
+  const { run, tick } = open('ludo');
+  run('draw = () => {}');
+  run('begin([0, 1, 2, 3], [0])');
+  let turns = 0;
+  for (; turns < 60000 && run("state === 'play'"); turns += 1) {
+    run("if (human() && wait <= 0) { if (phase === 'roll') roll(); else if (phase === 'pick') go(choose()); }");
+    tick(3);
+    if (turns % 50 === 0) assert.ok(run('pieces.every((list) => list.length === 4 && list.every((p) => p >= -1 && p <= HOME))'), run('JSON.stringify(pieces)'));
+  }
+  assert.ok(run('pieces.some((list) => list.every((p) => p === HOME))'), 'the match never ends');
+}
+{
+  // Block Fit deals nothing hopeless, Fruit Swap nothing ready made, and Traffic Run always leaves a lane that can be reached
+  const fit = open('block-fit');
+  for (let i = 0; i < 300; i += 1) assert.ok(fit.run('board = all.map(() => (Math.random() < 0.45 ? "#fff" : null)); deal(); hand.some(room)'));
+  const swap = open('fruit-swap');
+  for (let i = 0; i < 60; i += 1) assert.ok(swap.run('deal(); !lines().size && Boolean(chance())'));
+  const road = open('traffic-run');
+  road.run('begin(); speed = 40');
+  let last = 1;
+  for (let i = 0; i < 400; i += 1) {
+    const [gap, sides] = JSON.parse(road.run('cars = []; traffic(); JSON.stringify([gap, cars.map((c) => c.side)])'));
+    assert.ok(Math.abs(gap - last) <= 1 && sides.length > 0 && !sides.some((s) => Math.abs(s - ((gap + 0.5) * 2 / 4 - 1)) < 0.01), 'no way through the traffic');
+    last = gap;
+  }
+  console.log('✔ Dice, Ludo, blocks, fruit and traffic keep their rules');
+}

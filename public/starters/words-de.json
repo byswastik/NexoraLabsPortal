@@ -131,6 +131,38 @@
   "hedge-maze": {
    "what": "friss die Beeren, hüte dich vor Füchsen",
    "about": "Führ einen Igel durch ein Labyrinth aus Hecken und friss alle Beeren, bevor dich drei Füchse fangen. Ein Pilz dreht es um: Sechs Sekunden lang laufen die Füchse vor dir weg. In jedem Level wächst ein neues Labyrinth ohne Sackgassen, und die Füchse werden schneller."
+  },
+  "fruit-swap": {
+   "what": "Früchte tauschen, drei in einer Reihe",
+   "about": "Tausch zwei Nachbarn, sodass drei oder mehr gleiche Früchte in einer Reihe liegen. Sie verschwinden, der Rest fällt nach, und mit Glück kommt die nächste Reihe von allein. Vier lassen einen Stern zurück, der alles um sich mitnimmt. Schaff das Ziel, und du bekommst neue Züge."
+  },
+  "fruit-drop": {
+   "what": "Früchte fallen lassen, zwei werden größer",
+   "about": "Lass die Früchte fallen, wo du willst. Berühren sich zwei gleiche, wird daraus die nächstgrößere, von der Kirsche bis zur Melone. Die Kiste füllt sich schnell, und was zu lange über der Linie steht, beendet die Runde. Jede Frucht hat ihr eigenes Gesicht."
+  },
+  "block-fit": {
+   "what": "Teile einpassen, Reihen räumen",
+   "about": "Zieh die drei Teile aufs Feld. Eine volle Reihe oder Spalte verschwindet, mehrere auf einmal zählen viel mehr, und wer Zug um Zug räumt, bekommt noch mehr. Nichts fällt und keine Uhr läuft, du hast also alle Zeit zum Nachdenken."
+  },
+  "ludo": {
+   "what": "das Brettspiel für zwei bis vier",
+   "about": "Würfle und bring deine vier Figuren ums Feld und nach Hause. Eine Sechs holt eine heraus und würfelt noch einmal, und wer auf einer anderen landet, schickt sie zurück; auf einem Stern wird niemand gefangen. Gegen drei Computer oder zu zweit oder viert an einem Bildschirm."
+  },
+  "five-dice": {
+   "what": "fünf Würfel, dreizehn Reihen",
+   "about": "Drei Würfe pro Zug: Behalt, was dir gefällt, und würfle den Rest noch einmal. Dann trag den Zug in eine von dreizehn Reihen ein, von drei gleichen bis fünf in Folge, jede zählt nur einmal. Mit 63 Punkten in den ersten sechs gibt es 35 dazu."
+  },
+  "traffic-run": {
+   "what": "durch den Verkehr rasen",
+   "about": "Lenk auf vier Spuren durch den Verkehr, vom Mittag in die Nacht und in den Morgen hinaus. Knapp vorbei gibt Punkte und mehr für jedes Mal in Folge. Es wird immer schneller, und ein Unfall beendet die Fahrt."
+  },
+  "snow-slope": {
+   "what": "auf Skiern durch die Tore",
+   "about": "Lenk einen Igel auf Skiern einen Hang hinunter, der nie endet. Fahr durch die Tore, denn jedes in Folge zählt mehr, spring über die Schanzen und halt dich von Bäumen und Felsen fern. Je länger du fährst, desto schneller wird es und desto dichter stehen die Bäume."
+  },
+  "hill-cart": {
+   "what": "über Hügel fahren, Tank voll halten",
+   "about": "Fahr einen kleinen Wagen über Hügel, die immer wilder werden. Gas und Bremse liegen auf zwei Tasten oder zwei Daumen, und in der Luft kippst du so, dass du auf den Rädern landest. Hol Münzen und die roten Kanister, bevor der Tank leer ist. Eine ganze Drehung in der Luft gibt 100 Punkte."
   }
  },
  "texts": {
@@ -262,6 +294,18 @@
   "'Hole in one!'": "'Ass!'",
   "`Shots ${shots}`": "`Stöße ${shots}`",
   "'Eat the berries, mind the foxes'": "'Friss die Beeren, Vorsicht vor Füchsen'",
-  "`Score ${points}`": "`Punkte ${points}`"
+  "`Score ${points}`": "`Punkte ${points}`",
+  "'Swap two neighbors to line up three'": "'Zwei Nachbarn tauschen, drei in eine Reihe'",
+  "'Two of a kind become a larger one'": "'Zwei gleiche werden eine größere'",
+  "'Drag the pieces in. A full row or column goes.'": "'Zieh die Teile aufs Feld. Volle Reihen verschwinden.'",
+  ">Play the computer<": ">Gegen den Computer<",
+  ">Four on this screen<": ">Zu viert an diesem Bildschirm<",
+  "'Bring your four pieces home. A six brings one out and rolls again.'": "'Bring deine vier Figuren heim. Eine Sechs holt eine heraus und würfelt noch einmal.'",
+  "'Three rolls a turn. Keep dice, then fill a row.'": "'Drei Würfe pro Zug. Würfel behalten, Reihe füllen.'",
+  "['Three alike', 'Four alike', 'Full house', 'Four in a row', 'Five in a row', 'Five alike', 'Any']": "['Drei gleiche', 'Vier gleiche', 'Drei und zwei', 'Vier in Folge', 'Fünf in Folge', 'Fünf gleiche', 'Egal was']",
+  "'Roll'": "'Würfeln'",
+  "'Steer left and right through the traffic'": "'Links und rechts durch den Verkehr lenken'",
+  "'Steer down the slope and through the gates'": "'Den Hang hinunter und durch die Tore'",
+  "'Right to go, left to brake. Mind your head!'": "'Rechts Gas, links Bremse. Pass auf den Kopf auf!'"
  }
 }

@@ -24,7 +24,7 @@ export const SMALL_GAMES = [
   small('word-search', 'Word Search', 'puzzle'),
   small('tower-stack', 'Tower Stack', 'arcade'),
   small('cloud-hop', 'Cloud Hop', 'arcade'),
-  small('rock-storm', 'Rock Storm', 'arcade'),
+  small('rock-storm', 'Rock Storm', 'action'),
   small('flower-pipes', 'Flower Pipes', 'puzzle'),
   small('freecell', 'FreeCell', 'puzzle'),
   small('tic-tac-toe', 'Tic Tac Toe', '2-player'),
@@ -33,7 +33,15 @@ export const SMALL_GAMES = [
   small('road-hop', 'Road Hop', 'arcade'),
   small('mini-golf', 'Mini Golf', 'arcade'),
   small('pool-table', 'Pool Table', 'arcade'),
-  small('hedge-maze', 'Hedge Maze', 'arcade')
+  small('hedge-maze', 'Hedge Maze', 'action'),
+  small('fruit-swap', 'Fruit Swap', 'puzzle'),
+  small('fruit-drop', 'Fruit Drop', 'puzzle'),
+  small('block-fit', 'Block Fit', 'puzzle'),
+  small('ludo', 'Ludo', '2-player'),
+  small('five-dice', 'Five Dice', 'puzzle'),
+  small('traffic-run', 'Traffic Run', 'racing'),
+  small('snow-slope', 'Snow Slope', 'racing'),
+  small('hill-cart', 'Hill Cart', 'racing')
 ];
 
 export const isSmallGame = (id) => SMALL_GAMES.some((g) => g.id === id);

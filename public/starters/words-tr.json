@@ -131,6 +131,38 @@
   "hedge-maze": {
    "what": "böğürtlenleri ye, tilkilere dikkat",
    "about": "Bir kirpiyi çitlerden bir labirentte gezdir ve üç tilki yakalamadan bütün böğürtlenleri ye. Mantar işi tersine çevirir: altı saniye boyunca tilkiler senden kaçar. Her seviyede çıkmazı olmayan yeni bir labirent çıkar ve tilkiler hızlanır."
+  },
+  "fruit-swap": {
+   "what": "meyveleri değiştir, üçü bir sıraya",
+   "about": "İki komşuyu değiştir, aynı meyveden üç ya da fazlası bir sıraya gelsin. Onlar gider, gerisi düşer ve şansın varsa sıradaki kendiliğinden gelir. Dördü bir sırada, çevresindeki her şeyi alan bir yıldız bırakır. Hamlelerin bitmeden hedefe var, yenilerini kazan."
+  },
+  "fruit-drop": {
+   "what": "meyve bırak, ikisi büyüğü olsun",
+   "about": "Meyveyi istediğin yere bırak. Aynı ikisi değince bir büyüğüne dönüşür, kirazdan kavuna kadar. Kutu çabuk dolar ve çizginin üstünde çok uzun duran turu bitirir. Her meyvenin kendi yüzü var."
+  },
+  "block-fit": {
+   "what": "parçaları yerleştir, sıraları temizle",
+   "about": "Üç parçayı tahtaya sürükle. Dolan satır ya da sütun gider, birkaçı birden çok daha fazla sayılır, art arda temizlemek daha da fazla. Hiçbir şey düşmez ve saat işlemez, yani düşünmek için bütün zaman senin."
+  },
+  "ludo": {
+   "what": "iki ile dört kişilik masa oyunu",
+   "about": "Zar at, dört taşını tahtanın çevresinden eve getir. Altı bir taş çıkarır ve yeniden attırır, başka bir taşın üstüne gelmek onu başa yollar; yıldızda kimse yakalanmaz. Üç bilgisayara karşı ya da tek ekranda iki veya dört kişi oyna."
+  },
+  "five-dice": {
+   "what": "beş zar at, tabloyu doldur",
+   "about": "Her turda üç atış: beğendiğin zarları tut, ötekileri yeniden at. Sonra turu on üç satırdan birine yaz, üç aynıdan art arda beşe kadar, her satır yalnızca bir kez sayılır. İlk altıda 63 puan yaparsan 35 puan daha gelir."
+  },
+  "traffic-run": {
+   "what": "trafiğin içinden geç",
+   "about": "Dört şeritli yolda trafiğin içinden sür, öğleden geceye ve oradan sabaha. Çok yakından geçmek puan verir, art arda her biri daha çok. Durmadan hızlanır ve bir çarpışma yolculuğu bitirir."
+  },
+  "snow-slope": {
+   "what": "kapılardan kayarak in",
+   "about": "Kayaklı bir kirpiyi hiç bitmeyen bir yamaçtan indir. Kapılardan geç, çünkü art arda her biri daha çok sayılır, rampalardan atla, ağaçlardan ve kayalardan uzak dur. Ne kadar inersen o kadar hızlanır ve ağaçlar o kadar sıklaşır."
+  },
+  "hill-cart": {
+   "what": "tepelerde sür, depoyu dolu tut",
+   "about": "Küçük bir arabayı gittikçe çılgınlaşan tepelerde sür. Gaz ve fren iki tuşta ya da iki başparmakta; havada eğil ki tekerleklerin üstüne inesin. Depo boşalmadan paraları ve kırmızı bidonları topla. Havada tam bir takla 100 puan verir."
   }
  },
  "texts": {
@@ -262,6 +294,18 @@
   "'Hole in one!'": "'Tek vuruşta!'",
   "`Shots ${shots}`": "`Vuruş ${shots}`",
   "'Eat the berries, mind the foxes'": "'Böğürtlenleri ye, tilkilere dikkat'",
-  "`Score ${points}`": "`Puan ${points}`"
+  "`Score ${points}`": "`Puan ${points}`",
+  "'Swap two neighbors to line up three'": "'İki komşuyu değiştir, üçü sıraya gelsin'",
+  "'Two of a kind become a larger one'": "'Aynı ikisi bir büyüğü olur'",
+  "'Drag the pieces in. A full row or column goes.'": "'Parçaları sürükle. Dolan sıra gider.'",
+  ">Play the computer<": ">Bilgisayara karşı<",
+  ">Four on this screen<": ">Bu ekranda dört kişi<",
+  "'Bring your four pieces home. A six brings one out and rolls again.'": "'Dört taşını eve getir. Altı bir taş çıkarır ve yeniden attırır.'",
+  "'Three rolls a turn. Keep dice, then fill a row.'": "'Her turda üç atış. Zar tut, sonra bir satır doldur.'",
+  "['Three alike', 'Four alike', 'Full house', 'Four in a row', 'Five in a row', 'Five alike', 'Any']": "['Üç aynı', 'Dört aynı', 'Üç ve iki', 'Art arda dört', 'Art arda beş', 'Beş aynı', 'Ne olursa']",
+  "'Roll'": "'Zar at'",
+  "'Steer left and right through the traffic'": "'Trafikte sağa sola sür'",
+  "'Steer down the slope and through the gates'": "'Yamaçtan in, kapılardan geç'",
+  "'Right to go, left to brake. Mind your head!'": "'Sağ gaz, sol fren. Kafana dikkat!'"
  }
 }

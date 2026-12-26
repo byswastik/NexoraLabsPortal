@@ -131,6 +131,38 @@
   "hedge-maze": {
    "what": "eat the berries, mind the foxes",
    "about": "Lead a hedgehog through a maze of hedges and eat every berry before three foxes catch you. A mushroom turns it round: for six seconds the foxes run from you. A new maze grows for every level, without dead ends, and the foxes get faster."
+  },
+  "fruit-swap": {
+   "what": "swap fruit, three in a line",
+   "about": "Swap two neighbors so that three or more of a fruit stand in a line. They go, the rest falls down, and with luck the next line comes by itself. Four in a line leave a star that takes everything around it. Reach the goal before your moves run out, and you get more of them."
+  },
+  "fruit-drop": {
+   "what": "drop fruit, two become a larger one",
+   "about": "Let the fruit fall where you want it. When two of a kind touch, they become the next larger one, from the cherry up to the melon. The box fills quickly, and what stands over the line for too long ends the round. Every fruit has a face of its own."
+  },
+  "block-fit": {
+   "what": "fit the pieces, clear the lines",
+   "about": "Drag the three pieces onto the board. A full row or a full column goes, several at once count far more, and clearing one move after the other counts more again. Nothing falls and no clock runs, so there is all the time you need to think."
+  },
+  "ludo": {
+   "what": "the board game for two to four",
+   "about": "Roll the dice, bring your four pieces around the board and home. A six brings one out and rolls again, and landing on another piece sends it back to the start; on a star nobody is caught. Play three computers, or two or four of you on one screen."
+  },
+  "five-dice": {
+   "what": "roll five dice, fill the table",
+   "about": "Three rolls a turn: keep the dice you like and roll the others again. Then write the turn into one of thirteen rows, from three alike to five in a row, and every row counts only once. With 63 points in the first six you get 35 more."
+  },
+  "traffic-run": {
+   "what": "race through the traffic",
+   "about": "Steer through the traffic on a road with four lanes, from noon into the night and out into the morning. Passing close by gives points, and more for each one in a row. It gets faster all the time, and one crash ends the drive."
+  },
+  "snow-slope": {
+   "what": "ski down, through the gates",
+   "about": "Steer a hedgehog on skis down a hill that never ends. Go through the gates, because each one in a row counts more, jump off the ramps, and stay clear of trees and rocks. The longer you ride, the faster it gets and the closer the trees stand."
+  },
+  "hill-cart": {
+   "what": "drive over hills, keep the tank full",
+   "about": "Drive a small cart over hills that get wilder the farther you go. Give gas and brake with two keys or two thumbs, and tilt in the air so that you land on the wheels. Pick up coins and the red cans before the tank runs dry. A full turn in the air gives 100 points."
   }
  }
 }

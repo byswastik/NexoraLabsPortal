@@ -73,5 +73,21 @@ export const SMALL_WORDS = {
   'starter-mini-golf': `mini golf, minigolf, golf, putt, putting, hole in one, holes, ball, minigolfe, golfe, campo de golf, hoyo, buraco, golfspielen, loch, trou, golfe miniature, delik, غولف, جولف, ميني غولف, كرة, حفرة, ミニゴルフ, ゴルフ, パター, ホール, गोल्फ, गोल्फ़, मिनी गोल्फ, गेंद, होल`,
   'starter-pool-table': `pool, billiards, billard, snooker, 8 ball, eight ball, cue, pool table, balls, billar, bola 8, mesa de billar, sinuca, bilhar, bola oito, poolbillard, kugeln, queue, boule 8, boules, bilardo, istaka, top, بلياردو, بلياردو 8, سنوكر, كرات, ビリヤード, プール, スヌーカー, 玉突き, बिलियर्ड्स, पूल, स्नूकर, गेंदें`,
   'starter-hedge-maze': `maze, labyrinth, dots, eat, foxes, fox, hedgehog, chase, run away, laberinto, comer, puntos, zorro, erizo, labirinto, pontos, raposa, ourico, irrgarten, punkte, fressen, fuchs, igel, labyrinthe, points, manger, renard, herisson,
-    labirent, tilki, kirpi, nokta, متاهة, ثعلب, ثعالب, قنفذ, مطاردة, 迷路, キツネ, ハリネズミ, ドット, भूलभुलैया, लोमड़ी, साही, bhulbhulaiya`
+    labirent, tilki, kirpi, nokta, متاهة, ثعلب, ثعالب, قنفذ, مطاردة, 迷路, キツネ, ハリネズミ, ドット, भूलभुलैया, लोमड़ी, साही, bhulbhulaiya`,
+  'starter-fruit-swap': `match 3, match three, match-3, swap, fruit, fruits, candy, jewels, gems, line up, three in a row, frutas, juego de frutas, joyas, dulces, combinar, combina 3, doces, trocar, fruechte, juwelen, suessigkeiten, tauschen, drei gewinnt,
+    bonbons, bijoux, echanger, meyve, sekerleme, eslestirme, uclu eslestirme, فواكه, جواهر, حلوى, مطابقة ثلاثة, マッチ3, 3マッチ, くだもの, フルーツ, 宝石, パズル, फल, कैंडी, मैच 3, रत्न, phal`,
+  'starter-fruit-drop': `merge, fruit merge, drop, fruit, fruits, watermelon, watermelon game, melon, combine, fusionar, juntar frutas, frutas, sandia, juntar, melancia, fruechte, wassermelone, verschmelzen, fusion, fusionner, pasteque, fruits,
+    meyve birlestirme, karpuz, meyve, دمج الفواكه, دمج, بطيخ, فواكه, スイカ, スイカゲーム, くだもの, 合体, फल मिलाओ, तरबूज, फल, tarbooz`,
+  'starter-block-fit': `block puzzle, blocks, block, wood blocks, wood block, 8x8, 10x10, fit, pieces, woody, bloques, puzzle de bloques, encajar, madera, blocos, encaixar, madeira, blockpuzzle, holzbloecke, bloecke, einpassen, blocs, casse-tete, bois,
+    blok bulmaca, blok, tahta, كتل, لغز المكعبات, مكعبات, خشب, ブロックパズル, ブロック, 木のブロック, はめる, ब्लॉक पज़ल, ब्लॉक, लकड़ी, block pahle`,
+  'starter-ludo': `ludo, board game, dice, four players, two players, three players, parchis, parcheesi, parques, juego de mesa, dado, dos jugadores, cuatro jugadores, tabuleiro, dois jogadores, quatro jogadores, mensch aergere dich nicht, brettspiel, wuerfel, zwei spieler, vier spieler,
+    petits chevaux, jeu de societe, de, deux joueurs, quatre joueurs, kizma birader, masa oyunu, zar, iki oyuncu, لودو, لعبة لوحية, نرد, لاعبان, ルドー, ボードゲーム, すごろく, 二人, 四人, लूडो, लूडो गेम, पासा, बोर्ड गेम, दो खिलाड़ी, चार खिलाड़ी`,
+  'starter-five-dice': `dice, dice game, five dice, yams, roll, luck, dados, juego de dados, generala, cinco dados, jogo de dados, wuerfel, wuerfelspiel, kniffeln, fuenf wuerfel, des, jeu de des, cinq des, zar, zar oyunu, bes zar, نرد, لعبة النرد, زهر,
+    サイコロ, ダイス, さいころ, पासा, पासे, पासों का खेल, pasa`,
+  'starter-traffic-run': `traffic, car, cars, race, racing, drive, driving, road, highway, dodge, overtake, carreras, coches, trafico, autopista, conducir, corrida, carros, transito, estrada, dirigir, rennen, autos, verkehr, autobahn, fahren, course, voiture, voitures, circulation, conduire, autoroute,
+    araba, araba yarisi, trafik, yaris, surme, سيارات, سباق, طريق سريع, قيادة, زحمة, 車, レース, ドライブ, 高速道路, कार, रेस, गाड़ी, ट्रैफिक, हाईवे, gaadi, car race`,
+  'starter-snow-slope': `ski, skiing, snow, slope, downhill, winter, slalom, snowboard, christmas, esqui, esquiar, nieve, invierno, neve, inverno, esquiador, schnee, skifahren, winter, abfahrt, neige, hiver, descente, kayak, kar, kis, تزلج, ثلج, شتاء, منحدر,
+    スキー, 雪, 冬, スノーボード, स्की, बर्फ, सर्दी, ढलान, barf`,
+  'starter-hill-cart': `hill climb, hills, hill, climb, car, cart, truck, racing, race, drive, fuel, coins, stunts, colinas, subir, coche, carreras, gasolina, morros, subida, carro, corrida, huegel, bergauf, wagen, rennen, benzin, collines, colline, voiture, course, essence,
+    tepe, tepeler, araba, yaris, yakit, تلال, تسلق التلال, سيارة, سباق, وقود, 坂道, ヒルクライム, 車, レース, पहाड़ी, पहाड़, गाड़ी, रेस, pahadi, gaadi`
 };

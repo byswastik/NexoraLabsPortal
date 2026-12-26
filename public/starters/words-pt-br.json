@@ -131,6 +131,38 @@
   "hedge-maze": {
    "what": "coma as frutinhas, fuja das raposas",
    "about": "Leve um ouriço por um labirinto de cercas vivas e coma todas as frutinhas antes que três raposas peguem você. Um cogumelo vira o jogo: por seis segundos as raposas fogem de você. Cada nível tem um labirinto novo, sem becos sem saída, e as raposas ficam mais rápidas."
+  },
+  "fruit-swap": {
+   "what": "troque frutas, três em linha",
+   "about": "Troque duas vizinhas para que três ou mais frutas iguais fiquem em linha. Elas somem, o resto cai e, com sorte, a próxima linha vem sozinha. Quatro em linha deixam uma estrela que leva tudo em volta. Chegue à meta antes de acabarem as jogadas e você ganha mais."
+  },
+  "fruit-drop": {
+   "what": "solte frutas, duas viram uma maior",
+   "about": "Deixe a fruta cair onde quiser. Quando duas iguais se tocam, viram a próxima maior, da cereja até a melancia. A caixa enche rápido, e o que fica tempo demais acima da linha encerra a partida. Cada fruta tem uma carinha própria."
+  },
+  "block-fit": {
+   "what": "encaixe as peças, limpe as linhas",
+   "about": "Arraste as três peças para o tabuleiro. Uma linha ou coluna cheia some, várias de uma vez valem muito mais, e limpar jogada após jogada vale ainda mais. Nada cai e não há relógio, então você tem todo o tempo para pensar."
+  },
+  "ludo": {
+   "what": "o jogo de tabuleiro para dois a quatro",
+   "about": "Jogue o dado e leve suas quatro peças pelo tabuleiro até em casa. Um seis tira uma peça e dá outra jogada, e cair em cima de outra peça a manda de volta; na estrela ninguém é pego. Jogue contra três computadores, ou dois ou quatro na mesma tela."
+  },
+  "five-dice": {
+   "what": "jogue cinco dados, preencha a tabela",
+   "about": "Três lançamentos por vez: guarde os dados que quiser e jogue os outros de novo. Depois anote em uma de treze linhas, de três iguais a cinco seguidos, e cada linha só vale uma vez. Com 63 pontos nas seis primeiras você ganha mais 35."
+  },
+  "traffic-run": {
+   "what": "corra no meio do trânsito",
+   "about": "Dirija no meio do trânsito em uma estrada de quatro faixas, do meio-dia até a noite e de volta à manhã. Passar bem perto dá pontos, e mais a cada um seguido. Fica cada vez mais rápido, e uma batida encerra a corrida."
+  },
+  "snow-slope": {
+   "what": "desça de esqui pelas balizas",
+   "about": "Leve um ouriço de esqui por uma montanha que não acaba. Passe pelas balizas, porque cada uma seguida vale mais, salte nas rampas e desvie de árvores e pedras. Quanto mais você desce, mais rápido fica e mais juntas ficam as árvores."
+  },
+  "hill-cart": {
+   "what": "dirija por morros, cuide do tanque",
+   "about": "Dirija um carrinho por morros cada vez mais loucos. Acelere e freie com duas teclas ou dois polegares, e incline no ar para cair sobre as rodas. Pegue moedas e as latas vermelhas antes que o tanque seque. Uma volta inteira no ar dá 100 pontos."
   }
  },
  "texts": {
@@ -262,6 +294,18 @@
   "'Hole in one!'": "'De primeira!'",
   "`Shots ${shots}`": "`Tacadas ${shots}`",
   "'Eat the berries, mind the foxes'": "'Coma as frutinhas, fuja das raposas'",
-  "`Score ${points}`": "`Pontos ${points}`"
+  "`Score ${points}`": "`Pontos ${points}`",
+  "'Swap two neighbors to line up three'": "'Troque duas vizinhas e alinhe três'",
+  "'Two of a kind become a larger one'": "'Duas iguais viram uma maior'",
+  "'Drag the pieces in. A full row or column goes.'": "'Arraste as peças. Linha ou coluna cheia some.'",
+  ">Play the computer<": ">Jogar contra o computador<",
+  ">Four on this screen<": ">Quatro nesta tela<",
+  "'Bring your four pieces home. A six brings one out and rolls again.'": "'Leve suas quatro peças para casa. Um seis tira uma e joga de novo.'",
+  "'Three rolls a turn. Keep dice, then fill a row.'": "'Três lançamentos por vez. Guarde dados e preencha uma linha.'",
+  "['Three alike', 'Four alike', 'Full house', 'Four in a row', 'Five in a row', 'Five alike', 'Any']": "['Três iguais', 'Quatro iguais', 'Três e dois', 'Quatro seguidos', 'Cinco seguidos', 'Cinco iguais', 'Qualquer um']",
+  "'Roll'": "'Jogar dados'",
+  "'Steer left and right through the traffic'": "'Vá para os lados no meio do trânsito'",
+  "'Steer down the slope and through the gates'": "'Desça a montanha pelas balizas'",
+  "'Right to go, left to brake. Mind your head!'": "'Direita acelera, esquerda freia. Cuidado com a cabeça!'"
  }
 }

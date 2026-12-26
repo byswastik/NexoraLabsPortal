@@ -1376,7 +1376,7 @@ async function run() {
       await page.press('#cp-search', 'Enter');
       await page.waitForURL('**/search?q=zombie');
       await page.goto(`${ORIGIN}/category/2-player`, { waitUntil: 'networkidle' });
-      expect(await page.locator('.category-page .starter-card').count() === 6, 'the two-player page does not name the six small games for two');
+      expect(await page.locator('.category-page .starter-card').count() === 7, 'the two-player page does not name the seven small games for two');
       await page.locator('.category-page .search-small').scrollIntoViewIfNeeded();
       await shot(page, 'category-small');
       // A small game has its own row on the page and opens straight from the box
@@ -1775,8 +1775,8 @@ async function run() {
 
     await step("Players' roads and traps: race a record, put your own up, and find it in the gallery", async () => {
       await page.goto(`${ORIGIN}/`, { waitUntil: 'networkidle' });
-      await comeTo(page.locator('.home-build-all'));
-      await page.locator('.home-build-all').click();
+      await comeTo(page.locator('.home-build-all[href="/builds"]'));
+      await page.locator('.home-build-all[href="/builds"]').click();
       await page.waitForURL('**/builds**'); // the home page shows builds of its own
       await page.waitForSelector('.builds-page a.build-card .build-picture', { timeout: 10000 });
       const roads = await page.locator('a.build-card').count();
@@ -2724,11 +2724,12 @@ async function run() {
       await comeTo(p2.locator('.starters'));
       await p2.waitForTimeout(700);
       expect((await p2.locator('.starters .starter-card').count()) === 4, 'the home page does not show four starters');
-      expect((await p2.locator('.home-small .starter-card').count()) === 32, 'the home page does not show the small games');
+      expect((await p2.locator('.home-small .starter-card').count()) === 40, 'the home page does not show the small games');
       await shot(p2, 'starters');
       for (const [id, press] of [['roof-runner', 1], ['brick-pop', 1], ['pairs', 0], ['marble-tray', 1], ['four-in-line', 0], ['puck-duel', 0], ['paper-plane', 0], ['solitaire', 0], ['sudoku', 0], ['mole-patch', 1], ['garden-snake', 0], ['checkers', 0], ['double-up', 0], ['bubble-reef', 1], ['tile-garden', 0],
         ['reversi', 0], ['spider', 0], ['nonogram', 0], ['word-search', 0], ['tower-stack', 1], ['cloud-hop', 1], ['rock-storm', 1], ['flower-pipes', 1],
-        ['freecell', 0], ['tic-tac-toe', 0], ['sea-battle', 0], ['balloon-words', 0], ['road-hop', 1], ['mini-golf', 1], ['pool-table', 1], ['hedge-maze', 1], ['cave-bat', 1]]) {
+        ['freecell', 0], ['tic-tac-toe', 0], ['sea-battle', 0], ['balloon-words', 0], ['road-hop', 1], ['mini-golf', 1], ['pool-table', 1], ['hedge-maze', 1],
+        ['fruit-swap', 1], ['fruit-drop', 1], ['block-fit', 1], ['ludo', 0], ['five-dice', 1], ['traffic-run', 1], ['snow-slope', 1], ['hill-cart', 1], ['cave-bat', 1]]) {
         await p2.goto(`${ORIGIN}/mini/${id}`, { waitUntil: 'domcontentloaded' });
         await p2.waitForSelector('#nexora-cartridge-frame', { timeout: 15000 });
         await p2.waitForTimeout(1500);
@@ -2789,7 +2790,7 @@ async function run() {
           await p2.waitForSelector('#mini-page', { timeout: 10000 });
           await p2.waitForTimeout(700);
           const onPage = await p2.locator('#mini-page .starter-card').evaluateAll((all) => all.map((a) => a.getAttribute('href')));
-          expect(new Set(onPage).size === 32 && onPage[0] === '/mini/solitaire', `the page of all small games lists ${onPage.join(' ')}`);
+          expect(new Set(onPage).size === 40 && onPage[0] === '/mini/solitaire', `the page of all small games lists ${onPage.join(' ')}`);
           await shot(p2, 'phone-mini-all', { fullPage: true });
           await p2.setViewportSize({ width: 1440, height: 900 });
           await p2.waitForTimeout(500);
@@ -2812,6 +2813,10 @@ async function run() {
         if (id === 'balloon-words') await game.locator('#keys button').first().click();
         if (id === 'road-hop') for (let i = 0; i < 3; i += 1) { await p2.keyboard.press('ArrowUp'); await p2.waitForTimeout(260); }
         if (id === 'hedge-maze') await p2.keyboard.press('ArrowLeft');
+        if (id === 'ludo') await game.locator('#one').click();
+        if (id === 'five-dice') await p2.keyboard.press('Space');
+        if (id === 'hill-cart') { await p2.keyboard.down('ArrowRight'); await p2.waitForTimeout(1500); await p2.keyboard.up('ArrowRight'); }
+        if (id === 'fruit-drop') for (let i = 0; i < 4; i += 1) { await p2.mouse.click(box.x + box.width * (0.44 + i * 0.04), box.y + box.height * 0.5); await p2.waitForTimeout(700); }
         if (id === 'mini-golf' || id === 'pool-table') { // pull back, aim, let go
           await p2.waitForTimeout(400);
           const [x, y] = [box.x + box.width / 2, box.y + box.height / 2], back = id === 'mini-golf' ? [0, 40] : [-150, 6];
@@ -2824,7 +2829,7 @@ async function run() {
           const played = await (await (await p2.$('#nexora-cartridge-frame')).contentFrame()).evaluate((golf) => (golf ? strokes : shots), id === 'mini-golf');
           expect(played === 1, `${id} counted ${played} shots after one`);
         }
-        if (['reversi', 'spider', 'nonogram', 'word-search', 'cloud-hop', 'rock-storm', 'flower-pipes', 'freecell', 'tic-tac-toe', 'sea-battle', 'balloon-words', 'road-hop', 'mini-golf', 'pool-table', 'hedge-maze'].includes(id)) {
+        if (['reversi', 'spider', 'nonogram', 'word-search', 'cloud-hop', 'rock-storm', 'flower-pipes', 'freecell', 'tic-tac-toe', 'sea-battle', 'balloon-words', 'road-hop', 'mini-golf', 'pool-table', 'hedge-maze', 'fruit-swap', 'fruit-drop', 'block-fit', 'ludo', 'five-dice', 'traffic-run', 'snow-slope', 'hill-cart'].includes(id)) {
           await p2.setViewportSize({ width: 390, height: 844 });
           await p2.waitForTimeout(900);
           await shot(p2, `starter-${id}-phone`);
