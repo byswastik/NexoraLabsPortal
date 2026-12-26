@@ -814,7 +814,10 @@ async function run() {
       await page.waitForTimeout(1200);
       await shot(page, 'made-phaser-four');
       await bring('gem-store.tsx');
-      for (let i = 0; i < 6; i += 1) await inFrame().locator('#gem').click({ timeout: 20000 });
+      for (let i = 1; i < 7; i += 1) {
+        await inFrame().locator('#gem').click({ timeout: 20000 });
+        await inFrame().locator('#count').filter({ hasText: `${i} gems` }).waitFor({ timeout: 5000 }).catch(() => { throw new Error(`press ${i} did not count`); });
+      }
       await inFrame().locator('#buy').click({ timeout: 5000 });
       const gems = await inFrame().locator('#count').innerText();
       expect(gems === '1 gems, power 2', `the store says ${gems}`);
@@ -1373,7 +1376,7 @@ async function run() {
       await page.press('#cp-search', 'Enter');
       await page.waitForURL('**/search?q=zombie');
       await page.goto(`${ORIGIN}/category/2-player`, { waitUntil: 'networkidle' });
-      expect(await page.locator('.category-page .starter-card').count() === 3, 'the two-player page does not name the three small games for two');
+      expect(await page.locator('.category-page .starter-card').count() === 6, 'the two-player page does not name the six small games for two');
       await page.locator('.category-page .search-small').scrollIntoViewIfNeeded();
       await shot(page, 'category-small');
       // A small game has its own row on the page and opens straight from the box
