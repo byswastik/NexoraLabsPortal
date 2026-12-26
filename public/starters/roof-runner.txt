@@ -25,7 +25,14 @@ const SETTINGS = {
   smallestGap: 90,       // the gaps between two roofs
   biggestGap: 230
 };
-const COLORS = { skyTop: '#5b3f8c', skyLow: '#ff9e6d', sun: '#ffe29a', far: '#7c4d8f', near: '#583a78', roof: '#2b1f47', edge: '#ffd166', window: '#ffc56b', runner: '#ffffff', scarf: '#ff4d6d', coin: '#ffe066', spike: '#ff4d6d', text: '#ffffff' };
+// The day goes on as you run, one of these every 150 points: sky above, sky below, sun or moon, houses far and near
+const HOURS = [
+  ['#5b3f8c', '#ff9e6d', '#ffe29a', '#7c4d8f', '#583a78'],
+  ['#0d1330', '#34407e', '#f1f3ff', '#2a3468', '#1d2550'],
+  ['#3d5a99', '#ee9aa6', '#fff0c4', '#7878b0', '#565c96'],
+  ['#2f8fd6', '#7fc4ee', '#fff6b0', '#5a9fd0', '#3672a5']
+];
+const COLORS = { roof: '#2b1f47', edge: '#ffd166', window: '#ffc56b', runner: '#ffffff', scarf: '#ff4d6d', coin: '#ffe066', spike: '#ff4d6d', text: '#ffffff' };
 
 // ---------- The screen: 600 high and as wide as the window; on a narrow one there is more above and below ----------
 const canvas = document.getElementById('game');
@@ -173,6 +180,8 @@ function update(dt) {
 }
 
 // ---------- Drawing ----------
+/** A color between two others: 0 is the first, 1 the second. */
+const mix = (a, b, t) => `rgb(${[1, 3, 5].map((i) => Math.round(parseInt(a.slice(i, i + 2), 16) * (1 - t) + parseInt(b.slice(i, i + 2), 16) * t))})`;
 function skyline(color, speedPart, base, tall) {
   g.fillStyle = color;
   const step = 90, first = Math.floor(way * speedPart / step) - 1;
@@ -183,15 +192,22 @@ function skyline(color, speedPart, base, tall) {
 }
 function draw() {
   g.setTransform(scale, 0, 0, scale, 0, above * scale);
+  // Colors of this hour, sliding into the next one over the last 40 points
+  const hour = Math.floor(score / 150), part = Math.max(0, (score % 150 - 110) / 40), dark = (k) => (k % 4 === 1 ? 1 : 0);
+  const [top, low, sun, far, near] = HOURS[hour % 4].map((c, i) => mix(c, HOURS[(hour + 1) % 4][i], part));
   const sky = g.createLinearGradient(0, -above, 0, H + above);
-  sky.addColorStop(0, COLORS.skyTop);
-  sky.addColorStop(0.75, COLORS.skyLow);
+  sky.addColorStop(0, top);
+  sky.addColorStop(0.75, low);
   g.fillStyle = sky;
   g.fillRect(0, -above, W, H + above * 2);
-  g.fillStyle = COLORS.sun;
-  g.beginPath(); g.arc(W * 0.72, 300, 90, 0, 7); g.fill();
-  skyline(COLORS.far, 0.15, 150, 190);
-  skyline(COLORS.near, 0.35, 90, 150);
+  g.fillStyle = '#ffffff';
+  g.globalAlpha = dark(hour) * (1 - part) + dark(hour + 1) * part;
+  for (let i = 0; i < 50; i += 1) g.fillRect(i * 173 % W, i * i * 37 % (300 + above) - above, 3, 3);
+  g.globalAlpha = 1;
+  g.fillStyle = sun;
+  g.beginPath(); g.arc(W * 0.72, 300 - 130 * Math.sin((score % 150) / 150 * Math.PI), 70, 0, 7); g.fill();
+  skyline(far, 0.15, 150, 190);
+  skyline(near, 0.35, 90, 150);
 
   for (const r of roofs) {
     const x = r.x - way;
